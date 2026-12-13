@@ -35,6 +35,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
 
   const [profileLoaded, setProfileLoaded] = useState(false)
   const [activeAlbumId, setActiveAlbumId] = useState<string | null>(null)
+  const [tradingEnabled, setTradingEnabled] = useState(false)
   const [album, setAlbum] = useState<{ id: string; data: Album | null } | null>(null)
   const [collections, setCollections] = useState<Record<string, CollectionDoc> | null>(null)
 
@@ -44,6 +45,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         doc(db, 'users', uid),
         (snap) => {
           setActiveAlbumId((snap.get('activeAlbumId') as string | undefined) ?? null)
+          setTradingEnabled(snap.get('tradingEnabled') === true)
           setProfileLoaded(true)
         },
         (err) => {
@@ -222,6 +224,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     return {
       loading: !profileLoaded || !collections || (!!activeAlbumId && !albumNow),
       activeAlbumId,
+      tradingEnabled,
       album: albumNow?.data ?? null,
       collection: (activeAlbumId && collections?.[activeAlbumId]) || null,
       collections: collections ?? {},
@@ -235,6 +238,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   }, [
     profileLoaded,
     activeAlbumId,
+    tradingEnabled,
     album,
     collections,
     packs,

@@ -14,6 +14,8 @@ import { Button } from '../components/Button'
 import { Sheet } from '../components/Sheet'
 import { Badge, Bar, ClubBadge } from '../components/ui'
 import { useUserData } from '../data/context'
+import { useTrades } from '../data/tradesContext'
+import { useOnline } from '../components/useOnline'
 import { useAlbums } from '../data/useAlbums'
 import { albumBadge, progress, type Album, type Progress } from '../lib/album'
 import { achievements } from '../lib/stats'
@@ -88,11 +90,55 @@ export function Perfil() {
         </div>
       )}
 
-      <p className="text-[12px] text-tx3">A privacidade das trocas chega com as trocas (Fase 4).</p>
+      <TrocasPrivacidade />
+
       <Button onClick={signOut}>
         <LogOut size={18} /> Terminar sessão
       </Button>
     </section>
+  )
+}
+
+/** Opt-in: aparecer (ou não) nas sugestões de troca dos outros convidados. */
+function TrocasPrivacidade() {
+  const { tradingEnabled } = useUserData()
+  const { setTradingEnabled } = useTrades()
+  const online = useOnline()
+  const [busy, setBusy] = useState(false)
+  const toggle = () => {
+    setBusy(true)
+    setTradingEnabled(!tradingEnabled)
+      .catch((err) => console.error('Trocas', err))
+      .finally(() => setBusy(false))
+  }
+  return (
+    <div>
+      <SectionTitle>Trocas</SectionTitle>
+      <div className="rounded-lg border border-line bg-s1">
+        <button
+          type="button"
+          role="switch"
+          aria-checked={tradingEnabled}
+          disabled={busy || !online}
+          onClick={toggle}
+          className="flex min-h-14 w-full items-center gap-3 px-3.5 py-3 text-left disabled:opacity-60"
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Aparecer nas sugestões de troca</span>
+            <span className="block text-[12px] text-tx2">
+              Os outros convidados veem os teus repetidos e o que te falta
+            </span>
+          </span>
+          <span
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${tradingEnabled ? 'bg-pri' : 'bg-s3'}`}
+          >
+            <span
+              className={`absolute top-1 size-5 rounded-full bg-white transition-[left] ${tradingEnabled ? 'left-6' : 'left-1'}`}
+            />
+          </span>
+        </button>
+      </div>
+    </div>
   )
 }
 

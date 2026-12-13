@@ -11,7 +11,9 @@ import {
   doc,
   getDoc,
   getDocs,
+  orderBy,
   query,
+  serverTimestamp,
   setDoc,
   updateDoc,
   where,
@@ -21,6 +23,7 @@ import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 const ADMIN = { uid: 'hugo', email: 'hugo@example.com' }
 const GUEST = { uid: 'amigo', email: 'amigo@example.com' }
 const STRANGER = { uid: 'estranho', email: 'estranho@example.com' }
+const OTHER = { uid: 'outro', email: 'outro@example.com' }
 
 let env: RulesTestEnvironment
 
@@ -54,7 +57,7 @@ beforeEach(async () => {
   await env.withSecurityRulesDisabled(async (ctx) => {
     const db = ctx.firestore()
     await setDoc(doc(db, 'config/access'), {
-      allowedEmails: [GUEST.email],
+      allowedEmails: [GUEST.email, OTHER.email],
       admins: ['Hugo@Example.com'.toLowerCase()],
     })
     await setDoc(doc(db, 'albums/liga-26-27'), album('published'))
@@ -143,7 +146,7 @@ describe('convidado', () => {
   })
 
   it('não escreve em coleções desconhecidas', async () => {
-    await assertFails(setDoc(doc(as(GUEST), 'trades/x'), { a: 1 }))
+    await assertFails(setDoc(doc(as(GUEST), 'outra/x'), { a: 1 }))
   })
 })
 
@@ -181,5 +184,169 @@ describe('admin', () => {
       .authenticatedContext(ADMIN.uid, { email: 'HUGO@example.com', email_verified: true })
       .firestore()
     await assertSucceeds(getDoc(doc(db, 'config/access')))
+  })
+})
+
+// ---------------------------------------------------------------------------
+// Trocas (Fase 4)
+// ---------------------------------------------------------------------------
+
+const listing = (u: { uid: string }, extra: Record<string, unknown> = {}) => ({
+  uid: u.uid,
+  albumId: 'liga-26-27',
+  displayName: u.uid,
+  photoURL: null,
+  haves: ['1'],
+  owned: ['1', '2'],
+  updatedAt: serverTimestamp(),
+  ...extra,
+})
+
+const newTrade = (extra: Record<string, unknown> = {}) => ({
+  albumId: 'liga-26-27',
+  albumName: 'Liga 26/27',
+  fromUid: GUEST.uid,
+  toUid: OTHER.uid,
+  fromName: 'Amigo',
+  toName: 'Outro',
+  participants: [GUEST.uid, OTHER.uid],
+  give: ['1'],
+  get: ['3'],
+  status: 'pending',
+  received: {},
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...extra,
+})
+
+/** Cria (sem regras) uma troca já num estado, para testar as transições. */
+async function seedTrade(id: string, status: string, received: Record<string, boolean> = {}) {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), `trades/${id}`), {
+      ...newTrade(),
+      status,
+      received,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+  })
+}
+
+const set = (u: typeof GUEST, id: string, data: Record<string, unknown>) =>
+  updateDoc(doc(as(u), `trades/${id}`), { ...data, updatedAt: serverTimestamp() })
+
+describe('anúncios de troca', () => {
+  it('cada convidado publica só o seu, e todos os convidados leem', async () => {
+    const db = as(GUEST)
+    await assertSucceeds(setDoc(doc(db, 'tradeListings/liga-26-27_amigo'), listing(GUEST)))
+    await assertFails(setDoc(doc(db, 'tradeListings/liga-26-27_outro'), listing(OTHER)))
+    await assertFails(setDoc(doc(db, 'tradeListings/outra_amigo'), listing(GUEST)))
+    await assertSucceeds(getDoc(doc(as(OTHER), 'tradeListings/liga-26-27_amigo')))
+    await assertSucceeds(
+      getDocs(query(collection(as(OTHER), 'tradeListings'), where('albumId', '==', 'liga-26-27'))),
+    )
+    await assertFails(getDoc(doc(as(STRANGER), 'tradeListings/liga-26-27_amigo')))
+  })
+
+  it('valida as listas e só o dono apaga', async () => {
+    const db = as(GUEST)
+    const ref = doc(db, 'tradeListings/liga-26-27_amigo')
+    await assertFails(setDoc(ref, listing(GUEST, { haves: 'tudo' })))
+    await assertFails(setDoc(ref, listing(GUEST, { extra: 1 })))
+    await assertSucceeds(setDoc(ref, listing(GUEST)))
+    await assertFails(deleteDoc(doc(as(OTHER), 'tradeListings/liga-26-27_amigo')))
+    await assertSucceeds(deleteDoc(ref))
+  })
+})
+
+describe('propostas de troca', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'tradeListings/liga-26-27_outro'), {
+        ...listing(OTHER),
+        updatedAt: new Date(),
+      })
+    })
+  })
+
+  it('cria uma proposta só em nome próprio e para quem aparece nas sugestões', async () => {
+    const db = as(GUEST)
+    await assertSucceeds(setDoc(doc(db, 'trades/t1'), newTrade()))
+    await assertFails(
+      setDoc(
+        doc(db, 'trades/t2'),
+        newTrade({ fromUid: OTHER.uid, toUid: GUEST.uid, participants: [OTHER.uid, GUEST.uid] }),
+      ),
+    )
+    await assertFails(setDoc(doc(db, 'trades/t3'), newTrade({ status: 'accepted' })))
+    await assertFails(setDoc(doc(db, 'trades/t4'), newTrade({ received: { amigo: true } })))
+    await assertFails(setDoc(doc(db, 'trades/t5'), newTrade({ give: [], get: [] })))
+    // O admin não tem anúncio nesta caderneta: não se lhe pode propor.
+    await assertFails(
+      setDoc(
+        doc(db, 'trades/t6'),
+        newTrade({ toUid: ADMIN.uid, participants: [GUEST.uid, ADMIN.uid] }),
+      ),
+    )
+  })
+
+  it('só os participantes leem, e a query tem de filtrar por participante', async () => {
+    await seedTrade('t1', 'pending')
+    await assertSucceeds(getDoc(doc(as(GUEST), 'trades/t1')))
+    await assertSucceeds(getDoc(doc(as(OTHER), 'trades/t1')))
+    await assertFails(getDoc(doc(as(ADMIN), 'trades/t1')))
+    await assertSucceeds(
+      getDocs(
+        query(
+          collection(as(OTHER), 'trades'),
+          where('participants', 'array-contains', OTHER.uid),
+          orderBy('updatedAt', 'desc'),
+        ),
+      ),
+    )
+    await assertFails(getDocs(collection(as(OTHER), 'trades')))
+  })
+
+  it('só o destinatário aceita ou recusa', async () => {
+    await seedTrade('t1', 'pending')
+    await assertFails(set(GUEST, 't1', { status: 'accepted' }))
+    await assertFails(set(OTHER, 't1', { status: 'completed' }))
+    await assertFails(set(OTHER, 't1', { status: 'accepted', get: ['1', '2'] }))
+    await assertSucceeds(set(OTHER, 't1', { status: 'accepted' }))
+    await seedTrade('t2', 'pending')
+    await assertSucceeds(set(OTHER, 't2', { status: 'rejected' }))
+    await assertFails(set(OTHER, 't2', { status: 'accepted' }))
+  })
+
+  it('cancelar: quem propôs enquanto pendente; qualquer um depois de aceite, se ninguém recebeu', async () => {
+    await seedTrade('t1', 'pending')
+    await assertFails(set(OTHER, 't1', { status: 'cancelled' }))
+    await assertSucceeds(set(GUEST, 't1', { status: 'cancelled' }))
+    await seedTrade('t2', 'accepted')
+    await assertSucceeds(set(OTHER, 't2', { status: 'cancelled' }))
+    await seedTrade('t3', 'accepted', { outro: true })
+    await assertFails(set(GUEST, 't3', { status: 'cancelled' }))
+  })
+
+  it('"Recebi os cromos": cada um marca só o seu lado; a segunda confirmação conclui', async () => {
+    await seedTrade('t1', 'accepted')
+    await assertFails(set(GUEST, 't1', { received: { outro: true }, status: 'accepted' }))
+    await assertFails(set(GUEST, 't1', { received: { amigo: true }, status: 'completed' }))
+    await assertSucceeds(set(GUEST, 't1', { received: { amigo: true }, status: 'accepted' }))
+    await assertFails(set(GUEST, 't1', { received: { amigo: true }, status: 'accepted' }))
+    await assertFails(
+      set(OTHER, 't1', { received: { amigo: true, outro: true }, status: 'accepted' }),
+    )
+    await assertSucceeds(
+      set(OTHER, 't1', { received: { amigo: true, outro: true }, status: 'completed' }),
+    )
+    await assertFails(set(OTHER, 't1', { status: 'cancelled' }))
+  })
+
+  it('não se confirma receção de uma proposta por aceitar, e nunca se apaga', async () => {
+    await seedTrade('t1', 'pending')
+    await assertFails(set(OTHER, 't1', { received: { outro: true }, status: 'pending' }))
+    await assertFails(deleteDoc(doc(as(GUEST), 'trades/t1')))
   })
 })

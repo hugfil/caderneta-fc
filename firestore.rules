@@ -93,7 +93,99 @@ service cloud.firestore {
         && (!('status' in d) || d.status in ['active', 'closed']);
     }
 
-    // Tudo o resto fica fechado até ser definido (trocas na Fase 4).
+    // ---------------------------------------------------------------------
+    // Trocas entre convidados (Fase 4). Ninguém escreve na coleção de outro:
+    // cada um atualiza a sua própria caderneta quando confirma "Recebi os cromos".
+    // ---------------------------------------------------------------------
+
+    // Anúncio de trocas: um por convidado e caderneta ({albumId}_{uid}), só com listas de números.
+    // Só existe para quem ligou "Aparecer nas sugestões de troca". Todos os convidados o leem.
+    match /tradeListings/{listingId} {
+      allow read: if isInvited();
+      allow create, update: if isInvited()
+        && request.resource.data.uid == request.auth.uid
+        && listingId == request.resource.data.albumId + '_' + request.auth.uid
+        && validListing(request.resource.data);
+      allow delete: if isInvited() && resource.data.uid == request.auth.uid;
+    }
+
+    function validListing(d) {
+      return d.keys().hasOnly(['uid', 'albumId', 'displayName', 'photoURL', 'haves', 'owned', 'updatedAt'])
+        && d.keys().hasAll(['uid', 'albumId', 'displayName', 'haves', 'owned', 'updatedAt'])
+        && d.albumId is string && d.albumId.size() > 0
+        && d.displayName is string && d.displayName.size() <= 100
+        && (!('photoURL' in d) || d.photoURL == null || (d.photoURL is string && d.photoURL.size() <= 1000))
+        && d.haves is list && d.haves.size() <= 5000
+        && d.owned is list && d.owned.size() <= 5000
+        && d.updatedAt == request.time;
+    }
+
+    // Propostas: só os dois participantes as veem. Nunca se apagam (ficam no histórico).
+    match /trades/{tradeId} {
+      allow read: if isInvited() && request.auth.uid in resource.data.participants;
+      allow create: if isInvited() && validNewTrade(request.resource.data);
+      allow update: if isInvited()
+        && request.auth.uid in resource.data.participants
+        && (respondTrade() || cancelTrade() || confirmReceived());
+    }
+
+    function validNewTrade(d) {
+      return d.keys().hasOnly(['albumId', 'albumName', 'fromUid', 'toUid', 'fromName', 'toName',
+                               'participants', 'give', 'get', 'status', 'received',
+                               'createdAt', 'updatedAt'])
+        && d.fromUid == request.auth.uid
+        && d.toUid is string && d.toUid != d.fromUid
+        && d.participants == [d.fromUid, d.toUid]
+        && d.albumId is string && d.albumName is string && d.albumName.size() <= 100
+        && d.fromName is string && d.fromName.size() <= 100
+        && d.toName is string && d.toName.size() <= 100
+        && d.give is list && d.get is list
+        && d.give.size() <= 100 && d.get.size() <= 100
+        && d.give.size() + d.get.size() > 0
+        && d.status == 'pending'
+        && d.received == {}
+        && d.createdAt == request.time && d.updatedAt == request.time
+        // Só se propõe a quem aparece nas sugestões dessa caderneta.
+        && exists(/databases/$(database)/documents/tradeListings/$(d.albumId + '_' + d.toUid));
+    }
+
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // O destinatário aceita ou recusa uma proposta pendente.
+    function respondTrade() {
+      return resource.data.status == 'pending'
+        && request.auth.uid == resource.data.toUid
+        && request.resource.data.status in ['accepted', 'rejected']
+        && changedOnly(['status', 'updatedAt']);
+    }
+
+    // Quem propôs cancela enquanto está pendente; depois de aceite, qualquer um cancela
+    // desde que ninguém tenha confirmado que recebeu.
+    function cancelTrade() {
+      return request.resource.data.status == 'cancelled'
+        && changedOnly(['status', 'updatedAt'])
+        && ((resource.data.status == 'pending' && request.auth.uid == resource.data.fromUid)
+            || (resource.data.status == 'accepted' && resource.data.received.size() == 0));
+    }
+
+    // "Recebi os cromos": marca só o próprio uid; fica concluída quando o outro já tinha confirmado.
+    function confirmReceived() {
+      let me = request.auth.uid;
+      let other = resource.data.fromUid == me ? resource.data.toUid : resource.data.fromUid;
+      let before = resource.data.received;
+      let after = request.resource.data.received;
+      return resource.data.status == 'accepted'
+        && !(me in before)
+        && changedOnly(['received', 'status', 'updatedAt'])
+        && after.diff(before).affectedKeys() == [me].toSet()
+        && after[me] == true
+        && request.resource.data.status == (other in before ? 'completed' : 'accepted');
+    }
+
+    // Tudo o resto fica fechado.
     match /{document=**} {
       allow read, write: if false;
     }

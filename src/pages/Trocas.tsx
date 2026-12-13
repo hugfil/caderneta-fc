@@ -1,31 +1,70 @@
-import { ArrowLeftRight, BookOpen } from 'lucide-react'
+import { BookOpen } from 'lucide-react'
 import { useMemo } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { ExportList } from '../components/ExportList'
-import { Banner, EmptyState } from '../components/ui'
+import { Segmented } from '../components/Segmented'
+import { Propostas } from '../components/trocas/Propostas'
+import { Sugestoes } from '../components/trocas/Sugestoes'
+import { EmptyState } from '../components/ui'
 import { useUserData } from '../data/context'
+import { useTrades } from '../data/tradesContext'
 import { topDups } from '../lib/stats'
 
-/** Fase 3: "A minha lista" para partilhar fora da app. As trocas entre convidados chegam na Fase 4. */
+type Tab = 'sugestoes' | 'propostas' | 'lista'
+
+/** Trocas: Sugestões / Propostas / A minha lista (Fase 4). O separador fica no endereço (?tab=). */
 export function Trocas() {
-  const { album, collection, loading } = useUserData()
-  const counts = useMemo(() => collection?.counts ?? {}, [collection])
-  const top = useMemo(() => (album ? topDups(album, counts, 12) : []), [album, counts])
+  const { album, loading } = useUserData()
+  const { needsMeCount } = useTrades()
+  const [params, setParams] = useSearchParams()
+  const raw = params.get('tab')
+  const tab: Tab = raw === 'propostas' || raw === 'lista' ? raw : 'sugestoes'
+  const setTab = (t: Tab) => setParams(t === 'sugestoes' ? {} : { tab: t }, { replace: true })
 
   if (loading) return <div className="h-40 animate-pulse rounded-lg bg-s1" />
-  if (!album)
-    return (
-      <EmptyState icon={<BookOpen size={26} />} title="Sem caderneta">
-        <Link to="/cadernetas" className="font-bold text-pri">
-          Escolhe uma caderneta
-        </Link>{' '}
-        para fazer a tua lista de trocas.
-      </EmptyState>
-    )
 
   return (
     <section className="flex flex-col gap-3">
-      <h1 className="font-d text-[32px] leading-none font-bold uppercase">A minha lista</h1>
+      <h1 className="font-d text-[32px] leading-none font-bold uppercase">Trocas</h1>
+      <Segmented
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: 'sugestoes', label: 'Sugestões' },
+          {
+            value: 'propostas',
+            label: 'Propostas',
+            count: needsMeCount > 0 ? needsMeCount : undefined,
+          },
+          { value: 'lista', label: 'A minha lista' },
+        ]}
+      />
+      {tab === 'propostas' ? (
+        <Propostas />
+      ) : !album ? (
+        <EmptyState icon={<BookOpen size={26} />} title="Sem caderneta">
+          <Link to="/cadernetas" className="font-bold text-pri">
+            Escolhe uma caderneta
+          </Link>{' '}
+          para começar a trocar.
+        </EmptyState>
+      ) : tab === 'lista' ? (
+        <MinhaLista />
+      ) : (
+        <Sugestoes album={album} onSent={() => setTab('propostas')} />
+      )}
+    </section>
+  )
+}
+
+/** "A minha lista" para partilhar fora da app (Fase 3). */
+function MinhaLista() {
+  const { album, collection } = useUserData()
+  const counts = useMemo(() => collection?.counts ?? {}, [collection])
+  const top = useMemo(() => (album ? topDups(album, counts, 12) : []), [album, counts])
+  if (!album) return null
+  return (
+    <div className="flex flex-col gap-3">
       <p className="text-tx2">
         Partilha os teus repetidos e o que te falta com quem quiseres, mesmo quem não usa a app.
       </p>
@@ -51,12 +90,6 @@ export function Trocas() {
           </ul>
         </div>
       )}
-
-      <div className="mt-3">
-        <Banner tone="info" icon={<ArrowLeftRight size={16} className="text-cyan" />}>
-          Sugestões e propostas de troca com os outros convidados chegam na próxima fase.
-        </Banner>
-      </div>
-    </section>
+    </div>
   )
 }
