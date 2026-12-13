@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest'
+import { toAlbum, type Sticker } from './album'
+import {
+  achievements,
+  exportText,
+  newlyDone,
+  nextAchievement,
+  sectionStats,
+  specialStats,
+  topDups,
+} from './stats'
+
+const st = (n: string, section: string, type = '', rarity = 0): Sticker => ({
+  n,
+  name: `Jogador ${n}`,
+  pos: '',
+  section,
+  type,
+  rarity,
+})
+
+const album = toAlbum('liga', {
+  name: 'Liga 26/27',
+  sections: [
+    { id: 'SLB', name: 'Benfica', color: '#e30613', range: null },
+    { id: 'FCP', name: 'Porto', color: '#1d4ed8', range: null },
+    { id: 'EST', name: 'Estrelas', color: '#fbbf24', range: null },
+    { id: 'VAZ', name: 'Vazia', color: '#000000', range: null },
+  ],
+  categories: [
+    { id: 'estrela', name: 'Estrelas' },
+    { id: 'emblema', name: 'Emblemas' },
+  ],
+  stickers: [
+    st('1', 'SLB', 'emblema'),
+    st('2', 'SLB'),
+    st('3', 'SLB'),
+    st('4', 'FCP', 'emblema'),
+    st('5', 'FCP'),
+    st('6', 'FCP'),
+    st('E1', 'EST', 'estrela', 1),
+    st('E2', 'EST', 'estrela', 2),
+  ],
+})
+
+const counts = { '1': 1, '2': 3, '3': 2, '5': 1, E2: 2 }
+
+describe('estatísticas', () => {
+  it('progresso por secção ignora secções vazias', () => {
+    const s = sectionStats(album, counts)
+    expect(s.map((x) => x.id)).toEqual(['SLB', 'FCP', 'EST'])
+    expect(s[0]).toMatchObject({ have: 3, total: 3, missing: 0, dups: 3, pct: 100 })
+    expect(s[1]).toMatchObject({ have: 1, total: 3, missing: 2, special: false })
+    expect(s[2].special).toBe(true)
+  })
+
+  it('especiais por categoria e raros', () => {
+    const s = specialStats(album, counts)
+    expect(s.map((x) => [x.id, x.have, x.total])).toEqual([
+      ['estrela', 1, 2],
+      ['emblema', 1, 2],
+      ['_rare', 1, 2],
+    ])
+  })
+
+  it('top repetidos por exemplares a mais', () => {
+    expect(topDups(album, counts).map((x) => [x.sticker.n, x.extra])).toEqual([
+      ['2', 2],
+      ['3', 1],
+      ['E2', 1],
+    ])
+  })
+})
+
+describe('lista para partilhar', () => {
+  it('agrupa por secção, marca (xN) e especiais', () => {
+    const t = exportText(album, counts, 'both')
+    expect(t).toBe(
+      [
+        '⚽ *Caderneta FC · Liga 26/27* (62%)',
+        '',
+        '🔁 *TENHO REPETIDOS (4)*',
+        'SLB: 2(x2) 3',
+        '⭐ EST: E2',
+        '',
+        '📋 *FALTAM-ME (3)*',
+        'FCP: 4 6',
+        '⭐ EST: E1',
+      ].join('\n'),
+    )
+  })
+
+  it('só repetidos / só faltas / nada', () => {
+    expect(exportText(album, counts, 'dups')).not.toContain('FALTAM')
+    expect(exportText(album, counts, 'missing')).not.toContain('REPETIDOS')
+    expect(exportText(album, {}, 'dups')).toContain('(nenhum)')
+  })
+})
+
+describe('conquistas', () => {
+  it('marcos, clubes, categorias e caderneta', () => {
+    const a = achievements(album, counts)
+    const done = a.filter((x) => x.done).map((x) => x.id)
+    expect(done).toEqual(['first', 'p25', 'p50', 'sec:SLB'])
+    expect(a.find((x) => x.id === 'album')).toMatchObject({ have: 5, total: 8, done: false })
+    // A mais perto: 75% (5 de 6).
+    expect(nextAchievement(a)?.id).toBe('p75')
+  })
+
+  it('celebra só as novas e nunca na primeira vez', () => {
+    const a = achievements(album, counts)
+    expect(newlyDone(a, null)).toEqual([])
+    expect(newlyDone(a, ['first', 'p25']).map((x) => x.id)).toEqual(['p50', 'sec:SLB'])
+  })
+
+  it('caderneta vazia não tem conquistas', () => {
+    expect(achievements(toAlbum('x', { name: 'X' }), {})).toEqual([])
+  })
+})

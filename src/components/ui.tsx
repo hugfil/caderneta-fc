@@ -163,3 +163,56 @@ export function EmptyState({
     </div>
   )
 }
+
+/** Anel de progresso (Início). */
+export function ProgressRing({
+  pct,
+  size = 104,
+  label = 'completa',
+}: {
+  pct: number
+  size?: number
+  label?: string
+}) {
+  const r = 44
+  const c = 2 * Math.PI * r
+  const done = pct >= 100
+  return (
+    <div
+      className="relative shrink-0"
+      style={{ width: size, height: size }}
+      role="img"
+      aria-label={`${pct}% ${label}`}
+    >
+      <svg viewBox="0 0 104 104" className="size-full -rotate-90">
+        <defs>
+          <linearGradient id="ring-pri" x1="0" x2="1">
+            <stop offset="0" stopColor="#00F59B" />
+            <stop offset="1" stopColor="#2EE6C8" />
+          </linearGradient>
+        </defs>
+        <circle cx="52" cy="52" r={r} fill="none" strokeWidth="9" stroke="var(--color-s3)" />
+        {pct > 0 && (
+          <circle
+            cx="52"
+            cy="52"
+            r={r}
+            fill="none"
+            strokeWidth="9"
+            strokeLinecap="round"
+            stroke={done ? 'var(--color-gold)' : 'url(#ring-pri)'}
+            strokeDasharray={c}
+            strokeDashoffset={c * (1 - Math.min(100, pct) / 100)}
+            className="transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
+          />
+        )}
+      </svg>
+      <div className="absolute inset-0 grid place-content-center text-center">
+        <b className={`font-d text-[30px] leading-none font-bold ${done ? 'text-gold' : ''}`}>
+          {pct}%
+        </b>
+        <small className="text-[11px] font-semibold text-tx2">{label}</small>
+      </div>
+    </div>
+  )
+}

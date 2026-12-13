@@ -36,9 +36,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const [profileLoaded, setProfileLoaded] = useState(false)
   const [activeAlbumId, setActiveAlbumId] = useState<string | null>(null)
   const [album, setAlbum] = useState<{ id: string; data: Album | null } | null>(null)
-  const [collection, setCollection] = useState<{ id: string; data: CollectionDoc | null } | null>(
-    null,
-  )
+  const [collections, setCollections] = useState<Record<string, CollectionDoc> | null>(null)
 
   useEffect(
     () =>
@@ -72,26 +70,29 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     )
   }, [activeAlbumId])
 
-  useEffect(() => {
-    if (!activeAlbumId) return
-    return onSnapshot(
-      doc(db, 'users', uid, 'collections', activeAlbumId),
-      (snap) =>
-        setCollection({
-          id: activeAlbumId,
-          data: snap.exists()
-            ? {
-                counts: (snap.get('counts') as CollectionDoc['counts']) ?? {},
-                status: snap.get('status') ?? 'active',
-              }
-            : null,
-        }),
-      (err) => {
-        console.error('Coleção', err)
-        setCollection({ id: activeAlbumId, data: null })
-      },
-    )
-  }, [uid, activeAlbumId])
+  // Todas as coleções do utilizador (uma por caderneta começada): poucos documentos pequenos.
+  // Dá a coleção ativa e o progresso das outras cadernetas no Início e no Perfil.
+  useEffect(
+    () =>
+      onSnapshot(
+        coll(db, 'users', uid, 'collections'),
+        (snap) => {
+          const map: Record<string, CollectionDoc> = {}
+          snap.forEach((d) => {
+            map[d.id] = {
+              counts: (d.get('counts') as CollectionDoc['counts']) ?? {},
+              status: d.get('status') ?? 'active',
+            }
+          })
+          setCollections(map)
+        },
+        (err) => {
+          console.error('Coleções', err)
+          setCollections((c) => c ?? {})
+        },
+      ),
+    [uid],
+  )
 
   // Últimas saquetas: subcoleção da coleção, ordenada pela hora do telemóvel (funciona offline).
   const [packs, setPacks] = useState<{ id: string; list: Pack[] } | null>(null)
@@ -151,11 +152,12 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       if (!activeAlbumId) return
       const v = Math.max(0, Math.min(99, Math.round(value)))
       // Atualização otimista: o listener volta a confirmar com o valor do servidor/cache.
-      setCollection((c) =>
-        c && c.data && c.id === activeAlbumId
-          ? { ...c, data: { ...c.data, counts: withCount(c.data.counts, n, v) } }
-          : c,
-      )
+      setCollections((all) => {
+        const c = all?.[activeAlbumId]
+        return c && all
+          ? { ...all, [activeAlbumId]: { ...c, counts: withCount(c.counts, n, v) } }
+          : all
+      })
       // FieldPath porque um número pode ter caracteres especiais (ex.: "P.1").
       updateDoc(
         doc(db, 'users', uid, 'collections', activeAlbumId),
@@ -168,7 +170,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     [uid, activeAlbumId],
   )
 
-  const counts = collection?.id === activeAlbumId ? collection?.data?.counts : undefined
+  const counts = activeAlbumId ? collections?.[activeAlbumId]?.counts : undefined
 
   const savePack = useCallback(
     (numbers: string[], summary: PackSummary): Pack | null => {
@@ -205,14 +207,25 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     [uid, activeAlbumId, counts],
   )
 
+  const setCollectionStatus = useCallback(
+    (albumId: string, status: CollectionDoc['status']) => {
+      updateDoc(doc(db, 'users', uid, 'collections', albumId), {
+        status,
+        updatedAt: serverTimestamp(),
+      }).catch((err) => console.error('Coleção', err))
+    },
+    [uid],
+  )
+
   const value = useMemo<UserDataState>(() => {
     const albumNow = album && album.id === activeAlbumId ? album : null
-    const collNow = collection && collection.id === activeAlbumId ? collection : null
     return {
-      loading: !profileLoaded || (!!activeAlbumId && (!albumNow || !collNow)),
+      loading: !profileLoaded || !collections || (!!activeAlbumId && !albumNow),
       activeAlbumId,
       album: albumNow?.data ?? null,
-      collection: collNow?.data ?? null,
+      collection: (activeAlbumId && collections?.[activeAlbumId]) || null,
+      collections: collections ?? {},
+      setCollectionStatus,
       startAlbum,
       setCount,
       recentPacks: packs && packs.id === activeAlbumId ? packs.list : [],
@@ -223,8 +236,9 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     profileLoaded,
     activeAlbumId,
     album,
-    collection,
+    collections,
     packs,
+    setCollectionStatus,
     startAlbum,
     setCount,
     savePack,

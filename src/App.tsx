@@ -8,6 +8,7 @@ import { AdminCadernetas } from './pages/admin/AdminCadernetas'
 import { Convidados } from './pages/admin/Convidados'
 import { EditorCaderneta } from './pages/admin/EditorCaderneta'
 import { Caderneta } from './pages/Caderneta'
+import { Conquistas } from './pages/Conquistas'
 import { ConfirmarEmail } from './pages/ConfirmarEmail'
 import { ErroAcesso } from './pages/ErroAcesso'
 import { EscolherCaderneta } from './pages/EscolherCaderneta'
@@ -34,6 +35,7 @@ function AdminOnly() {
 const router = createBrowserRouter([
   { path: '/registo', element: <Registo /> },
   { path: '/cadernetas', element: <EscolherCaderneta /> },
+  { path: '/conquistas', element: <Conquistas /> },
   {
     path: '/admin',
     element: <AdminOnly />,

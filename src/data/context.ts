@@ -22,6 +22,10 @@ export interface UserDataState {
   activeAlbumId: string | null
   album: Album | null
   collection: CollectionDoc | null
+  /** Todas as minhas coleções, por id da caderneta (ativa, em curso e fechadas). */
+  collections: Record<string, CollectionDoc>
+  /** Fecha uma caderneta (sai do dia a dia, fica no histórico) ou volta a abri-la. */
+  setCollectionStatus: (albumId: string, status: CollectionDoc['status']) => void
   /** Escolhe a caderneta ativa (cria a coleção na primeira vez). */
   startAlbum: (albumId: string) => Promise<void>
   /** Define quantos exemplares tenho de um cromo (0 = em falta). */
