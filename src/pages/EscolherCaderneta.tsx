@@ -1,59 +1,32 @@
-import { collection, getDocs, query, where } from 'firebase/firestore'
 import { Check, Library, Zap } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
 import { Badge, Banner, Bar, ClubBadge, EmptyState, TopBar } from '../components/ui'
 import { useUserData } from '../data/context'
-import {
-  albumBadge,
-  progress,
-  toAlbum,
-  type Album,
-  type AlbumData,
-  type Counts,
-} from '../lib/album'
-import { db } from '../lib/firebase'
+import { useAlbums } from '../data/useAlbums'
+import { albumBadge, progress, type Counts } from '../lib/album'
 
 /** Escolher a caderneta ativa entre as publicadas (e as arquivadas que já comecei). */
 export function EscolherCaderneta() {
-  const { user } = useAuth()
-  const { activeAlbumId, startAlbum } = useUserData()
+  const { activeAlbumId, startAlbum, collections } = useUserData()
   const navigate = useNavigate()
-  const [albums, setAlbums] = useState<Album[] | null>(null)
-  const [mine, setMine] = useState<Record<string, Counts>>({})
-  const [error, setError] = useState(false)
+  const { albums: all, error } = useAlbums(true, true)
   const [selected, setSelected] = useState<string | null>(null)
 
-  useEffect(() => {
-    let cancelled = false
-    Promise.all([
-      getDocs(query(collection(db, 'albums'), where('status', 'in', ['published', 'archived']))),
-      getDocs(collection(db, 'users', user!.uid, 'collections')),
-    ])
-      .then(([albumsSnap, collSnap]) => {
-        if (cancelled) return
-        const counts: Record<string, Counts> = {}
-        collSnap.forEach((d) => (counts[d.id] = (d.get('counts') as Counts) ?? {}))
-        const list = albumsSnap.docs
-          .map((d) => toAlbum(d.id, d.data() as AlbumData))
-          .filter((a) => a.status === 'published' || a.id in counts)
-          .sort(
-            (a, b) =>
-              (b.season || '').localeCompare(a.season || '') || a.name.localeCompare(b.name),
-          )
-        setMine(counts)
-        setAlbums(list)
-      })
-      .catch((err) => {
-        console.error(err)
-        if (!cancelled) setError(true)
-      })
-    return () => {
-      cancelled = true
-    }
-  }, [user])
+  // As publicadas e as arquivadas que já comecei; as mais recentes primeiro.
+  const albums = useMemo(
+    () =>
+      all
+        ?.filter((a) => a.status === 'published' || a.id in collections)
+        .sort(
+          (a, b) => (b.season || '').localeCompare(a.season || '') || a.name.localeCompare(b.name),
+        ) ?? null,
+    [all, collections],
+  )
+  const mine: Record<string, Counts> = Object.fromEntries(
+    Object.entries(collections).map(([id, c]) => [id, c.counts]),
+  )
 
   const current = selected ?? activeAlbumId
   const chosen = albums?.find((a) => a.id === current)
@@ -137,8 +110,8 @@ export function EscolherCaderneta() {
       {isNew && (
         <div className="mt-4">
           <Banner tone="info" icon={<Zap size={16} className="text-cyan" />}>
-            Já tens cromos colados? Abre a caderneta e toca em cada cromo para o marcar. O registo
-            rápido de saquetas chega na próxima fase.
+            Já tens cromos colados? Depois de começar, usa o <b>Registo rápido</b> para os meter
+            todos de uma vez.
           </Banner>
         </div>
       )}

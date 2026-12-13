@@ -1,4 +1,4 @@
-// Prepara o emulador do Firestore: cria config/access (convidados e admins) e uma caderneta de exemplo.
+// Prepara o emulador do Firestore: cria config/access (convidados e admins) e duas cadernetas de exemplo.
 // Uso: com `npm run emulators` a correr, noutra janela:  npm run seed -- o-teu-email@gmail.com
 // O pedido usa "Bearer owner", que no emulador ignora as regras de segurança.
 
@@ -116,6 +116,35 @@ await put('albums/exemplo-26-27', {
   version: 1,
 })
 
+// Segunda caderneta (mais pequena), para testar várias cadernetas no Início e no Perfil.
+const cupSections = clubs.slice(0, 2).map(([id, name, color], c) => ({
+  id,
+  name,
+  color,
+  range: [c * 10 + 1, c * 10 + 10],
+}))
+const cupStickers = cupSections.flatMap((sec, c) =>
+  Array.from({ length: 10 }, (_, i) => ({
+    n: String(c * 10 + i + 1),
+    name: `${first[(i + c) % 12]} ${last[(i * 5 + c) % 12]}`,
+    pos: pos[i],
+    section: sec.id,
+    type: '',
+    rarity: 0,
+  })),
+)
+await put('albums/taca-exemplo-2026', {
+  name: 'Taça Exemplo 2026',
+  season: '2026',
+  publisher: 'Exemplo',
+  status: 'published',
+  sections: cupSections,
+  categories: [],
+  stickers: cupStickers,
+  totalStickers: cupStickers.length,
+  version: 1,
+})
+
 console.log(
-  `Emulador preparado. Convidado e admin: ${email}. Caderneta de exemplo com ${stickers.length} cromos.`,
+  `Emulador preparado. Convidado e admin: ${email}. Cadernetas de exemplo: ${stickers.length} e ${cupStickers.length} cromos.`,
 )

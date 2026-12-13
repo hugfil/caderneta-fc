@@ -1,22 +1,34 @@
-import { BookOpen, ChevronRight, Library, LogOut, Users, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { Link } from 'react-router'
+import {
+  BookOpen,
+  ChevronRight,
+  Library,
+  LogOut,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
+import { Sheet } from '../components/Sheet'
 import { Badge, Bar, ClubBadge } from '../components/ui'
 import { useUserData } from '../data/context'
-import { albumBadge, progress } from '../lib/album'
+import { useAlbums } from '../data/useAlbums'
+import { albumBadge, progress, type Album, type Progress } from '../lib/album'
+import { achievements } from '../lib/stats'
 
 export function Perfil() {
   const { user, isAdmin, signOut } = useAuth()
   const { album, collection } = useUserData()
+  const ach = album ? achievements(album, collection?.counts ?? {}) : []
+  const achDone = ach.filter((a) => a.done).length
   const initials = (user?.displayName ?? user?.email ?? '?')
     .split(/\s+/)
     .map((p) => p[0])
     .slice(0, 2)
     .join('')
     .toUpperCase()
-  const p = album ? progress(album.stickers, collection?.counts ?? {}) : null
 
   return (
     <section className="flex flex-col gap-6">
@@ -42,34 +54,17 @@ export function Perfil() {
         {isAdmin && <Badge tone="gold">Admin</Badge>}
       </div>
 
+      <MinhasCadernetas />
+
       <div>
-        <SectionTitle
-          action={
-            <Link to="/cadernetas" className="text-[13px] font-bold text-pri">
-              Mudar
-            </Link>
-          }
-        >
-          A minha caderneta
-        </SectionTitle>
+        <SectionTitle>Conquistas</SectionTitle>
         <div className="rounded-lg border border-line bg-s1">
-          {album && p ? (
-            <Link to="/caderneta" className="flex min-h-14 items-center gap-3 px-3.5 py-3">
-              <ClubBadge label={albumBadge(album)} color="#00F59B" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{album.name}</p>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <div className="flex-1">
-                    <Bar pct={p.pct} />
-                  </div>
-                  <span className="font-d text-[15px] font-bold text-tx2">{p.pct}%</span>
-                </div>
-              </div>
-              <Badge tone="pri">Ativa</Badge>
-            </Link>
-          ) : (
-            <Item to="/cadernetas" icon={BookOpen} title="Escolher caderneta" />
-          )}
+          <Item
+            to="/conquistas"
+            icon={Trophy}
+            title={album ? `${achDone} de ${ach.length} feitas` : 'Conquistas'}
+            sub="Clubes, especiais e caderneta completos"
+          />
         </div>
       </div>
 
@@ -93,9 +88,7 @@ export function Perfil() {
         </div>
       )}
 
-      <p className="text-[12px] text-tx3">
-        Privacidade das trocas e conquistas chegam nas próximas fases.
-      </p>
+      <p className="text-[12px] text-tx3">A privacidade das trocas chega com as trocas (Fase 4).</p>
       <Button onClick={signOut}>
         <LogOut size={18} /> Terminar sessão
       </Button>
@@ -137,5 +130,145 @@ function Item({
       </span>
       <ChevronRight size={18} className="text-tx3" />
     </Link>
+  )
+}
+
+interface Row {
+  a: Album
+  p: Progress
+  closed: boolean
+  active: boolean
+}
+
+/** Todas as cadernetas que comecei: ativa, em curso, completas e fechadas. */
+function MinhasCadernetas() {
+  const { album, activeAlbumId, collections, startAlbum, setCollectionStatus } = useUserData()
+  const navigate = useNavigate()
+  const ids = Object.keys(collections)
+  const needCatalog = ids.some((id) => id !== activeAlbumId)
+  const { albums } = useAlbums(needCatalog)
+  const [open, setOpen] = useState<Row | null>(null)
+
+  const byId = new Map<string, Album>()
+  for (const a of albums ?? []) byId.set(a.id, a)
+  if (album) byId.set(album.id, album)
+  const rows: Row[] = ids
+    .map((id) => byId.get(id))
+    .filter((a): a is Album => !!a)
+    .map((a) => ({
+      a,
+      p: progress(a.stickers, collections[a.id].counts),
+      closed: collections[a.id].status === 'closed',
+      active: a.id === activeAlbumId,
+    }))
+    .sort(
+      (x, y) =>
+        Number(y.active) - Number(x.active) ||
+        Number(x.closed) - Number(y.closed) ||
+        y.p.pct - x.p.pct,
+    )
+
+  return (
+    <div>
+      <SectionTitle
+        action={
+          <Link to="/cadernetas" className="text-[13px] font-bold text-pri">
+            + Juntar
+          </Link>
+        }
+      >
+        As minhas cadernetas
+      </SectionTitle>
+      <div className="rounded-lg border border-line bg-s1">
+        {rows.length === 0 && !(needCatalog && !albums) && (
+          <Item to="/cadernetas" icon={BookOpen} title="Escolher caderneta" />
+        )}
+        {needCatalog && !albums && <div className="h-14 animate-pulse" />}
+        {rows.map((r) => (
+          <button
+            key={r.a.id}
+            type="button"
+            onClick={() => setOpen(r)}
+            className="flex min-h-14 w-full items-center gap-3 border-t border-line px-3.5 py-3 text-left first:border-t-0"
+          >
+            <ClubBadge label={albumBadge(r.a)} color={r.active ? '#00F59B' : undefined} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-semibold">{r.a.name}</p>
+              {r.p.pct === 100 ? (
+                <p className="text-[12px] text-gold">Completa</p>
+              ) : (
+                <div className="mt-1.5 flex items-center gap-2">
+                  <div className="flex-1">
+                    <Bar pct={r.p.pct} />
+                  </div>
+                  <span className="font-d text-[15px] font-bold text-tx2">{r.p.pct}%</span>
+                </div>
+              )}
+            </div>
+            {r.active ? (
+              <Badge tone="pri">Ativa</Badge>
+            ) : r.closed ? (
+              <Badge>Fechada</Badge>
+            ) : (
+              <ChevronRight size={18} className="text-tx3" />
+            )}
+          </button>
+        ))}
+      </div>
+
+      <Sheet open={!!open} onClose={() => setOpen(null)} title={open?.a.name}>
+        {open && (
+          <div className="flex flex-col gap-2">
+            <p className="mb-2 text-tx2">
+              {open.p.have} de {open.p.total} cromos ({open.p.pct}%) · {open.p.dups} repetidos.
+              {open.closed &&
+                ' Está fechada: não conta para as trocas e fica no fim da lista. Podes reabri-la quando quiseres.'}
+            </p>
+            {open.active ? (
+              <Button variant="pri" onClick={() => navigate('/caderneta')}>
+                Abrir caderneta
+              </Button>
+            ) : (
+              <Button
+                variant="pri"
+                onClick={() => {
+                  startAlbum(open.a.id)
+                  setOpen(null)
+                  navigate('/')
+                }}
+              >
+                Passar a ativa
+              </Button>
+            )}
+            {open.closed ? (
+              <Button
+                onClick={() => {
+                  setCollectionStatus(open.a.id, 'active')
+                  setOpen(null)
+                }}
+              >
+                Reabrir
+              </Button>
+            ) : (
+              !open.active && (
+                <Button
+                  onClick={() => {
+                    setCollectionStatus(open.a.id, 'closed')
+                    setOpen(null)
+                  }}
+                >
+                  Fechar caderneta
+                </Button>
+              )
+            )}
+            {open.active && (
+              <p className="text-center text-[12px] text-tx3">
+                Para fechar esta caderneta, passa primeiro outra a ativa.
+              </p>
+            )}
+          </div>
+        )}
+      </Sheet>
+    </div>
   )
 }

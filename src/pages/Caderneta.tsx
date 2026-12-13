@@ -1,6 +1,6 @@
-import { BookOpen, Search, SearchX, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { BookOpen, Search, SearchX, Star, X } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { Link, useSearchParams } from 'react-router'
 import { Segmented } from '../components/Segmented'
 import { StickerSheet } from '../components/StickerSheet'
 import { Tile } from '../components/Tile'
@@ -9,10 +9,27 @@ import { useUserData } from '../data/context'
 import { groupBySection, norm, progress, rangeLabel, type Sticker } from '../lib/album'
 
 type Filter = 'all' | 'missing' | 'dups'
+const FILTERS: Filter[] = ['all', 'missing', 'dups']
 
 export function Caderneta() {
   const { loading, album, collection, setCount, activeAlbumId } = useUserData()
-  const [filter, setFilter] = useState<Filter>('all')
+  // Filtros no endereço (?f=missing|dups, ?esp=1, ?sec=SLB): o Início abre a caderneta já filtrada.
+  const [params, setParams] = useSearchParams()
+  const f = params.get('f') as Filter | null
+  const filter: Filter = f && FILTERS.includes(f) ? f : 'all'
+  const onlySpecials = params.get('esp') === '1'
+  const jumpSection = params.get('sec')
+  const setParam = (key: string, value: string | null) =>
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        if (value === null) next.delete(key)
+        else next.set(key, value)
+        return next
+      },
+      { replace: true },
+    )
+  const setFilter = (v: Filter) => setParam('f', v === 'all' ? null : v)
   const [searchOpen, setSearchOpen] = useState(false)
   const [query, setQuery] = useState('')
   // A ficha navega numa cópia da lista feita ao abrir: assim o cromo não "foge" ao mudar o filtro.
@@ -32,12 +49,28 @@ export function Caderneta() {
           const c = counts[s.n] ?? 0
           if (filter === 'missing' && c > 0) return false
           if (filter === 'dups' && c < 2) return false
+          if (onlySpecials && !s.type) return false
           if (!q) return true
           return norm(s.n).startsWith(q) || norm(s.name).includes(q) || norm(s.section) === q
         }),
       }))
-      .filter((g) => g.shown.length > 0 || (filter === 'all' && !q))
-  }, [groups, counts, filter, query])
+      .filter((g) => g.shown.length > 0 || (filter === 'all' && !q && !onlySpecials))
+  }, [groups, counts, filter, query, onlySpecials])
+
+  // Vindo de "Por clube" no Início: salta para a secção e limpa o parâmetro.
+  useEffect(() => {
+    if (!jumpSection || loading || !album) return
+    const el = document.getElementById(`sec-${jumpSection}`)
+    if (el) el.scrollIntoView({ block: 'start' })
+    setParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('sec')
+        return next
+      },
+      { replace: true },
+    )
+  }, [jumpSection, loading, album, setParams])
 
   if (loading) return <Skeleton />
 
@@ -107,6 +140,15 @@ export function Caderneta() {
             </div>
             <button
               type="button"
+              aria-label="Só especiais"
+              aria-pressed={onlySpecials}
+              onClick={() => setParam('esp', onlySpecials ? null : '1')}
+              className={`grid size-10 place-items-center rounded-full border ${onlySpecials ? 'border-gold bg-gold/14 text-gold' : 'border-line bg-s1 text-tx'}`}
+            >
+              <Star size={20} fill={onlySpecials ? 'currentColor' : 'none'} />
+            </button>
+            <button
+              type="button"
               aria-label="Pesquisar"
               onClick={() => setSearchOpen(true)}
               className="grid size-10 place-items-center rounded-full border border-line bg-s1 text-tx"
@@ -150,13 +192,25 @@ export function Caderneta() {
         <div className="mt-6">
           <EmptyState
             icon={<SearchX size={26} />}
-            title={query ? 'Sem resultados' : filter === 'dups' ? 'Sem repetidos' : 'Nada em falta'}
+            title={
+              query
+                ? 'Sem resultados'
+                : filter === 'dups'
+                  ? 'Sem repetidos'
+                  : filter === 'missing'
+                    ? 'Nada em falta'
+                    : 'Sem especiais'
+            }
           >
             {query
               ? `Nenhum cromo corresponde a "${query}".`
               : filter === 'dups'
-                ? 'Ainda não tens cromos repetidos.'
-                : 'Tens a caderneta completa!'}
+                ? `Ainda não tens ${onlySpecials ? 'especiais ' : ''}repetidos.`
+                : filter === 'missing'
+                  ? onlySpecials
+                    ? 'Já tens todos os especiais!'
+                    : 'Tens a caderneta completa!'
+                  : 'Esta caderneta não tem cromos especiais.'}
           </EmptyState>
         </div>
       )}

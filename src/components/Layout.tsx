@@ -1,5 +1,6 @@
 import { Outlet } from 'react-router'
 import { BottomNav } from './BottomNav'
+import { Celebracao } from './Celebracao'
 import { Header } from './Header'
 
 export function Layout() {
@@ -10,6 +11,7 @@ export function Layout() {
         <Outlet />
       </main>
       <BottomNav />
+      <Celebracao />
     </div>
   )
 }
