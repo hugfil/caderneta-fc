@@ -1,10 +1,254 @@
-import { BookOpen } from 'lucide-react'
-import { Placeholder } from '../components/Placeholder'
+import { BookOpen, Search, SearchX, X } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router'
+import { Segmented } from '../components/Segmented'
+import { StickerSheet } from '../components/StickerSheet'
+import { Tile } from '../components/Tile'
+import { Bar, EmptyState } from '../components/ui'
+import { useUserData } from '../data/context'
+import { groupBySection, norm, progress, rangeLabel, type Sticker } from '../lib/album'
+
+type Filter = 'all' | 'missing' | 'dups'
 
 export function Caderneta() {
+  const { loading, album, collection, setCount, activeAlbumId } = useUserData()
+  const [filter, setFilter] = useState<Filter>('all')
+  const [searchOpen, setSearchOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  // A ficha navega numa cópia da lista feita ao abrir: assim o cromo não "foge" ao mudar o filtro.
+  const [sheet, setSheet] = useState<{ list: Sticker[]; index: number } | null>(null)
+
+  const counts = useMemo(() => collection?.counts ?? {}, [collection])
+  const groups = useMemo(() => (album ? groupBySection(album) : []), [album])
+  const total = useMemo(() => progress(album?.stickers ?? [], counts), [album, counts])
+
+  const visible = useMemo(() => {
+    const q = norm(query)
+    return groups
+      .map((g) => ({
+        ...g,
+        progress: progress(g.stickers, counts),
+        shown: g.stickers.filter((s) => {
+          const c = counts[s.n] ?? 0
+          if (filter === 'missing' && c > 0) return false
+          if (filter === 'dups' && c < 2) return false
+          if (!q) return true
+          return norm(s.n).startsWith(q) || norm(s.name).includes(q) || norm(s.section) === q
+        }),
+      }))
+      .filter((g) => g.shown.length > 0 || (filter === 'all' && !q))
+  }, [groups, counts, filter, query])
+
+  if (loading) return <Skeleton />
+
+  if (!activeAlbumId || !album) {
+    return (
+      <EmptyState icon={<BookOpen size={26} />} title="Sem caderneta">
+        <p>
+          {activeAlbumId
+            ? 'A caderneta que tinhas escolhida já não está disponível.'
+            : 'Escolhe a caderneta que estás a fazer para começar.'}
+        </p>
+        <Link
+          to="/cadernetas"
+          className="mt-4 inline-flex h-12 items-center rounded bg-pri px-5 font-bold text-on-pri"
+        >
+          Escolher caderneta
+        </Link>
+      </EmptyState>
+    )
+  }
+
+  const flat = visible.flatMap((g) => g.shown)
+
+  function open(s: Sticker) {
+    setSheet({ list: flat, index: flat.indexOf(s) })
+  }
+
+  function jumpTo(id: string) {
+    document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+
   return (
-    <Placeholder title="Caderneta" icon={BookOpen} phase="Fase 1">
-      A grelha de cromos por clube, com pesquisa e filtros de em falta e repetidos.
-    </Placeholder>
+    <section>
+      <div className="flex items-center gap-2">
+        {searchOpen ? (
+          <div className="flex h-11 flex-1 items-center gap-2 rounded border border-pri bg-s1 px-3">
+            <Search size={18} className="text-tx3" />
+            <input
+              autoFocus
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Número, nome ou sigla do clube"
+              aria-label="Pesquisar cromos"
+              className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-tx3"
+            />
+            <button
+              type="button"
+              aria-label="Fechar pesquisa"
+              onClick={() => {
+                setQuery('')
+                setSearchOpen(false)
+              }}
+              className="text-tx2"
+            >
+              <X size={18} />
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="min-w-0 flex-1">
+              <h1 className="truncate font-d text-[26px] leading-none font-bold uppercase">
+                {album.name}
+              </h1>
+              <p className="text-[12px] text-tx2">
+                {total.have} de {total.total} · {total.pct}%
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Pesquisar"
+              onClick={() => setSearchOpen(true)}
+              className="grid size-10 place-items-center rounded-full border border-line bg-s1 text-tx"
+            >
+              <Search size={20} />
+            </button>
+          </>
+        )}
+      </div>
+
+      <Segmented
+        className="mt-3"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: 'all', label: 'Todos' },
+          { value: 'missing', label: 'Faltam', count: total.missing },
+          { value: 'dups', label: 'Repetidos', count: total.dups },
+        ]}
+      />
+
+      <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+        {groups.map((g) => {
+          const p = progress(g.stickers, counts)
+          return (
+            <button
+              key={g.section.id}
+              type="button"
+              onClick={() => jumpTo(g.section.id)}
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
+            >
+              <span className="size-2 rounded-full" style={{ background: g.section.color }} />
+              <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.section.id}</b>
+              {p.have}/{p.total}
+            </button>
+          )
+        })}
+      </div>
+
+      {visible.length === 0 && (
+        <div className="mt-6">
+          <EmptyState
+            icon={<SearchX size={26} />}
+            title={query ? 'Sem resultados' : filter === 'dups' ? 'Sem repetidos' : 'Nada em falta'}
+          >
+            {query
+              ? `Nenhum cromo corresponde a "${query}".`
+              : filter === 'dups'
+                ? 'Ainda não tens cromos repetidos.'
+                : 'Tens a caderneta completa!'}
+          </EmptyState>
+        </div>
+      )}
+
+      {visible.map((g) => (
+        <div key={g.section.id} id={`sec-${g.section.id}`} className="scroll-mt-16">
+          <div className="mt-5 mb-2 flex items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="truncate font-d text-[26px] leading-none font-bold uppercase">
+                {g.section.name}
+              </h2>
+              <p className="text-[12px] text-tx2">
+                {rangeLabel(g.stickers)}
+                {g.progress.dups > 0 && (
+                  <>
+                    {' · '}
+                    <span className="text-cyan">
+                      {g.progress.dups} repetido{g.progress.dups > 1 ? 's' : ''}
+                    </span>
+                  </>
+                )}
+                {' · '}
+                {g.progress.missing === 0 ? 'completa' : `${g.progress.missing} em falta`}
+              </p>
+            </div>
+            <span
+              className={`font-d text-[30px] leading-none font-bold ${g.progress.pct === 100 ? 'text-gold' : 'text-pri'}`}
+            >
+              {g.progress.pct}%
+            </span>
+          </div>
+          <Bar pct={g.progress.pct} tone={g.progress.pct === 100 ? 'gold' : 'pri'} />
+          {g.stickers.length === 0 ? (
+            <p className="mt-3 text-[12px] text-tx3">Esta secção ainda não tem cromos.</p>
+          ) : (
+            <div className="mt-4 grid grid-cols-5 gap-2">
+              {g.shown.map((s) => (
+                <Tile key={s.n} sticker={s} count={counts[s.n] ?? 0} onClick={() => open(s)} />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {visible.length > 0 && <Legend />}
+
+      <StickerSheet
+        album={album}
+        list={sheet?.list ?? []}
+        index={sheet?.index ?? null}
+        counts={counts}
+        onIndex={(index) => setSheet((s) => (s ? { ...s, index } : s))}
+        onClose={() => setSheet(null)}
+        onCount={setCount}
+      />
+    </section>
+  )
+}
+
+function Legend() {
+  return (
+    <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-tx2">
+      <span className="flex items-center gap-1.5">
+        <i className="h-3.5 w-3 rounded-[3px] border-t-[3px] border-pri bg-s2" />
+        Tenho
+      </span>
+      <span className="flex items-center gap-1.5">
+        <i className="h-3.5 w-3 rounded-[3px] border-[1.5px] border-dashed border-[#334155]" />
+        Falta
+      </span>
+      <span className="flex items-center gap-1.5">
+        <i className="h-3 w-[18px] rounded-full bg-cyan" />
+        Repetidos
+      </span>
+      <span className="flex items-center gap-1.5">
+        <i className="h-3.5 w-3 rounded-[3px] border-[1.5px] border-gold" />
+        Especial
+      </span>
+    </div>
+  )
+}
+
+function Skeleton() {
+  return (
+    <div className="animate-pulse" aria-busy="true" aria-label="A carregar a caderneta">
+      <div className="h-7 w-48 rounded bg-s1" />
+      <div className="mt-3 h-11 rounded bg-s1" />
+      <div className="mt-6 grid grid-cols-5 gap-2">
+        {Array.from({ length: 20 }, (_, i) => (
+          <div key={i} className="aspect-[5/6] rounded-[10px] bg-s1" />
+        ))}
+      </div>
+    </div>
   )
 }

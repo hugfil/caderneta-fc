@@ -12,6 +12,8 @@ export type AccessStatus =
 export interface AuthState {
   status: AccessStatus
   user: User | null
+  /** Pode usar o editor de cadernetas e gerir convidados. */
+  isAdmin: boolean
   signInWithGoogle: () => Promise<void>
   signOut: () => Promise<void>
   retry: () => void

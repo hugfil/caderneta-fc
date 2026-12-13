@@ -6,7 +6,7 @@ import {
   signOut as fbSignOut,
   type User,
 } from 'firebase/auth'
-import { doc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore'
+import { doc, getDoc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { auth, db } from '../lib/firebase'
 import { AuthContext, type AccessStatus, type AuthState } from './context'
@@ -36,15 +36,27 @@ async function checkAccess(user: User): Promise<AccessStatus> {
   }
 }
 
+/** Só os admins conseguem ler config/access (ver firestore.rules). */
+async function checkAdmin(): Promise<boolean> {
+  try {
+    await getDoc(doc(db, 'config', 'access'))
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [status, setStatus] = useState<AccessStatus>('loading')
   const [attempt, setAttempt] = useState(0)
+  const [isAdmin, setIsAdmin] = useState(false)
 
   useEffect(
     () =>
       onAuthStateChanged(auth, (u) => {
         setUser(u)
+        setIsAdmin(false)
         setStatus(u ? 'checking' : 'signedOut')
       }),
     [],
@@ -53,8 +65,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (!user) return
     let cancelled = false
-    checkAccess(user).then((s) => {
-      if (!cancelled) setStatus(s)
+    checkAccess(user).then(async (s) => {
+      const admin = s === 'ready' && (await checkAdmin())
+      if (cancelled) return
+      setIsAdmin(admin)
+      setStatus(s)
     })
     return () => {
       cancelled = true
@@ -75,8 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthState>(
-    () => ({ status, user, signInWithGoogle, signOut, retry }),
-    [status, user, signInWithGoogle, signOut, retry],
+    () => ({ status, user, isAdmin, signInWithGoogle, signOut, retry }),
+    [status, user, isAdmin, signInWithGoogle, signOut, retry],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

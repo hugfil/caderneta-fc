@@ -43,19 +43,39 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // Catálogo de cadernetas: convidados leem, admins editam (editor de cadernetas, Fase 1).
+    // Catálogo de cadernetas (um documento por caderneta, com secções e cromos).
+    // Convidados leem as publicadas e as arquivadas; os rascunhos só os admins veem.
+    // As queries dos convidados têm de filtrar por status (where status in [...]).
     match /albums/{albumId} {
-      allow read: if isInvited();
-      allow write: if isAdmin();
+      allow read: if isInvited()
+        && (resource.data.status in ['published', 'archived'] || isAdmin());
+      allow create, update: if isAdmin() && validAlbum(request.resource.data);
+      allow delete: if isAdmin() && resource.data.status == 'draft';
     }
 
-    // Perfil e dados privados: só o próprio (e só se for convidado).
+    function validAlbum(d) {
+      return d.keys().hasAll(['name', 'status', 'sections', 'categories', 'stickers'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 100
+        && d.status in ['draft', 'published', 'archived']
+        && d.sections is list && d.sections.size() <= 200
+        && d.categories is list && d.categories.size() <= 50
+        && d.stickers is list && d.stickers.size() <= 5000;
+    }
+
+    // Perfil: só o próprio (e só se for convidado).
     match /users/{uid} {
       allow read, write: if isInvited() && isMe(uid);
 
-      match /{document=**} {
-        allow read, write: if isInvited() && isMe(uid);
+      // Coleção de uma caderneta: 1 documento com counts { "104": 3, ... }.
+      match /collections/{albumId} {
+        allow read, delete: if isInvited() && isMe(uid);
+        allow create, update: if isInvited() && isMe(uid) && validCollection(request.resource.data);
       }
+    }
+
+    function validCollection(d) {
+      return (!('counts' in d) || d.counts is map)
+        && (!('status' in d) || d.status in ['active', 'closed']);
     }
 
     // Tudo o resto fica fechado até ser definido (trocas na Fase 4).

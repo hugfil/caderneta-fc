@@ -1,0 +1,165 @@
+import { ChevronLeft } from 'lucide-react'
+import type { InputHTMLAttributes, ReactNode } from 'react'
+import { useNavigate } from 'react-router'
+import { contrastText } from '../lib/color'
+
+/** Barra de progresso. */
+export function Bar({ pct, tone = 'pri' }: { pct: number; tone?: 'pri' | 'gold' | 'amber' }) {
+  const fill =
+    tone === 'gold'
+      ? 'bg-[linear-gradient(90deg,#f59e0b,var(--color-gold))]'
+      : tone === 'amber'
+        ? 'bg-amber'
+        : 'bg-[linear-gradient(90deg,var(--color-pri),#2ee6c8)]'
+  return (
+    <div className="h-1.5 overflow-hidden rounded-full bg-s3">
+      <i className={`block h-full rounded-full ${fill}`} style={{ width: `${pct}%` }} />
+    </div>
+  )
+}
+
+type Tone = 'pri' | 'gold' | 'cyan' | 'red' | 'amber' | 'mute'
+const badgeTone: Record<Tone, string> = {
+  pri: 'bg-pri/12 text-pri',
+  gold: 'bg-gold/14 text-gold',
+  cyan: 'bg-cyan/14 text-cyan',
+  red: 'bg-red/14 text-red',
+  amber: 'bg-amber/14 text-amber',
+  mute: 'bg-s2 text-tx2',
+}
+
+export function Badge({ tone = 'mute', children }: { tone?: Tone; children: ReactNode }) {
+  return (
+    <span
+      className={`inline-flex h-[22px] shrink-0 items-center gap-1 rounded-full px-2 text-[11px] font-bold tracking-[.03em] uppercase ${badgeTone[tone]}`}
+    >
+      {children}
+    </span>
+  )
+}
+
+/** Barra de topo dos ecrãs sem barra inferior (admin, escolher caderneta). */
+export function TopBar({
+  title,
+  subtitle,
+  back = -1,
+  onBack,
+  right,
+}: {
+  title: ReactNode
+  subtitle?: ReactNode
+  back?: string | -1
+  onBack?: () => void
+  right?: ReactNode
+}) {
+  const navigate = useNavigate()
+  return (
+    <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-bg/95 pt-[env(safe-area-inset-top)]">
+      <button
+        type="button"
+        aria-label="Voltar"
+        onClick={() => (onBack ? onBack() : back === -1 ? navigate(-1) : navigate(back))}
+        className="grid size-10 shrink-0 place-items-center rounded-full bg-s1 text-tx"
+      >
+        <ChevronLeft size={22} />
+      </button>
+      <div className="min-w-0 flex-1 text-center">
+        <div className="truncate font-d text-[18px] leading-tight font-bold tracking-[.03em] uppercase">
+          {title}
+        </div>
+        {subtitle && <div className="truncate text-[12px]">{subtitle}</div>}
+      </div>
+      <div className="flex min-w-10 shrink-0 justify-end">{right}</div>
+    </header>
+  )
+}
+
+export function Field({
+  label,
+  hint,
+  className = '',
+  ...props
+}: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: string }) {
+  return (
+    <label className={`flex min-w-0 flex-col gap-1.5 ${className}`}>
+      <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">{label}</span>
+      <input
+        className="h-12 w-full min-w-0 rounded border border-line bg-s1 px-3 text-[15px] text-tx outline-none placeholder:text-tx3 focus:border-pri"
+        {...props}
+      />
+      {hint && <span className="text-[12px] text-tx3">{hint}</span>}
+    </label>
+  )
+}
+
+export function Banner({
+  tone,
+  icon,
+  children,
+  onClick,
+}: {
+  tone: 'info' | 'warn' | 'error' | 'ok'
+  icon?: ReactNode
+  children: ReactNode
+  onClick?: () => void
+}) {
+  const styles = {
+    info: 'border-cyan/30 bg-cyan/8 text-tx',
+    warn: 'border-amber/35 bg-amber/10 text-tx',
+    error: 'border-red/35 bg-red/10 text-tx',
+    ok: 'border-pri/35 bg-pri/10 text-tx',
+  }[tone]
+  const Tag = onClick ? 'button' : 'div'
+  return (
+    <Tag
+      type={onClick ? 'button' : undefined}
+      onClick={onClick}
+      className={`flex w-full items-start gap-2.5 rounded border p-3 text-left text-[13px] ${styles}`}
+    >
+      {icon && <span className="mt-0.5 shrink-0">{icon}</span>}
+      <div className="min-w-0 flex-1">{children}</div>
+    </Tag>
+  )
+}
+
+/** Quadrado com a sigla/cor de uma secção ou caderneta (substitui o emblema). */
+export function ClubBadge({
+  label,
+  color,
+  className = 'size-9 text-[13px]',
+}: {
+  label: ReactNode
+  color?: string
+  className?: string
+}) {
+  return (
+    <span
+      className={`grid shrink-0 place-items-center rounded-[10px] border border-line font-d font-bold tracking-[.03em] ${className}`}
+      style={
+        color
+          ? { background: color, color: contrastText(color), borderColor: 'transparent' }
+          : undefined
+      }
+    >
+      {label}
+    </span>
+  )
+}
+
+export function EmptyState({
+  icon,
+  title,
+  children,
+}: {
+  icon: ReactNode
+  title: string
+  children?: ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-s1 px-6 py-10 text-center">
+      <span className="grid size-14 place-items-center rounded-full bg-s2 text-tx2">{icon}</span>
+      <p className="font-d text-[20px] font-bold uppercase">{title}</p>
+      {children && <div className="max-w-xs text-tx2">{children}</div>}
+    </div>
+  )
+}
