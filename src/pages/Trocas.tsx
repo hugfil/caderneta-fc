@@ -24,7 +24,7 @@ export function Trocas() {
   if (loading) return <div className="h-40 animate-pulse rounded-lg bg-s1" />
 
   return (
-    <section className="flex flex-col gap-3">
+    <section className="flex flex-col gap-3 md:max-w-2xl">
       <h1 className="font-d text-[32px] leading-none font-bold uppercase">Trocas</h1>
       <Segmented
         value={tab}

@@ -1,24 +1,20 @@
+import type { ComponentType } from 'react'
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 import { useAuth } from './auth/context'
 import { Layout } from './components/Layout'
 import { Splash } from './components/Splash'
+import { StatusBanner } from './components/StatusBanner'
 import { TradesProvider } from './data/TradesProvider'
 import { UserDataProvider } from './data/UserDataProvider'
 import { AcessoReservado } from './pages/AcessoReservado'
-import { AdminCadernetas } from './pages/admin/AdminCadernetas'
-import { Convidados } from './pages/admin/Convidados'
-import { EditorCaderneta } from './pages/admin/EditorCaderneta'
 import { Caderneta } from './pages/Caderneta'
-import { Conquistas } from './pages/Conquistas'
 import { ConfirmarEmail } from './pages/ConfirmarEmail'
 import { ErroAcesso } from './pages/ErroAcesso'
-import { EscolherCaderneta } from './pages/EscolherCaderneta'
+import { ErroApp } from './pages/ErroApp'
 import { Inicio } from './pages/Inicio'
 import { Login } from './pages/Login'
 import { NaoEncontrado } from './pages/NaoEncontrado'
 import { Perfil } from './pages/Perfil'
-import { Registo } from './pages/Registo'
-import { Trocas } from './pages/Trocas'
 
 /** Ecrãs de administração: só para admins (as regras do Firestore também o garantem). */
 function AdminOnly() {
@@ -32,29 +28,67 @@ function AdminOnly() {
   )
 }
 
+/** Raiz de todos os ecrãs: avisos globais (quota do Spark) por cima de tudo. */
+function Root() {
+  return (
+    <>
+      <div className="mx-auto max-w-xl md:max-w-5xl">
+        <StatusBanner />
+      </div>
+      <Outlet />
+    </>
+  )
+}
+
+// Ecrãs menos usados em ficheiros à parte: a app abre mais depressa (a PWA guarda-os todos
+// em cache na mesma, por isso continuam a funcionar offline).
+const page =
+  <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
+  async () => ({ Component: (await load())[name] })
+
 // Router de dados (createBrowserRouter): necessário para avisar antes de sair do editor sem gravar.
 const router = createBrowserRouter([
-  { path: '/registo', element: <Registo /> },
-  { path: '/cadernetas', element: <EscolherCaderneta /> },
-  { path: '/conquistas', element: <Conquistas /> },
   {
-    path: '/admin',
-    element: <AdminOnly />,
+    element: <Root />,
+    errorElement: <ErroApp />,
+    HydrateFallback: Splash,
     children: [
-      { path: 'cadernetas', element: <AdminCadernetas /> },
-      { path: 'cadernetas/:id', element: <EditorCaderneta /> },
-      { path: 'convidados', element: <Convidados /> },
-      { path: '*', element: <NaoEncontrado /> },
-    ],
-  },
-  {
-    element: <Layout />,
-    children: [
-      { index: true, element: <Inicio /> },
-      { path: 'caderneta', element: <Caderneta /> },
-      { path: 'trocas', element: <Trocas /> },
-      { path: 'perfil', element: <Perfil /> },
-      { path: '*', element: <NaoEncontrado /> },
+      { path: '/registo', lazy: page(() => import('./pages/Registo'), 'Registo') },
+      {
+        path: '/cadernetas',
+        lazy: page(() => import('./pages/EscolherCaderneta'), 'EscolherCaderneta'),
+      },
+      { path: '/conquistas', lazy: page(() => import('./pages/Conquistas'), 'Conquistas') },
+      { path: '/privacidade', lazy: page(() => import('./pages/Privacidade'), 'Privacidade') },
+      {
+        path: '/admin',
+        element: <AdminOnly />,
+        children: [
+          {
+            path: 'cadernetas',
+            lazy: page(() => import('./pages/admin/AdminCadernetas'), 'AdminCadernetas'),
+          },
+          {
+            path: 'cadernetas/:id',
+            lazy: page(() => import('./pages/admin/EditorCaderneta'), 'EditorCaderneta'),
+          },
+          {
+            path: 'convidados',
+            lazy: page(() => import('./pages/admin/Convidados'), 'Convidados'),
+          },
+          { path: '*', element: <NaoEncontrado /> },
+        ],
+      },
+      {
+        element: <Layout />,
+        children: [
+          { index: true, element: <Inicio /> },
+          { path: 'caderneta', element: <Caderneta /> },
+          { path: 'trocas', lazy: page(() => import('./pages/Trocas'), 'Trocas') },
+          { path: 'perfil', element: <Perfil /> },
+          { path: '*', element: <NaoEncontrado /> },
+        ],
+      },
     ],
   },
 ])

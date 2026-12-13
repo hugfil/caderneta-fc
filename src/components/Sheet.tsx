@@ -1,8 +1,12 @@
 import { X } from 'lucide-react'
-import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
-/** Painel que sobe do fundo do ecrã (bottom sheet). Fecha com o X, a arrastar para baixo, com Esc ou a tocar fora. */
+/**
+ * Painel que sobe do fundo do ecrã (bottom sheet); em tablet e computador abre ao centro.
+ * Fecha com o X, a arrastar para baixo, com Esc ou a tocar fora. O foco do teclado entra no
+ * painel ao abrir, fica preso lá dentro (Tab) e volta ao botão de origem ao fechar.
+ */
 export function Sheet({
   open,
   onClose,
@@ -16,18 +20,45 @@ export function Sheet({
 }) {
   const [drag, setDrag] = useState(0)
   const startY = useRef<number | null>(null)
+  const panel = useRef<HTMLDivElement>(null)
+  const titleId = useId()
+  const closeRef = useRef(onClose)
+  useEffect(() => {
+    closeRef.current = onClose
+  }, [onClose])
 
   useEffect(() => {
     if (!open) return
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
+    const opener = document.activeElement as HTMLElement | null
+    // Foca o painel (não o primeiro campo: no telemóvel isso abriria o teclado sem querer).
+    panel.current?.focus({ preventScroll: true })
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') return closeRef.current()
+      if (e.key !== 'Tab' || !panel.current) return
+      const items = panel.current.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), a[href], input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])',
+      )
+      if (!items.length) return
+      const first = items[0]
+      const last = items[items.length - 1]
+      const active = document.activeElement
+      if (e.shiftKey && (active === first || active === panel.current)) {
+        e.preventDefault()
+        last.focus()
+      } else if (!e.shiftKey && active === last) {
+        e.preventDefault()
+        first.focus()
+      }
+    }
     window.addEventListener('keydown', onKey)
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
+      opener?.focus?.({ preventScroll: true })
     }
-  }, [open, onClose])
+  }, [open])
 
   if (!open) return null
 
@@ -52,30 +83,44 @@ export function Sheet({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-30 flex items-end justify-center" role="dialog" aria-modal>
+    <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="Fechar"
-        className="absolute inset-0 bg-[rgba(3,5,10,.6)]"
+        tabIndex={-1}
+        className="absolute inset-0 animate-[fade_.2s_ease-out] bg-[rgba(3,5,10,.6)]"
         onClick={onClose}
       />
       <div
+        ref={panel}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={title ? titleId : undefined}
+        tabIndex={-1}
         style={drag ? { transform: `translateY(${drag}px)` } : undefined}
-        className="relative max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-t-xl border-t border-line bg-s2 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),20px)]"
+        className="relative max-h-[90dvh] w-full max-w-xl animate-[sheet-up_.22s_cubic-bezier(.2,.8,.2,1)] overflow-y-auto rounded-t-xl border-t border-line bg-s2 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),20px)] outline-none sm:rounded-xl sm:border sm:pb-5"
       >
-        <div {...dragHandlers} className="-mx-4 -mt-2 flex touch-none justify-center pt-2 pb-3">
-          <div className="h-1 w-10 rounded-full bg-s3" />
+        <div
+          {...dragHandlers}
+          className="-mx-4 -mt-2 flex touch-none justify-center pt-2 pb-3 sm:pb-1"
+        >
+          <div className="h-1 w-10 rounded-full bg-s3 sm:invisible" />
         </div>
         {title && (
           <div className="mb-4 flex items-start gap-3">
-            <h2 className="flex-1 font-d text-[22px] leading-tight font-bold uppercase">{title}</h2>
+            <h2
+              id={titleId}
+              className="flex-1 font-d text-[22px] leading-tight font-bold uppercase"
+            >
+              {title}
+            </h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Fechar"
               className="grid size-10 shrink-0 place-items-center rounded-full bg-s1 text-tx2"
             >
-              <X size={20} />
+              <X size={20} aria-hidden />
             </button>
           </div>
         )}

@@ -7,6 +7,7 @@ import { Button } from '../Button'
 import { Sheet } from '../Sheet'
 import { Banner } from '../ui'
 import { NumChip } from './bits'
+import { reportError } from '../../lib/status'
 
 /**
  * Montar uma proposta: começa com a sugestão (k ↔ k) e deixa escolher à mão
@@ -61,7 +62,7 @@ export function PropostaSheet({
       await propose(match.listing, getList, giveList)
       onSent()
     } catch (err) {
-      console.error('Proposta', err)
+      reportError('Proposta', err)
       setError('Não foi possível enviar. Confirma que tens rede e tenta outra vez.')
       setSending(false)
     }

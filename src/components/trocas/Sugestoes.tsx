@@ -17,6 +17,7 @@ import { Badge, Banner, EmptyState } from '../ui'
 import { useOnline } from '../useOnline'
 import { Avatar, GiveGet } from './bits'
 import { PropostaSheet } from './PropostaSheet'
+import { reportError } from '../../lib/status'
 
 /** Separador Sugestões: trocas perfeitas primeiro, depois quem só tem (ou só quer) cromos. */
 export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void }) {
@@ -52,7 +53,7 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
           onClick={() => {
             setEnabling(true)
             setTradingEnabled(true)
-              .catch((err) => console.error('Trocas', err))
+              .catch((err) => reportError('Trocas', err))
               .finally(() => setEnabling(false))
           }}
         >

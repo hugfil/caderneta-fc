@@ -35,6 +35,7 @@ import {
   type AlbumStatus,
 } from '../../lib/album'
 import { db } from '../../lib/firebase'
+import { reportError } from '../../lib/status'
 
 type Filter = 'all' | AlbumStatus
 
@@ -61,7 +62,7 @@ export function AdminCadernetas() {
         ),
       )
       .catch((err) => {
-        console.error(err)
+        reportError(err)
         setError('Não foi possível carregar as cadernetas.')
       })
   }, [])
@@ -74,7 +75,7 @@ export function AdminCadernetas() {
       await updateDoc(doc(db, 'albums', a.id), { status, updatedAt: serverTimestamp() })
       load()
     } catch (err) {
-      console.error(err)
+      reportError(err)
       setError('Não foi possível alterar a caderneta.')
     }
   }
@@ -85,7 +86,7 @@ export function AdminCadernetas() {
       await deleteDoc(doc(db, 'albums', a.id))
       load()
     } catch (err) {
-      console.error(err)
+      reportError(err)
       setError('Não foi possível eliminar a caderneta.')
     }
   }
@@ -311,7 +312,7 @@ function DuplicateSheet({
       await setDoc(doc(db, 'albums', id), { ...data, updatedAt: serverTimestamp() })
       onDone(id)
     } catch (err) {
-      console.error(err)
+      reportError(err)
       setError(true)
     } finally {
       setBusy(false)

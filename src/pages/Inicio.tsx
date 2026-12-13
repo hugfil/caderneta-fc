@@ -18,6 +18,7 @@ import { Button } from '../components/Button'
 import { ExportList } from '../components/ExportList'
 import { Sheet } from '../components/Sheet'
 import { Toast } from '../components/Toast'
+import { useWide } from '../components/useWide'
 import { Badge, Bar, ClubBadge, ProgressRing } from '../components/ui'
 import { useUserData, type Pack } from '../data/context'
 import { useAlbums } from '../data/useAlbums'
@@ -60,6 +61,7 @@ export function Inicio() {
 }
 
 function Dashboard({ album, counts, title }: { album: Album; counts: Counts; title: string }) {
+  const wide = useWide()
   const [sharing, setSharing] = useState(false)
   const [allClubs, setAllClubs] = useState(false)
   const p = useMemo(() => progress(album.stickers, counts), [album, counts])
@@ -85,170 +87,179 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
     <section className="flex flex-col gap-3">
       <h1 className="font-d text-[32px] leading-none font-bold uppercase">{title}</h1>
 
-      <Link
-        to="/caderneta"
-        className="flex items-center gap-4 rounded-lg border border-line bg-s1 p-4"
-      >
-        <ProgressRing pct={p.pct} />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[11px] font-bold tracking-wider text-tx3 uppercase">
-            {album.name}
-          </p>
-          <p className="font-d text-[40px] leading-none font-bold">
-            {p.have}
-            <span className="text-[22px] text-tx3"> / {p.total}</span>
-          </p>
-          <p className="mt-0.5 text-[13px] text-tx2">
-            {p.missing === 0 ? (
-              <span className="font-bold text-gold">Caderneta completa!</span>
-            ) : (
-              <>
-                Faltam <b className="text-tx">{p.missing}</b> para fechar
-              </>
-            )}
-          </p>
-        </div>
-      </Link>
-
-      <div className="grid grid-cols-3 gap-2">
-        <Stat
-          to="/caderneta?f=missing"
-          icon={<Search size={16} />}
-          value={p.missing}
-          label="Em falta"
-        />
-        <Stat
-          to="/caderneta?f=dups"
-          icon={<Layers size={16} className="text-cyan" />}
-          value={p.dups}
-          label="Repetidos"
-          className="text-cyan"
-        />
-        <Stat
-          to="/caderneta?esp=1"
-          icon={<Star size={16} className="text-gold" />}
-          value={
-            <>
-              {specials.have}
-              <span className="text-[16px] text-tx3">/{specials.total}</span>
-            </>
-          }
-          label="Especiais"
-          className="text-gold"
-        />
-      </div>
-
-      <div className="flex gap-2">
-        <Link
-          to="/registo"
-          className="flex h-12 flex-1 items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_8px_24px_-6px_rgba(0,245,155,.5)] transition-transform active:scale-[.98]"
-        >
-          <Plus size={20} strokeWidth={2.6} />
-          Registar saqueta
-        </Link>
-        <button
-          type="button"
-          aria-label="Partilhar lista de repetidos e faltas"
-          onClick={() => setSharing(true)}
-          className="grid h-12 w-14 shrink-0 place-items-center rounded border border-line bg-s2 text-tx"
-        >
-          <Share2 size={20} />
-        </button>
-      </div>
-
-      <Link
-        to="/conquistas"
-        className="flex items-center gap-3 rounded-lg border border-line bg-s1 px-3.5 py-3"
-      >
-        <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-gold/14 text-gold">
-          <Trophy size={20} />
-        </span>
-        <span className="min-w-0 flex-1">
-          <span className="block font-semibold">
-            {achDone} {achDone === 1 ? 'conquista' : 'conquistas'}{' '}
-            <span className="text-tx3">de {ach.length}</span>
-          </span>
-          <span className="block truncate text-[12px] text-tx2">
-            {next ? `Próxima: ${next.title} (${next.have}/${next.total})` : 'Fizeste todas. Lenda!'}
-          </span>
-        </span>
-        <ChevronRight size={18} className="text-tx3" />
-      </Link>
-
-      {clubs.length > 0 && (
-        <div>
-          <SectionHead
-            action={
-              clubs.length > CLUBS_PREVIEW && (
-                <button
-                  type="button"
-                  onClick={() => setAllClubs((v) => !v)}
-                  className="text-[13px] font-bold text-pri"
-                >
-                  {allClubs ? 'Ver menos' : `Ver as ${clubs.length}`}
-                </button>
-              )
-            }
+      {/* Telemóvel: uma coluna. Tablet e computador: resumo à esquerda, clubes à direita. */}
+      <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-6">
+        <div className="flex flex-col gap-3">
+          <Link
+            to="/caderneta"
+            className="flex items-center gap-4 rounded-lg border border-line bg-s1 p-4"
           >
-            Por clube
-          </SectionHead>
-          <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-s1">
-            {shownClubs.map((c) => (
-              <li key={c.id}>
-                <Link
-                  to={`/caderneta?sec=${encodeURIComponent(c.id)}`}
-                  className="flex items-center gap-3 px-3.5 py-2.5"
-                >
-                  <ClubBadge label={c.id} color={c.color} className="h-9 w-11 text-[13px]" />
-                  <div className="min-w-0 flex-1">
+            <ProgressRing pct={p.pct} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-bold tracking-wider text-tx3 uppercase">
+                {album.name}
+              </p>
+              <p className="font-d text-[40px] leading-none font-bold">
+                {p.have}
+                <span className="text-[22px] text-tx3"> / {p.total}</span>
+              </p>
+              <p className="mt-0.5 text-[13px] text-tx2">
+                {p.missing === 0 ? (
+                  <span className="font-bold text-gold">Caderneta completa!</span>
+                ) : (
+                  <>
+                    Faltam <b className="text-tx">{p.missing}</b> para fechar
+                  </>
+                )}
+              </p>
+            </div>
+          </Link>
+
+          <div className="grid grid-cols-3 gap-2">
+            <Stat
+              to="/caderneta?f=missing"
+              icon={<Search size={16} />}
+              value={p.missing}
+              label="Em falta"
+            />
+            <Stat
+              to="/caderneta?f=dups"
+              icon={<Layers size={16} className="text-cyan" />}
+              value={p.dups}
+              label="Repetidos"
+              className="text-cyan"
+            />
+            <Stat
+              to="/caderneta?esp=1"
+              icon={<Star size={16} className="text-gold" />}
+              value={
+                <>
+                  {specials.have}
+                  <span className="text-[16px] text-tx3">/{specials.total}</span>
+                </>
+              }
+              label="Especiais"
+              className="text-gold"
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <Link
+              to="/registo"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_8px_24px_-6px_rgba(0,245,155,.5)] transition-transform active:scale-[.98]"
+            >
+              <Plus size={20} strokeWidth={2.6} />
+              Registar saqueta
+            </Link>
+            <button
+              type="button"
+              aria-label="Partilhar lista de repetidos e faltas"
+              onClick={() => setSharing(true)}
+              className="grid h-12 w-14 shrink-0 place-items-center rounded border border-line bg-s2 text-tx"
+            >
+              <Share2 size={20} />
+            </button>
+          </div>
+
+          <Link
+            to="/conquistas"
+            className="flex items-center gap-3 rounded-lg border border-line bg-s1 px-3.5 py-3"
+          >
+            <span className="grid size-10 shrink-0 place-items-center rounded-[12px] bg-gold/14 text-gold">
+              <Trophy size={20} />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">
+                {achDone} {achDone === 1 ? 'conquista' : 'conquistas'}{' '}
+                <span className="text-tx3">de {ach.length}</span>
+              </span>
+              <span className="block truncate text-[12px] text-tx2">
+                {next
+                  ? `Próxima: ${next.title} (${next.have}/${next.total})`
+                  : 'Fizeste todas. Lenda!'}
+              </span>
+            </span>
+            <ChevronRight size={18} className="text-tx3" />
+          </Link>
+          {wide && <UltimasSaquetas />}
+        </div>
+
+        <div className="flex flex-col gap-3">
+          {clubs.length > 0 && (
+            <div>
+              <SectionHead
+                action={
+                  clubs.length > CLUBS_PREVIEW && (
+                    <button
+                      type="button"
+                      onClick={() => setAllClubs((v) => !v)}
+                      className="text-[13px] font-bold text-pri"
+                    >
+                      {allClubs ? 'Ver menos' : `Ver as ${clubs.length}`}
+                    </button>
+                  )
+                }
+              >
+                Por clube
+              </SectionHead>
+              <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-s1">
+                {shownClubs.map((c) => (
+                  <li key={c.id}>
+                    <Link
+                      to={`/caderneta?sec=${encodeURIComponent(c.id)}`}
+                      className="flex items-center gap-3 px-3.5 py-2.5"
+                    >
+                      <ClubBadge label={c.id} color={c.color} className="h-9 w-11 text-[13px]" />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-baseline justify-between gap-2">
+                          <p className="truncate font-semibold">{c.name}</p>
+                          <span
+                            className={`shrink-0 font-d text-[15px] font-bold ${c.missing === 0 ? 'text-gold' : 'text-tx2'}`}
+                          >
+                            {c.have}/{c.total}
+                          </span>
+                        </div>
+                        <div className="mt-1.5">
+                          <Bar pct={c.pct} tone={c.missing === 0 ? 'gold' : 'pri'} />
+                        </div>
+                      </div>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {special.length > 0 && (
+            <div>
+              <SectionHead>Especiais</SectionHead>
+              <Link
+                to="/caderneta?esp=1"
+                className="flex flex-col gap-3 rounded-lg border border-line bg-s1 px-3.5 py-3"
+              >
+                {special.map((c) => (
+                  <div key={c.id}>
                     <div className="flex items-baseline justify-between gap-2">
-                      <p className="truncate font-semibold">{c.name}</p>
-                      <span
-                        className={`shrink-0 font-d text-[15px] font-bold ${c.missing === 0 ? 'text-gold' : 'text-tx2'}`}
-                      >
+                      <p className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
+                        <Star size={14} className="shrink-0 text-gold" />
+                        {c.name}
+                      </p>
+                      <span className="shrink-0 font-d text-[15px] font-bold text-gold">
                         {c.have}/{c.total}
                       </span>
                     </div>
                     <div className="mt-1.5">
-                      <Bar pct={c.pct} tone={c.missing === 0 ? 'gold' : 'pri'} />
+                      <Bar pct={c.pct} tone="gold" />
                     </div>
                   </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                ))}
+              </Link>
+            </div>
+          )}
+          {!wide && <UltimasSaquetas />}
+          <MinhasCadernetas />
         </div>
-      )}
-
-      {special.length > 0 && (
-        <div>
-          <SectionHead>Especiais</SectionHead>
-          <Link
-            to="/caderneta?esp=1"
-            className="flex flex-col gap-3 rounded-lg border border-line bg-s1 px-3.5 py-3"
-          >
-            {special.map((c) => (
-              <div key={c.id}>
-                <div className="flex items-baseline justify-between gap-2">
-                  <p className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
-                    <Star size={14} className="shrink-0 text-gold" />
-                    {c.name}
-                  </p>
-                  <span className="shrink-0 font-d text-[15px] font-bold text-gold">
-                    {c.have}/{c.total}
-                  </span>
-                </div>
-                <div className="mt-1.5">
-                  <Bar pct={c.pct} tone="gold" />
-                </div>
-              </div>
-            ))}
-          </Link>
-        </div>
-      )}
-
-      <UltimasSaquetas />
-      <MinhasCadernetas />
+      </div>
 
       <Sheet open={sharing} onClose={() => setSharing(false)} title="Partilhar a minha lista">
         <ExportList album={album} counts={counts} />

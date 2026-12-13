@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { Badge, Banner, TopBar } from '../../components/ui'
 import { db } from '../../lib/firebase'
+import { reportError } from '../../lib/status'
 
 const ref = doc(db, 'config', 'access')
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -30,7 +31,7 @@ export function Convidados() {
           setAllowed((snap.get('allowedEmails') as string[]) ?? [])
         },
         (err) => {
-          console.error(err)
+          reportError(err)
           setError('Não foi possível carregar a lista de convidados.')
         },
       ),
@@ -46,7 +47,7 @@ export function Convidados() {
       await setDoc(ref, { allowedEmails: arrayUnion(e) }, { merge: true })
       setEmail('')
     } catch (err) {
-      console.error(err)
+      reportError(err)
       setError('Não foi possível convidar. Tenta outra vez.')
     }
   }
@@ -56,7 +57,7 @@ export function Convidados() {
     try {
       await updateDoc(ref, { allowedEmails: arrayRemove(e) })
     } catch (err) {
-      console.error(err)
+      reportError(err)
       setError('Não foi possível remover.')
     }
   }
