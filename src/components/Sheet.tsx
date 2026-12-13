@@ -83,7 +83,7 @@ export function Sheet({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-30 flex items-end justify-center md:items-center md:p-6">
+    <div className="fixed inset-0 z-30 flex items-end justify-center sm:items-center sm:p-6">
       <button
         type="button"
         aria-label="Fechar"
@@ -98,13 +98,13 @@ export function Sheet({
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
         style={drag ? { transform: `translateY(${drag}px)` } : undefined}
-        className="relative max-h-[90dvh] w-full max-w-xl animate-[sheet-up_.22s_cubic-bezier(.2,.8,.2,1)] overflow-y-auto rounded-t-xl border-t border-line bg-s2 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),20px)] outline-none md:rounded-xl md:border md:pb-5"
+        className="relative max-h-[90dvh] w-full max-w-xl animate-[sheet-up_.22s_cubic-bezier(.2,.8,.2,1)] overflow-y-auto rounded-t-xl border-t border-line bg-s2 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),20px)] outline-none sm:rounded-xl sm:border sm:pb-5"
       >
         <div
           {...dragHandlers}
-          className="-mx-4 -mt-2 flex touch-none justify-center pt-2 pb-3 md:pb-1"
+          className="-mx-4 -mt-2 flex touch-none justify-center pt-2 pb-3 sm:pb-1"
         >
-          <div className="h-1 w-10 rounded-full bg-s3 md:invisible" />
+          <div className="h-1 w-10 rounded-full bg-s3 sm:invisible" />
         </div>
         {title && (
           <div className="mb-4 flex items-start gap-3">
