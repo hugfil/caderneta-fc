@@ -8,6 +8,7 @@ import { AdminCadernetas } from './pages/admin/AdminCadernetas'
 import { Convidados } from './pages/admin/Convidados'
 import { EditorCaderneta } from './pages/admin/EditorCaderneta'
 import { Caderneta } from './pages/Caderneta'
+import { ConfirmarEmail } from './pages/ConfirmarEmail'
 import { ErroAcesso } from './pages/ErroAcesso'
 import { EscolherCaderneta } from './pages/EscolherCaderneta'
 import { Inicio } from './pages/Inicio'
@@ -65,6 +66,8 @@ export default function App() {
       return <Splash label="A confirmar o acesso…" />
     case 'signedOut':
       return <Login />
+    case 'unverified':
+      return <ConfirmarEmail />
     case 'denied':
       return <AcessoReservado />
     case 'error':

@@ -1,8 +1,13 @@
 import { FirebaseError } from 'firebase/app'
 import {
+  createUserWithEmailAndPassword,
   GoogleAuthProvider,
   onAuthStateChanged,
+  sendEmailVerification,
+  sendPasswordResetEmail,
+  signInWithEmailAndPassword,
   signInWithPopup,
+  updateProfile,
   signOut as fbSignOut,
   type User,
 } from 'firebase/auth'
@@ -57,13 +62,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       onAuthStateChanged(auth, (u) => {
         setUser(u)
         setIsAdmin(false)
-        setStatus(u ? 'checking' : 'signedOut')
+        // As regras exigem email verificado: as contas de email/palavra-passe confirmam primeiro.
+        setStatus(u ? (u.emailVerified ? 'checking' : 'unverified') : 'signedOut')
       }),
     [],
   )
 
   useEffect(() => {
-    if (!user) return
+    if (!user || !user.emailVerified) return
     let cancelled = false
     checkAccess(user).then(async (s) => {
       const admin = s === 'ready' && (await checkAdmin())
@@ -82,6 +88,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await signInWithPopup(auth, provider)
   }, [])
 
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    await signInWithEmailAndPassword(auth, email.trim(), password)
+  }, [])
+
+  const signUpWithEmail = useCallback(async (name: string, email: string, password: string) => {
+    const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
+    if (name.trim()) await updateProfile(cred.user, { displayName: name.trim() })
+    await sendEmailVerification(cred.user)
+  }, [])
+
+  const resetPassword = useCallback(async (email: string) => {
+    await sendPasswordResetEmail(auth, email.trim())
+  }, [])
+
+  const resendVerification = useCallback(async () => {
+    if (auth.currentUser) await sendEmailVerification(auth.currentUser)
+  }, [])
+
+  const checkVerified = useCallback(async () => {
+    const u = auth.currentUser
+    if (!u) return false
+    await u.reload()
+    if (!u.emailVerified) return false
+    await u.getIdToken(true) // token novo com email_verified = true, para as regras
+    setStatus('checking')
+    setAttempt((n) => n + 1) // volta a correr a verificação de convite
+
+    return true
+  }, [])
+
   const signOut = useCallback(() => fbSignOut(auth), [])
 
   const retry = useCallback(() => {
@@ -90,8 +126,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const value = useMemo<AuthState>(
-    () => ({ status, user, isAdmin, signInWithGoogle, signOut, retry }),
-    [status, user, isAdmin, signInWithGoogle, signOut, retry],
+    () => ({
+      status,
+      user,
+      isAdmin,
+      signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      resetPassword,
+      resendVerification,
+      checkVerified,
+      signOut,
+      retry,
+    }),
+    [
+      status,
+      user,
+      isAdmin,
+      signInWithGoogle,
+      signInWithEmail,
+      signUpWithEmail,
+      resetPassword,
+      resendVerification,
+      checkVerified,
+      signOut,
+      retry,
+    ],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

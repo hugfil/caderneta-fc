@@ -21,6 +21,8 @@ O `npm run local` arranca os emuladores de Auth e Firestore, cria o convidado (e
 
 No login, o emulador mostra uma janela falsa do Google: escolhe **Add new account** e usa `teste@example.com`. Com outro email vês o ecrã "Acesso reservado".
 
+Para testar o login com email: **Entrar com email > Criar conta** com `teste@example.com` e uma palavra-passe qualquer (6+ caracteres). O emulador não envia emails: o link de confirmação aparece no terminal ("To verify the email address…"). Abre esse link no browser e depois toca em **Já confirmei** na app.
+
 Se preferires janelas separadas: `npm run emulators`, depois `npm run seed -- o-teu-email@exemplo.com` e `npm run dev`.
 
 Em `npm run dev` a app usa sempre os emuladores, por isso não mexe nos dados reais.
