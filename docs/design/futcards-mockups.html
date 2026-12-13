@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B0F19">
+<title>FutCards · Mockups refinados (v1)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- Só 2 famílias, 5 pesos no total, subconjunto latin. Sem fonte de ícones: ícones em SVG inline. -->
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   TOKENS (ver design/DESIGN_REFINADO.md)
+   ========================================================= */
+:root{
+  --bg:#0B0F19;      /* canvas */
+  --s1:#121826;      /* cartões, barras */
+  --s2:#1A2233;      /* elevado: sheets, inputs, teclas */
+  --s3:#263043;      /* ativo / pressed */
+  --line:rgba(255,255,255,.08);
+  --line2:rgba(255,255,255,.14);
+  --tx:#F1F5F9; --tx2:#94A3B8; --tx3:#64748B;
+  --pri:#00F59B; --pri-d:#00C27A; --on-pri:#03140C; --pri-a:rgba(0,245,155,.12);
+  --gold:#FBBF24; --gold-a:rgba(251,191,36,.14);
+  --cyan:#22D3EE; --cyan-a:rgba(34,211,238,.14); --on-cyan:#062A33;
+  --red:#F87171; --red-a:rgba(248,113,113,.12);
+  --amber:#FB923C;
+  --r-sm:8px; --r:12px; --r-lg:16px; --r-xl:24px;
+  --f-d:'Barlow Condensed',system-ui,sans-serif;
+  --f-b:'Plus Jakarta Sans',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input{font:inherit;color:inherit}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+svg.i.sm{width:16px;height:16px} svg.i.lg{width:24px;height:24px} svg.i.xl{width:40px;height:40px;stroke-width:1.6}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* =========================================================
+   GALERIA (só para apresentar os mockups)
+   ========================================================= */
+body.gallery{background:#05070C;color:var(--tx);font:400 14px/1.45 var(--f-b);padding:32px 24px 80px}
+.g-head{max-width:1200px;margin:0 auto 24px}
+.g-head h1{font:700 40px/1 var(--f-d);letter-spacing:.01em;text-transform:uppercase}
+.g-head h1 b{color:var(--pri)}
+.g-head p{color:var(--tx2);max-width:760px;margin-top:8px}
+.g-toc{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.g-toc a{color:var(--tx);text-decoration:none;border:1px solid var(--line2);border-radius:999px;padding:6px 12px;font-weight:600;font-size:13px}
+.g-group{max-width:1700px;margin:40px auto 0}
+.g-group>h2{font:700 26px/1 var(--f-d);text-transform:uppercase;letter-spacing:.02em;margin:0 0 4px 4px}
+.g-group>p{color:var(--tx2);margin:0 0 16px 4px;max-width:820px}
+.g-row{display:flex;flex-wrap:wrap;gap:32px}
+figure.g-item{width:390px}
+figure.g-item figcaption{margin-top:12px;color:var(--tx2);font-size:13px}
+figure.g-item figcaption b{color:var(--tx);display:block;font-size:14px;margin-bottom:2px}
+@media (max-width:500px){
+  body.gallery{padding:16px 0 60px}
+  .g-head,.g-group>h2,.g-group>p{padding:0 16px}
+  .g-row{gap:28px}
+  figure.g-item{width:100%}
+  figure.g-item figcaption{padding:0 16px}
+  .phone{width:100%!important;border-radius:0!important;border:0!important}
+}
+
+/* =========================================================
+   APP
+   ========================================================= */
+.phone{position:relative;width:390px;height:844px;background:var(--bg);border-radius:36px;overflow:hidden;
+  border:1px solid #1f2633;font:400 14px/1.45 var(--f-b);color:var(--tx);isolation:isolate}
+.phone::before{content:"";position:absolute;inset:0 0 auto 0;height:260px;pointer-events:none;z-index:-1;
+  background:radial-gradient(70% 100% at 50% 0,rgba(0,245,155,.07),transparent 70%)} /* holofote: 1 gradiente, sem blur */
+.scroll{position:absolute;inset:0;overflow-y:auto;padding:0 16px 104px;scrollbar-width:none}
+.scroll::-webkit-scrollbar{display:none}
+.scroll.nonav{padding-bottom:24px}
+.sb{height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 8px;font:600 14px var(--f-b);color:var(--tx)}
+.sb span:last-child{display:flex;gap:6px;align-items:center}
+.sb i{display:inline-block;width:22px;height:11px;border:1.5px solid var(--tx);border-radius:3px;position:relative}
+.sb i::after{content:"";position:absolute;inset:1.5px 5px 1.5px 1.5px;background:var(--tx);border-radius:1px}
+
+/* barra de topo */
+.top{height:52px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.album-pill{display:flex;align-items:center;gap:8px;height:40px;padding:0 12px 0 6px;border-radius:999px;background:var(--s1);border:1px solid var(--line)}
+.album-pill .dot{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px var(--f-d);color:var(--on-pri);background:var(--pri)}
+.album-pill b{font:700 17px/1 var(--f-d);text-transform:uppercase;letter-spacing:.02em}
+.album-pill small{color:var(--tx2);font-weight:600;font-size:12px}
+.icon-btn{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;color:var(--tx2);position:relative}
+.icon-btn.on{background:var(--s1);border:1px solid var(--line)}
+.sync-ok{color:var(--pri)}
+.pend{position:absolute;top:4px;right:2px;min-width:16px;height:16px;border-radius:999px;background:var(--amber);color:#1a0d00;font:700 10px/16px var(--f-b);text-align:center;padding:0 4px}
+
+/* título de página */
+.h-page{font:700 32px/1.05 var(--f-d);text-transform:uppercase;letter-spacing:.01em;margin:8px 0 4px}
+.h-sec{display:flex;align-items:baseline;justify-content:space-between;margin:24px 0 10px}
+.h-sec h3{font:700 20px/1 var(--f-d);text-transform:uppercase;letter-spacing:.02em}
+.h-sec a,.link{color:var(--pri);font-weight:600;font-size:13px;text-decoration:none}
+.muted{color:var(--tx2)} .faint{color:var(--tx3)}
+.num{font-family:var(--f-d);font-weight:700;letter-spacing:.01em}
+
+/* cartões */
+.card{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);padding:16px}
+.card.tight{padding:12px}
+.row{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.stack>*+*{margin-top:12px}
+.sep{height:1px;background:var(--line);margin:12px 0}
+
+/* botões */
+.btn{height:48px;border-radius:var(--r);display:inline-flex;align-items:center;justify-content:center;gap:8px;font:700 15px var(--f-b);padding:0 18px;width:100%}
+.btn.pri{background:var(--pri);color:var(--on-pri)}
+.btn.sec{background:var(--s2);border:1px solid var(--line2);color:var(--tx)}
+.btn.ghost{color:var(--tx2);height:40px}
+.btn.gold{background:linear-gradient(135deg,#FBBF24,#F59E0B);color:#231500}
+.btn.danger{background:var(--red-a);color:var(--red);border:1px solid rgba(248,113,113,.3)}
+.btn.white{background:#fff;color:#111}
+.btn.sm{height:36px;font-size:13px;padding:0 12px;width:auto;border-radius:10px}
+.btn[disabled]{opacity:.4}
+
+/* chips e segmentos */
+.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;height:36px;display:inline-flex;align-items:center;gap:6px;padding:0 12px;border-radius:999px;background:var(--s1);border:1px solid var(--line2);color:var(--tx2);font:600 13px var(--f-b);white-space:nowrap}
+.chip b{font:700 15px var(--f-d);color:var(--tx);letter-spacing:.03em}
+.chip.on{background:var(--pri-a);border-color:var(--pri);color:var(--pri)}
+.chip.on b{color:var(--pri)}
+.chip .cdot{width:8px;height:8px;border-radius:50%}
+.seg{display:flex;background:var(--s1);border:1px solid var(--line);border-radius:12px;padding:4px;gap:4px}
+.seg button{flex:1;height:36px;border-radius:9px;font:600 13px var(--f-b);color:var(--tx2);display:flex;align-items:center;justify-content:center;gap:6px}
+.seg button.on{background:var(--s3);color:var(--tx)}
+.cnt{min-width:20px;height:20px;border-radius:999px;background:var(--s2);font:700 11px/20px var(--f-b);text-align:center;padding:0 6px;color:var(--tx2)}
+.cnt.gold{background:var(--gold);color:#231500}
+.cnt.pri{background:var(--pri);color:var(--on-pri)}
+
+/* badges */
+.badge{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:999px;font:700 11px var(--f-b);letter-spacing:.03em;text-transform:uppercase}
+.badge.pri{background:var(--pri-a);color:var(--pri)}
+.badge.gold{background:var(--gold-a);color:var(--gold)}
+.badge.cyan{background:var(--cyan-a);color:var(--cyan)}
+.badge.red{background:var(--red-a);color:var(--red)}
+.badge.mute{background:var(--s2);color:var(--tx2)}
+
+/* progresso */
+.bar{height:6px;border-radius:999px;background:var(--s3);overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--pri),#2EE6C8)}
+.bar.gold>i{background:linear-gradient(90deg,#F59E0B,var(--gold))}
+.ring{position:relative;width:104px;height:104px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9;stroke-linecap:round}
+.ring .t{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .t b{font:700 30px/1 var(--f-d)}
+.ring .t small{font:600 11px var(--f-b);color:var(--tx2)}
+
+/* estatísticas */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:var(--s1);border:1px solid var(--line);border-radius:var(--r);padding:12px;text-align:left}
+.stat .num{font-size:28px;line-height:1;display:block;margin:6px 0 2px}
+.stat small{color:var(--tx2);font-weight:600;font-size:12px}
+.stat svg{color:var(--tx3)}
+
+/* linhas de lista */
+.list{background:var(--s1);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.li{display:flex;align-items:center;gap:12px;padding:12px 14px;min-height:56px}
+.li+.li{border-top:1px solid var(--line)}
+.li .grow{flex:1;min-width:0}
+.li .ttl{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .sub{font-size:12px;color:var(--tx2)}
+.club{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;font:700 13px var(--f-d);letter-spacing:.03em;flex:none;background:var(--s2);border:1px solid var(--line)}
+
+/* cromos (o componente central) */
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.tile{aspect-ratio:5/6;border-radius:10px;background:var(--s2);border:1px solid var(--line2);display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;overflow:visible}
+.tile .n{font:700 22px/1 var(--f-d)}
+.tile .p{font:700 9px var(--f-b);color:var(--tx2);letter-spacing:.06em;margin-top:3px}
+.tile.have::before{content:"";position:absolute;left:8px;right:8px;top:0;height:3px;border-radius:0 0 3px 3px;background:var(--pri)}
+.tile.miss{background:transparent;border:1.5px dashed #334155}
+.tile.miss .n{color:#4B5568}
+.tile.miss .p{color:#3E4757}
+.tile.sp{border:1.5px solid var(--gold);background:linear-gradient(160deg,rgba(251,191,36,.20),var(--s2) 65%)}
+.tile.sp .n{color:var(--gold)}
+.tile.sp::before{background:var(--gold)}
+.tile.sp.miss{background:transparent;border:1.5px dashed rgba(251,191,36,.45)}
+.tile.sp.miss .n{color:rgba(251,191,36,.5)}
+.tile .dup{position:absolute;top:-6px;right:-5px;height:18px;min-width:22px;padding:0 5px;border-radius:999px;background:var(--cyan);color:var(--on-cyan);font:700 11px/18px var(--f-b);text-align:center;box-shadow:0 0 0 2px var(--bg)}
+.tile.sel{outline:2px solid var(--pri);outline-offset:2px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--tx2);margin-top:12px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.lg{width:14px;height:16px;border-radius:4px;display:inline-block}
+
+/* inputs */
+.field{display:flex;align-items:center;gap:10px;height:48px;padding:0 14px;border-radius:var(--r);background:var(--bg);border:1px solid #263043;color:var(--tx2)}
+.field input{flex:1;background:none;border:0;outline:0;color:var(--tx);min-width:0}
+.field input::placeholder{color:var(--tx3)}
+.field.focus{border-color:var(--pri);box-shadow:0 0 0 3px var(--pri-a)}
+.field.err{border-color:var(--red)}
+.label{font:700 11px var(--f-b);letter-spacing:.06em;text-transform:uppercase;color:var(--tx2);margin-bottom:6px;display:block}
+.hint{font-size:12px;color:var(--tx3);margin-top:6px}
+.hint.err{color:var(--red)}
+
+/* navegação inferior */
+.nav{position:absolute;left:0;right:0;bottom:0;height:84px;padding:6px 8px 22px;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;
+  background:rgba(11,15,25,.96);border-top:1px solid var(--line);z-index:5}
+.nav a{display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--tx3);font:600 11px var(--f-b);text-decoration:none;height:52px;justify-content:center}
+.nav a.on{color:var(--pri)}
+.nav a.on svg{stroke-width:2.4}
+.nav .fab{width:56px;height:56px;margin:-26px auto 0;border-radius:18px;background:var(--pri);color:var(--on-pri);display:grid;place-items:center;
+  box-shadow:0 8px 24px -6px rgba(0,245,155,.55),0 0 0 4px var(--bg)}
+.nav .fab svg{width:26px;height:26px;stroke-width:2.6}
+.nav .dotb{position:relative}
+.nav .dotb::after{content:"";position:absolute;top:-1px;right:-4px;width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 0 2px var(--bg)}
+
+/* sheet / modal */
+.scrim{position:absolute;inset:0;background:rgba(3,5,10,.72);z-index:8}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:9;background:var(--s2);border-radius:24px 24px 0 0;border-top:1px solid var(--line2);padding:8px 16px 28px}
+.handle{width:40px;height:4px;border-radius:2px;background:#3B465A;margin:0 auto 14px}
+
+/* toasts e banners */
+.toast{position:absolute;left:12px;right:12px;bottom:96px;z-index:7;background:#E2E8F0;color:#0B0F19;border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;font-weight:600;box-shadow:0 12px 30px -8px rgba(0,0,0,.6)}
+.toast .link{color:#047857;font-weight:700;margin-left:auto}
+.banner{display:flex;gap:10px;align-items:flex-start;border-radius:var(--r);padding:12px;font-size:13px}
+.banner.warn{background:rgba(251,146,60,.12);border:1px solid rgba(251,146,60,.35);color:#FED7AA}
+.banner.err{background:var(--red-a);border:1px solid rgba(248,113,113,.35);color:#FECACA}
+.banner.info{background:var(--cyan-a);border:1px solid rgba(34,211,238,.3);color:#CFFAFE}
+.banner.ok{background:var(--pri-a);border:1px solid rgba(0,245,155,.3);color:#CCFFE9}
+
+/* teclado do registo */
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{height:56px;border-radius:14px;background:var(--s2);border:1px solid var(--line);font:700 28px var(--f-d);display:grid;place-items:center}
+.key.fn{font:700 13px var(--f-b);color:var(--tx2);background:var(--s1)}
+.key.go{background:var(--pri);color:var(--on-pri);border:0}
+.display{height:72px;border-radius:var(--r-lg);background:var(--bg);border:1px solid #263043;display:flex;align-items:center;padding:0 16px;gap:12px}
+.display .hash{font:700 34px var(--f-d);color:var(--pri)}
+.display .val{font:700 44px/1 var(--f-d);letter-spacing:.04em}
+.caret{display:inline-block;width:3px;height:36px;background:var(--pri);vertical-align:middle;margin-left:2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.pk{display:flex;flex-wrap:wrap;gap:8px}
+.pkc{height:40px;padding:0 10px 0 6px;border-radius:12px;display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:12px;background:var(--s1);border:1px solid var(--line)}
+.pkc .num{font-size:18px;min-width:34px;height:28px;border-radius:8px;display:grid;place-items:center;padding:0 6px}
+.pkc.new .num{background:var(--pri);color:var(--on-pri)}
+.pkc.rep .num{background:var(--cyan);color:var(--on-cyan)}
+.pkc.sp .num{background:var(--gold);color:#231500}
+.pkc.new{color:var(--pri)} .pkc.rep{color:var(--cyan)} .pkc.sp{color:var(--gold)}
+
+/* avatar */
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 15px var(--f-d);letter-spacing:.03em;flex:none}
+.av.a1{background:#134E4A;color:#5EEAD4}.av.a2{background:#3B2F0B;color:var(--gold)}.av.a3{background:#1E3A5F;color:#93C5FD}.av.a4{background:#3F1D38;color:#F9A8D4}
+
+/* toggles */
+.tg{width:44px;height:26px;border-radius:999px;background:var(--s3);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#CBD5E1}
+.tg.on{background:var(--pri)}.tg.on::after{left:21px;background:var(--on-pri)}
+
+/* skeleton */
+.sk{background:linear-gradient(90deg,var(--s1) 0,var(--s2) 50%,var(--s1) 100%);background-size:200% 100%;animation:sh 1.4s linear infinite;border-radius:10px}
+@keyframes sh{to{background-position:-200% 0}}
+
+/* tabela import */
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th{text-align:left;color:var(--tx3);font-weight:700;font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:8px 6px;border-bottom:1px solid var(--line)}
+.tbl td{padding:9px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr.bad td{background:var(--red-a)}
+.tbl tr.warn td{background:rgba(251,146,60,.10)}
+.steps{display:flex;gap:6px;margin:4px 0 16px}
+.steps span{flex:1;height:4px;border-radius:2px;background:var(--s3)}
+.steps span.on{background:var(--pri)}
+.empty{text-align:center;padding:24px 16px}
+.empty .ic{width:64px;height:64px;border-radius:20px;margin:0 auto 12px;display:grid;place-items:center;background:var(--s2);color:var(--tx2)}
+.empty h4{font:700 20px/1.1 var(--f-d);text-transform:uppercase;letter-spacing:.02em;margin-bottom:6px}
+.empty p{color:var(--tx2);font-size:13px;max-width:280px;margin:0 auto 14px}
+</style>
+</head>
+<body class="gallery">
+
+<!-- Ícones: sprite SVG inline (~3 KB) em vez da fonte Material Symbols (centenas de KB) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="album" viewBox="0 0 24 24"><rect x="3" y="4" width="8" height="16" rx="1.5"/><rect x="13" y="4" width="8" height="16" rx="1.5"/><path d="M6 8h2M16 8h2M6 12h2M16 12h2"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="swap" viewBox="0 0 24 24"><path d="M7 4 3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+  <symbol id="mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 3 2.7 5.6 6.1.8-4.4 4.3 1 6.1L12 17l-5.4 2.8 1-6.1-4.4-4.3 6.1-.8z"/></symbol>
+  <symbol id="wifioff" viewBox="0 0 24 24"><path d="M2 2l20 20M8.5 16.5a5 5 0 0 1 7 0M5 12.6a10 10 0 0 1 4.3-2.4M19 12.6a10 10 0 0 0-2.2-1.6M2 8.8a15 15 0 0 1 4-2.5M22 8.8A15 15 0 0 0 11 5.1M12 20h.01"/></symbol>
+  <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 10 4 4 0 0 1 18 18z"/><path d="m9.5 13.5 2 2 3.5-3.5"/></symbol>
+  <symbol id="sync" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5.3L20 9M20 4v5h-5M20 12a8 8 0 0 1-14 5.3L4 15M4 20v-5h5"/></symbol>
+  <symbol id="chr" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+  <symbol id="chl" viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></symbol>
+  <symbol id="chd" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+  <symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
+  <symbol id="trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="edit" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="alert" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></symbol>
+  <symbol id="users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20a7 7 0 0 1 14 0M16 4.6a3.5 3.5 0 0 1 0 6.8M22 20a7 7 0 0 0-4-6.3"/></symbol>
+  <symbol id="layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5zM3 13l9 5 9-5"/></symbol>
+  <symbol id="grip" viewBox="0 0 24 24"><path d="M9 6h.01M9 12h.01M9 18h.01M15 6h.01M15 12h.01M15 18h.01"/></symbol>
+  <symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+  <symbol id="dots" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01"/></symbol>
+  <symbol id="file" viewBox="0 0 24 24"><path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></symbol>
+  <symbol id="logout" viewBox="0 0 24 24"><path d="M15 4h4a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1h-4M10 17l5-5-5-5M15 12H3"/></symbol>
+  <symbol id="trophy" viewBox="0 0 24 24"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M10 17h4"/></symbol>
+  <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8.2 8 9 4.6-.8 8-4.5 8-9V6z"/></symbol>
+  <symbol id="inbox" viewBox="0 0 24 24"><path d="M3 13h5l1.5 3h5L16 13h5M5 5h14l2 8v6a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-6z"/></symbol>
+  <symbol id="hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></symbol>
+</svg>
+
+<header class="g-head">
+  <h1>FUT<b>CARDS</b> · mockups refinados</h1>
+  <p>Proposta de design mobile (390 × 844) a partir dos wireframes do Stitch. Mantém a identidade "estádio à noite", mas mais calma, legível e leve: uma cor de ação (verde relva), dourado só para especiais, ciano só para repetidos. Ícones em SVG, sem blur nem fontes de ícones. Inclui os ecrãs e estados que faltavam.</p>
+  <nav class="g-toc">
+    <a href="#nucleo">1 · Núcleo refinado</a>
+    <a href="#entrada">2 · Entrada e acesso</a>
+    <a href="#trocas">3 · Trocas</a>
+    <a href="#admin">4 · Admin e editor</a>
+    <a href="#estados">5 · Estados</a>
+  </nav>
+</header>
+
+<!-- =====================================================================
+     1. NÚCLEO REFINADO
+     ===================================================================== -->
+<section class="g-group" id="nucleo">
+  <h2>1 · Núcleo refinado</h2>
+  <p>Início, Caderneta e Registo. Cabeçalho reduzido a seletor de caderneta + estado de sincronização; o perfil passa para a barra inferior.</p>
+  <div class="g-row">
+
+  <!-- 1.1 INÍCIO -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button>
+          <button class="icon-btn sync-ok" aria-label="Sincronizado"><svg class="i"><use href="#cloud"/></svg></button>
+        </div>
+
+        <div class="card row" style="margin-top:8px;gap:16px">
+          <div class="ring">
+            <svg viewBox="0 0 104 104"><defs><linearGradient id="g1" x1="0" x2="1"><stop offset="0" stop-color="#00F59B"/><stop offset="1" stop-color="#2EE6C8"/></linearGradient></defs>
+              <circle cx="52" cy="52" r="44" stroke="#263043"/><circle cx="52" cy="52" r="44" stroke="url(#g1)" stroke-dasharray="276.5" stroke-dashoffset="71.9"/></svg>
+            <div class="t"><b>74%</b><small>completa</small></div>
+          </div>
+          <div style="flex:1">
+            <div class="label" style="margin-bottom:4px">Liga Portugal 2026/27</div>
+            <div class="num" style="font-size:40px;line-height:1">398<span class="muted" style="font-size:22px"> / 538</span></div>
+            <div class="muted" style="font-size:13px;margin-top:2px">Faltam <b style="color:var(--tx)">140</b> para fechar</div>
+          </div>
+        </div>
+
+        <div class="stats" style="margin-top:8px">
+          <button class="stat"><svg class="i sm"><use href="#search"/></svg><span class="num">140</span><small>Em falta</small></button>
+          <button class="stat"><svg class="i sm" style="color:var(--cyan)"><use href="#layers"/></svg><span class="num" style="color:var(--cyan)">87</span><small>Repetidos</small></button>
+          <button class="stat"><svg class="i sm" style="color:var(--gold)"><use href="#star"/></svg><span class="num" style="color:var(--gold)">38<span class="muted" style="font-size:16px">/54</span></span><small>Especiais</small></button>
+        </div>
+
+        <div class="row" style="margin-top:12px;gap:8px">
+          <button class="btn pri"><svg class="i"><use href="#plus"/></svg>Registar saqueta</button>
+          <button class="btn sec" style="width:56px;padding:0;flex:none" aria-label="Partilhar lista"><svg class="i"><use href="#share"/></svg></button>
+        </div>
+
+        <div class="h-sec"><h3>Por clube</h3><a href="#">Ver os 18</a></div>
+        <div class="list" id="clubs-home"></div>
+
+        <div class="h-sec"><h3>Últimas saquetas</h3><a href="#">Histórico</a></div>
+        <div class="list">
+          <div class="li"><div class="club"><svg class="i sm"><use href="#hist"/></svg></div>
+            <div class="grow"><div class="ttl">Hoje, 18:42 · 5 cromos</div><div class="sub"><span style="color:var(--pri)">3 novos</span> · <span style="color:var(--cyan)">2 repetidos</span></div></div>
+            <button class="btn ghost sm" style="width:auto"><svg class="i sm"><use href="#undo"/></svg>Desfazer</button></div>
+          <div class="li"><div class="club"><svg class="i sm"><use href="#hist"/></svg></div>
+            <div class="grow"><div class="ttl">Ontem · 10 cromos</div><div class="sub"><span style="color:var(--pri)">4 novos</span> · <span style="color:var(--cyan)">5 repetidos</span> · <span style="color:var(--gold)">1 especial</span></div></div></div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a class="on"><svg class="i"><use href="#home"/></svg>Início</a>
+        <a><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a>
+        <a><span class="dotb"><svg class="i"><use href="#swap"/></svg></span>Trocas</a>
+        <a><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>Início</b>Um anel de progresso em vez de título + número sobrepostos. Três contadores tocáveis (abrem a caderneta já filtrada). Ação principal à mão do polegar. "Top trocas" saiu daqui (vive em Trocas) e entrou o histórico de saquetas com Desfazer.</figcaption>
+  </figure>
+
+  <!-- 1.2 CADERNETA -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button>
+          <button class="icon-btn on" aria-label="Pesquisar"><svg class="i"><use href="#search"/></svg></button>
+        </div>
+        <div class="seg" style="margin-top:8px">
+          <button class="on">Todos</button>
+          <button>Faltam <span class="cnt">140</span></button>
+          <button>Repetidos <span class="cnt">87</span></button>
+        </div>
+        <div class="chips" style="margin-top:10px">
+          <button class="chip"><b>ESP</b>38/54</button>
+          <button class="chip on"><b>SLB</b>19/22</button>
+          <button class="chip"><b>SCP</b>20/22</button>
+          <button class="chip"><b>FCP</b>17/22</button>
+          <button class="chip"><b>SCB</b>15/22</button>
+          <button class="chip"><b>VSC</b>14/22</button>
+        </div>
+
+        <div class="row between" style="margin:18px 0 8px">
+          <div><div class="h-page" style="font-size:26px;margin:0">SL Benfica</div><div class="muted" style="font-size:12px">#100–121 · <span style="color:var(--cyan)">6 repetidos</span> · 3 em falta</div></div>
+          <div class="num" style="font-size:30px;color:var(--pri)">86%</div>
+        </div>
+        <div class="bar"><i style="width:86%"></i></div>
+
+        <div class="grid5" id="grid-slb" style="margin-top:16px"></div>
+        <div class="legend">
+          <span><i class="lg" style="background:var(--s2);border-top:3px solid var(--pri)"></i>Tenho</span>
+          <span><i class="lg" style="border:1.5px dashed #334155"></i>Falta</span>
+          <span><i class="lg" style="background:var(--cyan);border-radius:999px;width:18px;height:12px"></i>Repetidos</span>
+          <span><i class="lg" style="border:1.5px solid var(--gold)"></i>Especial</span>
+        </div>
+
+        <div class="row between" style="margin:24px 0 8px">
+          <div><div class="h-page" style="font-size:26px;margin:0">Sporting CP</div><div class="muted" style="font-size:12px">#122–143 · <span style="color:var(--cyan)">9 repetidos</span> · 2 em falta</div></div>
+          <div class="num" style="font-size:30px;color:var(--pri)">91%</div>
+        </div>
+        <div class="bar"><i style="width:91%"></i></div>
+        <div class="grid5" id="grid-scp" style="margin-top:16px"></div>
+      </div>
+      <nav class="nav">
+        <a><svg class="i"><use href="#home"/></svg>Início</a>
+        <a class="on"><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a>
+        <a><span class="dotb"><svg class="i"><use href="#swap"/></svg></span>Trocas</a>
+        <a><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>Caderneta</b>Grelha de 5 colunas (22 cromos de um clube cabem num ecrã) em vez de círculos com nomes cortados. O estado vê-se pela forma, não só pela cor: tracejado = falta, risca = tenho, pastilha = repetidos, moldura dourada = especial. Lista contínua; os chips saltam para o clube.</figcaption>
+  </figure>
+
+  <!-- 1.3 CADERNETA + SHEET -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button>
+          <button class="icon-btn on"><svg class="i"><use href="#search"/></svg></button>
+        </div>
+        <div class="seg" style="margin-top:8px"><button class="on">Todos</button><button>Faltam <span class="cnt">140</span></button><button>Repetidos <span class="cnt">87</span></button></div>
+        <div class="row between" style="margin:18px 0 8px"><div><div class="h-page" style="font-size:26px;margin:0">SL Benfica</div><div class="muted" style="font-size:12px">#100–121</div></div><div class="num" style="font-size:30px;color:var(--pri)">86%</div></div>
+        <div class="bar"><i style="width:86%"></i></div>
+        <div class="grid5" id="grid-slb2" style="margin-top:16px"></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet">
+        <div class="handle"></div>
+        <div class="row" style="align-items:flex-start">
+          <div class="tile have" style="width:64px;flex:none"><span class="n" style="font-size:28px">104</span><span class="p">DC</span><span class="dup">+2</span></div>
+          <div style="flex:1;min-width:0">
+            <div style="font:700 24px/1.05 var(--f-d);text-transform:uppercase">Rui Matos</div>
+            <div class="muted" style="font-size:13px">Defesa central · SL Benfica</div>
+            <div style="margin-top:6px"><span class="badge cyan">2 repetidos</span></div>
+          </div>
+          <button class="icon-btn" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+        </div>
+        <div class="card row between" style="margin-top:16px;background:var(--s1)">
+          <div><div style="font-weight:700">Quantos tens?</div><div class="muted" style="font-size:12px">1 colado + 2 repetidos</div></div>
+          <div class="row" style="gap:6px">
+            <button class="key fn" style="width:48px;height:48px;font-size:0"><svg class="i"><use href="#minus"/></svg></button>
+            <span class="num" style="font-size:34px;width:40px;text-align:center">3</span>
+            <button class="key go" style="width:48px;height:48px"><svg class="i"><use href="#plus"/></svg></button>
+          </div>
+        </div>
+        <div class="li" style="padding:14px 2px;min-height:auto">
+          <div class="grow"><div class="ttl">Disponível para troca</div><div class="sub">Aparece na tua lista partilhada e nas sugestões</div></div>
+          <span class="tg on"></span>
+        </div>
+        <div class="row" style="gap:8px;margin-top:4px">
+          <button class="btn sec" style="width:56px;padding:0;flex:none" aria-label="Anterior"><svg class="i"><use href="#chl"/></svg></button>
+          <button class="btn sec"><svg class="i sm"><use href="#share"/></svg>Partilhar</button>
+          <button class="btn sec" style="width:56px;padding:0;flex:none" aria-label="Seguinte"><svg class="i"><use href="#chr"/></svg></button>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Detalhe do cromo (bottom sheet)</b>Botões − / + de 48 px. "Marcar para troca" passa a interruptor (por omissão, os repetidos já estão disponíveis). Setas para o cromo anterior/seguinte sem fechar a sheet: dá para corrigir uma secção inteira de seguida.</figcaption>
+  </figure>
+
+  <!-- 1.4 REGISTO -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="icon-btn on" aria-label="Fechar"><svg class="i"><use href="#x"/></svg></button>
+          <div style="text-align:center"><div style="font:700 18px/1 var(--f-d);text-transform:uppercase;letter-spacing:.03em">Nova saqueta</div><div class="muted" style="font-size:12px">Liga 26/27</div></div>
+          <button class="icon-btn on" aria-label="Ditado por voz"><svg class="i"><use href="#mic"/></svg></button>
+        </div>
+
+        <div class="row between" style="margin:12px 0 8px"><span class="label" style="margin:0">Nesta saqueta</span><span class="badge mute">4 cromos</span></div>
+        <div class="pk">
+          <span class="pkc new"><span class="num">204</span>Novo</span>
+          <span class="pkc rep"><span class="num">112</span>+3</span>
+          <span class="pkc new"><span class="num">45</span>Novo</span>
+          <span class="pkc sp"><span class="num">502</span>Especial</span>
+        </div>
+
+        <div class="card tight row" style="margin-top:12px;border-color:rgba(0,245,155,.35);background:linear-gradient(90deg,var(--pri-a),var(--s1) 70%)">
+          <div class="tile have" style="width:44px;flex:none"><span class="n" style="font-size:18px">45</span></div>
+          <div class="grow" style="flex:1"><div style="font-weight:700">Gonçalo Pires</div><div class="muted" style="font-size:12px">SCP · Defesa · <b style="color:var(--pri)">Novo! Vai para a caderneta</b></div></div>
+          <button class="icon-btn" aria-label="Remover"><svg class="i sm"><use href="#undo"/></svg></button>
+        </div>
+
+        <div class="display" style="margin-top:16px">
+          <span class="hash">#</span><span class="val">21<span class="caret"></span></span>
+          <div style="margin-left:auto;text-align:right;font-size:12px"><div style="font-weight:700">Tiago Couto</div><div class="muted">SLB · já tens 1</div></div>
+        </div>
+        <div class="hint" style="margin:6px 2px 12px">A pré-visualização aparece enquanto escreves. Enter = adicionar.</div>
+
+        <div class="keypad">
+          <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+          <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+          <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+          <button class="key fn"><svg class="i lg"><use href="#chl"/></svg></button><button class="key">0</button>
+          <button class="key go"><svg class="i lg"><use href="#plus"/></svg></button>
+        </div>
+        <button class="btn pri" style="margin-top:12px;height:52px;background:var(--s2);color:var(--pri);border:1px solid rgba(0,245,155,.4)"><svg class="i"><use href="#check"/></svg>Guardar saqueta · 4 cromos</button>
+      </div>
+    </div>
+    <figcaption><b>Registo rápido</b>Ecrã em modo foco (sem barra inferior). O teclado fica na zona do polegar, a saqueta em "fichas" compactas em cima. Pré-visualização do cromo ao escrever, antes de adicionar. Scanner QR retirado; ditado por voz só aparece se o browser suportar.</figcaption>
+  </figure>
+
+  <!-- 1.5 REGISTO ERRO + GUARDADO -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:31</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="icon-btn on"><svg class="i"><use href="#x"/></svg></button>
+          <div style="text-align:center"><div style="font:700 18px/1 var(--f-d);text-transform:uppercase;letter-spacing:.03em">Nova saqueta</div><div class="muted" style="font-size:12px">Liga 26/27</div></div>
+          <button class="icon-btn on"><svg class="i"><use href="#mic"/></svg></button>
+        </div>
+        <div class="row between" style="margin:12px 0 8px"><span class="label" style="margin:0">Nesta saqueta</span><span class="badge mute">5 cromos</span></div>
+        <div class="pk">
+          <span class="pkc new"><span class="num">204</span>Novo</span>
+          <span class="pkc rep"><span class="num">112</span>+3</span>
+          <span class="pkc new"><span class="num">45</span>Novo</span>
+          <span class="pkc sp"><span class="num">502</span>Especial</span>
+          <span class="pkc rep"><span class="num">21</span>+1</span>
+        </div>
+        <div class="display" style="margin-top:16px;border-color:var(--red);animation:none">
+          <span class="hash" style="color:var(--red)">#</span><span class="val" style="color:var(--red)">999</span>
+          <svg class="i lg" style="margin-left:auto;color:var(--red)"><use href="#alert"/></svg>
+        </div>
+        <div class="hint err" style="margin:6px 2px 12px">O #999 não existe nesta caderneta (1 a 538, mais especiais E1–E54).</div>
+        <div class="banner info"><svg class="i sm"><use href="#alert"/></svg><div>O #45 já está nesta saqueta. Toca em <b>adicionar</b> outra vez se saiu repetido na mesma saqueta.</div></div>
+        <div class="keypad" style="margin-top:12px">
+          <button class="key">1</button><button class="key">2</button><button class="key">3</button>
+          <button class="key">4</button><button class="key">5</button><button class="key">6</button>
+          <button class="key">7</button><button class="key">8</button><button class="key">9</button>
+          <button class="key fn"><svg class="i lg"><use href="#chl"/></svg></button><button class="key">0</button>
+          <button class="key go" disabled style="opacity:.35"><svg class="i lg"><use href="#plus"/></svg></button>
+        </div>
+      </div>
+      <div class="toast" style="bottom:20px"><svg class="i" style="color:#047857"><use href="#check"/></svg><div>Saqueta anterior guardada<div style="font-weight:400;font-size:12px;color:#334155">3 novos · 2 repetidos</div></div><span class="link">Desfazer</span></div>
+    </div>
+    <figcaption><b>Registo: erros e confirmação</b>Número inválido fica a vermelho com a gama válida; número duplicado na mesma saqueta avisa mas deixa continuar. Depois de guardar, toast com Desfazer (8 s), sem diálogo de confirmação. Vibração curta (navigator.vibrate) a cada cromo novo.</figcaption>
+  </figure>
+
+  </div>
+</section>
+
+<!-- =====================================================================
+     2. ENTRADA E ACESSO
+     ===================================================================== -->
+<section class="g-group" id="entrada">
+  <h2>2 · Entrada e acesso (em falta nos wireframes)</h2>
+  <p>App fechada: login, ecrã de acesso reservado para quem não está na lista, e primeira utilização.</p>
+  <div class="g-row">
+
+  <!-- 2.1 LOGIN -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav" style="display:flex;flex-direction:column">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:24px 4px 0">
+          <div style="position:relative;height:150px;margin-bottom:24px">
+            <div class="tile sp" style="position:absolute;width:86px;left:calc(50% - 100px);top:18px;transform:rotate(-12deg)"><span class="n" style="font-size:30px">E7</span><span class="p">ESPECIAL</span></div>
+            <div class="tile have" style="position:absolute;width:96px;left:calc(50% - 48px);top:0;z-index:2;box-shadow:0 18px 40px -10px rgba(0,245,155,.45)"><span class="n" style="font-size:38px">10</span><span class="p">AV</span></div>
+            <div class="tile have" style="position:absolute;width:86px;left:calc(50% + 14px);top:18px;transform:rotate(12deg)"><span class="n" style="font-size:30px">23</span><span class="p">MC</span><span class="dup">+2</span></div>
+          </div>
+          <div style="text-align:center">
+            <div style="font:700 44px/1 var(--f-d);letter-spacing:.02em">FUT<span style="color:var(--pri)">CARDS</span></div>
+            <p class="muted" style="margin-top:6px">A tua caderneta de cromos, sempre no bolso.</p>
+          </div>
+          <div class="stack" style="margin-top:28px">
+            <button class="btn white"><span style="font:800 18px var(--f-b);color:#4285F4">G</span>Continuar com Google</button>
+            <div class="row" style="gap:10px;color:var(--tx3);font-size:12px"><span class="sep" style="flex:1;margin:0"></span>ou com email<span class="sep" style="flex:1;margin:0"></span></div>
+            <div class="field"><svg class="i sm"><use href="#mail"/></svg><input placeholder="O teu email"></div>
+            <div class="field"><svg class="i sm"><use href="#lock"/></svg><input type="password" placeholder="Palavra-passe"></div>
+            <button class="btn sec">Entrar</button>
+            <a class="link" style="text-align:center;display:block">Esqueci-me da palavra-passe</a>
+          </div>
+        </div>
+        <p class="faint" style="text-align:center;font-size:12px;padding:20px 0 8px"><svg class="i sm" style="vertical-align:-3px"><use href="#lock"/></svg> Acesso só por convite</p>
+      </div>
+    </div>
+    <figcaption><b>Login</b>Google primeiro (um toque, email já verificado). Email/palavra-passe como alternativa. A nota "acesso só por convite" evita a surpresa do ecrã seguinte. Não há "Criar conta": o convite é o registo.</figcaption>
+  </figure>
+
+  <!-- 2.2 ACESSO RESERVADO -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav" style="display:flex;flex-direction:column">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div style="flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:0 8px">
+          <div style="width:96px;height:96px;border-radius:28px;margin:0 auto 20px;display:grid;place-items:center;background:var(--gold-a);color:var(--gold);border:1px solid rgba(251,191,36,.3)"><svg class="i xl"><use href="#lock"/></svg></div>
+          <div class="h-page">Acesso reservado</div>
+          <p class="muted" style="margin:8px auto 0;max-width:300px">A FutCards é só para convidados e esta conta ainda não está na lista.</p>
+          <div class="card row" style="margin-top:24px;text-align:left">
+            <div class="av a3">ZS</div>
+            <div class="grow" style="flex:1;min-width:0"><div style="font-weight:700">Zé Silva</div><div class="muted" style="font-size:13px;overflow:hidden;text-overflow:ellipsis">ze.silva@exemplo.pt</div></div>
+            <button class="icon-btn" aria-label="Copiar email"><svg class="i"><use href="#copy"/></svg></button>
+          </div>
+          <p class="muted" style="font-size:13px;margin-top:12px">Envia este email a quem gere a app. Quando fores adicionado, basta voltar a abrir.</p>
+        </div>
+        <div class="stack" style="padding-bottom:12px">
+          <button class="btn pri"><svg class="i"><use href="#share"/></svg>Pedir convite</button>
+          <button class="btn sec"><svg class="i"><use href="#sync"/></svg>Já fui convidado, tentar de novo</button>
+          <button class="btn ghost"><svg class="i sm"><use href="#logout"/></svg>Entrar com outra conta</button>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Acesso reservado</b>Mostra com que conta entrou (o erro mais comum é a conta errada). "Pedir convite" abre a partilha nativa com um texto pronto. Nenhum dado da app é carregado neste ecrã.</figcaption>
+  </figure>
+
+  <!-- 2.3 PRIMEIRA UTILIZAÇÃO -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="h-page" style="margin-top:24px">Olá, Zé!</div>
+        <p class="muted">Escolhe a caderneta que estás a fazer. Podes juntar outras mais tarde.</p>
+        <div class="stack" style="margin-top:20px">
+          <button class="card row" style="width:100%;text-align:left;border-color:var(--pri);background:linear-gradient(120deg,var(--pri-a),var(--s1) 60%)">
+            <div class="club" style="width:52px;height:64px;border-radius:12px;font-size:20px;background:var(--pri);color:var(--on-pri);border:0">26</div>
+            <div class="grow" style="flex:1"><div style="font:700 20px/1.1 var(--f-d);text-transform:uppercase">Liga Portugal 2026/27</div><div class="muted" style="font-size:12px">538 cromos + 54 especiais · 18 clubes</div><div style="margin-top:6px"><span class="badge pri">Nova</span></div></div>
+            <svg class="i" style="color:var(--pri)"><use href="#check"/></svg>
+          </button>
+          <button class="card row" style="width:100%;text-align:left">
+            <div class="club" style="width:52px;height:64px;border-radius:12px;font-size:18px">M26</div>
+            <div class="grow" style="flex:1"><div style="font:700 20px/1.1 var(--f-d);text-transform:uppercase">Mundial 2026</div><div class="muted" style="font-size:12px">670 cromos · 48 seleções</div></div>
+            <span style="width:22px;height:22px;border-radius:50%;border:2px solid var(--s3)"></span>
+          </button>
+          <button class="card row" style="width:100%;text-align:left">
+            <div class="club" style="width:52px;height:64px;border-radius:12px;font-size:18px">25</div>
+            <div class="grow" style="flex:1"><div style="font:700 20px/1.1 var(--f-d);text-transform:uppercase">Liga Portugal 2025/26</div><div class="muted" style="font-size:12px">520 cromos · 18 clubes</div></div>
+            <span style="width:22px;height:22px;border-radius:50%;border:2px solid var(--s3)"></span>
+          </button>
+        </div>
+        <div class="banner info" style="margin-top:16px"><svg class="i sm"><use href="#bolt"/></svg><div>Já tens cromos colados? Depois de começar, usa o <b>Registo rápido</b> para os meter todos de uma vez (cerca de 2 s por cromo).</div></div>
+      </div>
+      <div style="position:absolute;left:16px;right:16px;bottom:24px"><button class="btn pri">Começar a Liga 26/27</button></div>
+    </div>
+    <figcaption><b>Primeira utilização</b>Estado vazio do utilizador novo: escolher caderneta entre as publicadas. Dica para carregar a coleção que já existe. Sem tour de vários ecrãs.</figcaption>
+  </figure>
+
+  <!-- 2.4 PERFIL -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="row" style="margin-top:16px">
+          <div class="av a1" style="width:56px;height:56px;font-size:20px">HF</div>
+          <div class="grow" style="flex:1"><div style="font:700 24px/1.05 var(--f-d);text-transform:uppercase">Hugo</div><div class="muted" style="font-size:13px">12 trocas concluídas</div></div>
+          <span class="badge gold">Admin</span>
+        </div>
+
+        <div class="h-sec"><h3>As minhas cadernetas</h3><a href="#">+ Juntar</a></div>
+        <div class="list">
+          <div class="li"><div class="club" style="background:var(--pri);color:var(--on-pri);border:0">26</div><div class="grow"><div class="ttl">Liga Portugal 2026/27</div><div class="bar" style="margin-top:6px"><i style="width:74%"></i></div></div><span class="badge pri">Ativa</span></div>
+          <div class="li"><div class="club">M26</div><div class="grow"><div class="ttl">Mundial 2026</div><div class="bar" style="margin-top:6px"><i style="width:41%"></i></div></div><span class="num muted" style="font-size:16px">41%</span></div>
+          <div class="li"><div class="club"><svg class="i sm" style="color:var(--gold)"><use href="#trophy"/></svg></div><div class="grow"><div class="ttl">Liga Portugal 2025/26</div><div class="sub">Completa · fechada em maio</div></div><span class="num" style="font-size:16px;color:var(--gold)">100%</span></div>
+        </div>
+
+        <div class="h-sec"><h3>Trocas</h3></div>
+        <div class="list">
+          <div class="li"><div class="grow"><div class="ttl">Aparecer nas sugestões de troca</div><div class="sub">Os outros convidados veem os teus repetidos e faltas</div></div><span class="tg on"></span></div>
+        </div>
+
+        <div class="h-sec"><h3>Administração</h3></div>
+        <div class="list">
+          <div class="li"><div class="club"><svg class="i sm"><use href="#album"/></svg></div><div class="grow"><div class="ttl">Editor de cadernetas</div><div class="sub">3 publicadas · 1 rascunho</div></div><svg class="i sm faint"><use href="#chr"/></svg></div>
+          <div class="li"><div class="club"><svg class="i sm"><use href="#users"/></svg></div><div class="grow"><div class="ttl">Convidados</div><div class="sub">8 pessoas com acesso</div></div><svg class="i sm faint"><use href="#chr"/></svg></div>
+        </div>
+
+        <div class="h-sec"><h3>Conta</h3></div>
+        <div class="list">
+          <div class="li"><div class="club"><svg class="i sm"><use href="#download"/></svg></div><div class="grow"><div class="ttl">Exportar os meus dados</div></div></div>
+          <div class="li"><div class="club"><svg class="i sm"><use href="#logout"/></svg></div><div class="grow"><div class="ttl">Terminar sessão</div></div></div>
+          <div class="li" style="color:var(--red)"><div class="club" style="color:var(--red)"><svg class="i sm"><use href="#trash"/></svg></div><div class="grow"><div class="ttl">Eliminar conta</div></div></div>
+        </div>
+        <p class="faint" style="text-align:center;font-size:11px;margin-top:16px">FutCards v0.1 · Política de privacidade</p>
+      </div>
+      <nav class="nav">
+        <a><svg class="i"><use href="#home"/></svg>Início</a>
+        <a><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a>
+        <a><span class="dotb"><svg class="i"><use href="#swap"/></svg></span>Trocas</a>
+        <a class="on"><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>Perfil</b>Novo separador. Gere as cadernetas (ativa / em curso / completa), a privacidade das trocas (opt-in) e, só para admins, o acesso ao editor e aos convidados. Substitui o selo "Colecionador PRO" e o avatar no topo.</figcaption>
+  </figure>
+
+  </div>
+</section>
+
+<!-- =====================================================================
+     3. TROCAS
+     ===================================================================== -->
+<section class="g-group" id="trocas">
+  <h2>3 · Trocas</h2>
+  <p>Como o grupo é fechado (amigos convidados), saem o ranking e a distância. Três separadores em vez de um ecrã muito longo.</p>
+  <div class="g-row">
+
+  <!-- 3.1 SUGESTÕES -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button>
+          <button class="icon-btn on" aria-label="Partilhar lista"><svg class="i"><use href="#share"/></svg></button>
+        </div>
+        <div class="seg" style="margin-top:8px">
+          <button class="on">Sugestões</button>
+          <button>Propostas <span class="cnt gold">2</span></button>
+          <button>A minha lista</button>
+        </div>
+
+        <div class="card" style="margin-top:16px;border-color:rgba(0,245,155,.35)">
+          <div class="row">
+            <div class="av a1">JS</div>
+            <div class="grow" style="flex:1"><div style="font-weight:700">João S.</div><div class="muted" style="font-size:12px">48 trocas · ativo hoje</div></div>
+            <span class="badge pri">5 ↔ 5</span>
+          </div>
+          <div class="row" style="margin-top:14px;align-items:flex-start;gap:8px">
+            <div style="flex:1">
+              <div class="label" style="color:var(--pri)">Recebes</div>
+              <div class="pk" style="gap:6px">
+                <span class="pkc new" style="height:32px"><span class="num" style="font-size:15px;height:22px">110</span></span>
+                <span class="pkc new" style="height:32px"><span class="num" style="font-size:15px;height:22px">118</span></span>
+                <span class="pkc sp" style="height:32px"><span class="num" style="font-size:15px;height:22px">E12</span></span>
+                <span class="pkc" style="height:32px;color:var(--tx2)">+2</span>
+              </div>
+            </div>
+            <div style="width:1px;align-self:stretch;background:var(--line)"></div>
+            <div style="flex:1">
+              <div class="label" style="color:var(--cyan)">Dás</div>
+              <div class="pk" style="gap:6px">
+                <span class="pkc rep" style="height:32px"><span class="num" style="font-size:15px;height:22px">104</span></span>
+                <span class="pkc rep" style="height:32px"><span class="num" style="font-size:15px;height:22px">52</span></span>
+                <span class="pkc sp" style="height:32px"><span class="num" style="font-size:15px;height:22px">E3</span></span>
+                <span class="pkc" style="height:32px;color:var(--tx2)">+2</span>
+              </div>
+            </div>
+          </div>
+          <div class="row muted" style="font-size:12px;margin-top:12px;gap:6px"><svg class="i sm" style="color:var(--gold)"><use href="#star"/></svg>Equilibrada: 1 especial de cada lado</div>
+          <button class="btn pri" style="margin-top:12px">Propor esta troca</button>
+        </div>
+
+        <div class="h-sec"><h3>Mais pessoas</h3><span class="muted" style="font-size:12px">por nº de cromos úteis</span></div>
+        <div class="list">
+          <div class="li"><div class="av a2">MR</div><div class="grow"><div class="ttl">Marta R.</div><div class="sub">Tem <b style="color:var(--pri)">4</b> que te faltam · quer <b style="color:var(--cyan)">6</b> teus</div></div><svg class="i sm faint"><use href="#chr"/></svg></div>
+          <div class="li"><div class="av a3">PA</div><div class="grow"><div class="ttl">Pedro A.</div><div class="sub">Tem <b style="color:var(--pri)">3</b> que te faltam · quer <b style="color:var(--cyan)">2</b> teus</div></div><svg class="i sm faint"><use href="#chr"/></svg></div>
+          <div class="li"><div class="av a4">RC</div><div class="grow"><div class="ttl">Rita C.</div><div class="sub">Tem <b style="color:var(--pri)">1</b> que te falta · quer <b style="color:var(--cyan)">0</b> teus</div></div><svg class="i sm faint"><use href="#chr"/></svg></div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a><svg class="i"><use href="#home"/></svg>Início</a>
+        <a><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a>
+        <a class="on"><span class="dotb"><svg class="i"><use href="#swap"/></svg></span>Trocas</a>
+        <a><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>Trocas · Sugestões</b>Uma sugestão em destaque com "Recebes / Dás" lado a lado, nas cores da caderneta (verde = falta-te, ciano = repetido teu). "100% justa" e ranking substituídos por uma frase simples de equilíbrio.</figcaption>
+  </figure>
+
+  <!-- 3.2 PROPOSTAS -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button>
+          <button class="icon-btn on"><svg class="i"><use href="#share"/></svg></button>
+        </div>
+        <div class="seg" style="margin-top:8px"><button>Sugestões</button><button class="on">Propostas <span class="cnt gold">2</span></button><button>A minha lista</button></div>
+
+        <div class="label" style="margin-top:18px">Para responder</div>
+        <div class="card">
+          <div class="row"><div class="av a2">MR</div><div class="grow" style="flex:1"><div style="font-weight:700">Marta R. propõe</div><div class="muted" style="font-size:12px">há 2 h</div></div><span class="badge gold">Nova</span></div>
+          <div class="row" style="margin-top:12px;gap:8px;font-size:13px">
+            <div style="flex:1"><span class="muted">Recebes</span> <b class="num" style="color:var(--pri);font-size:17px">#131 #140</b></div>
+            <div style="flex:1"><span class="muted">Dás</span> <b class="num" style="color:var(--cyan);font-size:17px">#104 #207</b></div>
+          </div>
+          <div class="row" style="gap:8px;margin-top:12px"><button class="btn sec">Recusar</button><button class="btn pri">Aceitar</button></div>
+        </div>
+
+        <div class="label" style="margin-top:18px">Combinadas: falta trocar em mão</div>
+        <div class="card">
+          <div class="row"><div class="av a1">JS</div><div class="grow" style="flex:1"><div style="font-weight:700">João S.</div><div class="muted" style="font-size:12px">Aceite ontem · 5 ↔ 5</div></div></div>
+          <div class="row" style="margin-top:12px;gap:8px">
+            <div style="flex:1" class="row"><svg class="i sm" style="color:var(--pri)"><use href="#check"/></svg><span style="font-size:12px">João já recebeu</span></div>
+            <div style="flex:1" class="row muted"><span style="width:16px;height:16px;border-radius:50%;border:2px solid var(--s3)"></span><span style="font-size:12px">Tu ainda não</span></div>
+          </div>
+          <button class="btn pri" style="margin-top:12px"><svg class="i"><use href="#check"/></svg>Recebi os cromos</button>
+          <p class="hint">Ao confirmar, os 5 cromos entram na tua caderneta e os teus 5 repetidos saem.</p>
+        </div>
+
+        <div class="label" style="margin-top:18px">Enviadas</div>
+        <div class="list">
+          <div class="li"><div class="av a3">PA</div><div class="grow"><div class="ttl">Pedro A.</div><div class="sub">3 ↔ 2 · à espera de resposta</div></div><button class="btn ghost sm" style="width:auto">Cancelar</button></div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a><svg class="i"><use href="#home"/></svg>Início</a>
+        <a><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a>
+        <a class="on"><span class="dotb"><svg class="i"><use href="#swap"/></svg></span>Trocas</a>
+        <a><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>Trocas · Propostas</b>Agrupadas por "o que tenho de fazer": responder, confirmar receção, enviadas. Mostra o passo "Recebi os cromos" do plano (cada lado atualiza a sua caderneta), que não existia nos wireframes.</figcaption>
+  </figure>
+
+  <!-- 3.3 A MINHA LISTA / EXPORTAR -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top">
+          <button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button>
+          <span></span>
+        </div>
+        <div class="seg" style="margin-top:8px"><button>Sugestões</button><button>Propostas <span class="cnt gold">2</span></button><button class="on">A minha lista</button></div>
+        <div class="seg" style="margin-top:12px;background:transparent;border:0;padding:0">
+          <button class="chip on" style="flex:1;justify-content:center">Repetidos e faltas</button>
+          <button class="chip" style="flex:1;justify-content:center">Só repetidos</button>
+          <button class="chip" style="flex:1;justify-content:center">Só faltas</button>
+        </div>
+        <div class="card" style="margin-top:12px;font:400 13px/1.55 ui-monospace,Menlo,Consolas,monospace;background:var(--bg);color:#CBD5E1;white-space:pre-wrap">⚽ <b>FutCards · Liga 26/27</b> (74%)
+
+🔁 TENHO REPETIDOS (87)
+SLB: 104(x2) 114(x4) 120
+SCP: 52(x3) 58(x2) 131
+FCP: 201(x2) 215(x2)
+⭐ E3 E9
+…
+
+📋 FALTAM-ME (140)
+SLB: 110 118 121
+SCB: 301 305 309 312
+⭐ E12 E20 E31
+…</div>
+        <div class="row" style="gap:8px;margin-top:12px">
+          <button class="btn sec"><svg class="i sm"><use href="#copy"/></svg>Copiar</button>
+          <button class="btn pri"><svg class="i sm"><use href="#share"/></svg>Partilhar</button>
+        </div>
+        <p class="hint" style="text-align:center">"Partilhar" abre o menu do telemóvel (WhatsApp, Telegram…). Agrupado por clube para caber numa mensagem.</p>
+      </div>
+      <nav class="nav">
+        <a><svg class="i"><use href="#home"/></svg>Início</a>
+        <a><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a>
+        <a class="on"><span class="dotb"><svg class="i"><use href="#swap"/></svg></span>Trocas</a>
+        <a><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>Trocas · A minha lista</b>Pré-visualização do texto antes de partilhar (os wireframes só tinham o botão). Funciona para trocar com quem não usa a app. Web Share API com fallback para copiar.</figcaption>
+  </figure>
+
+  </div>
+</section>
+
+<!-- =====================================================================
+     4. ADMIN E EDITOR
+     ===================================================================== -->
+<section class="g-group" id="admin">
+  <h2>4 · Admin e editor de cadernetas (em falta)</h2>
+  <p>Só visível para admins (a partir do Perfil). Pensado para ser usado no telemóvel, mas o import de CSV é mais confortável no computador.</p>
+  <div class="g-row">
+
+  <!-- 4.1 LISTA DE CADERNETAS -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top"><button class="icon-btn on"><svg class="i"><use href="#chl"/></svg></button><span style="font:700 18px var(--f-d);text-transform:uppercase;letter-spacing:.03em">Editor de cadernetas</span><span style="width:40px"></span></div>
+        <div class="seg" style="margin-top:8px"><button class="on">Todas</button><button>Publicadas</button><button>Rascunhos</button></div>
+        <div class="stack" style="margin-top:16px">
+          <div class="card">
+            <div class="row"><div class="club" style="background:var(--pri);color:var(--on-pri);border:0;width:44px;height:52px">26</div>
+              <div class="grow" style="flex:1"><div style="font-weight:700">Liga Portugal 2026/27</div><div class="muted" style="font-size:12px">538 + 54 especiais · 18 secções · 7 colecionadores</div></div>
+              <button class="icon-btn" aria-label="Mais ações"><svg class="i"><use href="#dots"/></svg></button></div>
+            <div class="row" style="margin-top:10px;gap:6px"><span class="badge pri">Publicada</span><span class="badge mute">v3 · ontem</span></div>
+          </div>
+          <div class="card" style="border-color:rgba(251,146,60,.4)">
+            <div class="row"><div class="club" style="width:44px;height:52px">M26</div>
+              <div class="grow" style="flex:1"><div style="font-weight:700">Mundial 2026</div><div class="muted" style="font-size:12px">612 de 670 cromos · 44 de 48 secções</div></div>
+              <button class="icon-btn"><svg class="i"><use href="#dots"/></svg></button></div>
+            <div class="row" style="margin-top:10px;gap:6px"><span class="badge" style="background:rgba(251,146,60,.14);color:var(--amber)">Rascunho</span><span class="badge red">3 avisos</span></div>
+            <div class="bar" style="margin-top:10px"><i style="width:91%;background:var(--amber)"></i></div>
+          </div>
+          <div class="card" style="opacity:.6">
+            <div class="row"><div class="club" style="width:44px;height:52px">25</div>
+              <div class="grow" style="flex:1"><div style="font-weight:700">Liga Portugal 2025/26</div><div class="muted" style="font-size:12px">520 cromos · arquivada (só leitura)</div></div>
+              <button class="icon-btn"><svg class="i"><use href="#dots"/></svg></button></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px;background:var(--s2);padding:8px">
+          <div class="li" style="min-height:48px"><svg class="i sm"><use href="#edit"/></svg><div class="grow">Editar</div></div>
+          <div class="li" style="min-height:48px"><svg class="i sm"><use href="#copy"/></svg><div class="grow">Duplicar como nova época</div></div>
+          <div class="li" style="min-height:48px"><svg class="i sm"><use href="#inbox"/></svg><div class="grow">Arquivar</div></div>
+        </div>
+        <p class="hint" style="text-align:center">↑ menu "⋯" de cada caderneta</p>
+      </div>
+      <div style="position:absolute;right:16px;bottom:24px"><button class="btn pri" style="width:auto;border-radius:16px;height:56px;box-shadow:0 8px 24px -6px rgba(0,245,155,.5)"><svg class="i"><use href="#plus"/></svg>Nova caderneta</button></div>
+    </div>
+    <figcaption><b>Cadernetas (admin)</b>Estado claro (publicada / rascunho com avisos / arquivada). "Duplicar como nova época" copia secções e especiais: é a forma mais rápida de criar a Liga 27/28.</figcaption>
+  </figure>
+
+  <!-- 4.2 EDITOR -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top"><button class="icon-btn on"><svg class="i"><use href="#chl"/></svg></button>
+          <div style="text-align:center"><div style="font:700 18px/1 var(--f-d);text-transform:uppercase">Mundial 2026</div><div style="font-size:12px;color:var(--amber)">Rascunho · guardado há 1 min</div></div>
+          <button class="btn pri sm">Publicar</button></div>
+        <div class="seg" style="margin-top:8px"><button>Info</button><button class="on">Secções</button><button>Cromos</button><button>Especiais</button></div>
+
+        <div class="banner warn" style="margin-top:12px"><svg class="i sm"><use href="#alert"/></svg><div><b>3 avisos antes de publicar</b><br>4 secções sem cromos · número 214 em duas secções</div><svg class="i sm" style="margin-left:auto"><use href="#chr"/></svg></div>
+
+        <div class="row" style="gap:8px;margin-top:12px">
+          <button class="btn sec sm" style="flex:1"><svg class="i sm"><use href="#upload"/></svg>Importar CSV</button>
+          <button class="btn sec sm" style="flex:1"><svg class="i sm"><use href="#plus"/></svg>Secção</button>
+        </div>
+
+        <div class="list" style="margin-top:12px" id="sections-edit"></div>
+        <p class="hint">Arrasta pela pega para reordenar. Toca numa secção para editar nome, sigla, cor e intervalo.</p>
+      </div>
+    </div>
+    <figcaption><b>Editor · Secções</b>Separadores Info / Secções / Cromos / Especiais. Gravação automática em rascunho; "Publicar" só fica verde sem erros (avisos deixam publicar com confirmação). Cor da secção = substituto do emblema, sem imagens.</figcaption>
+  </figure>
+
+  <!-- 4.3 IMPORT CSV -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top"><button class="icon-btn on"><svg class="i"><use href="#x"/></svg></button><span style="font:700 18px var(--f-d);text-transform:uppercase;letter-spacing:.03em">Importar cromos</span><span style="width:40px"></span></div>
+        <div class="steps"><span class="on"></span><span class="on"></span><span></span></div>
+        <div class="card row tight"><div class="club"><svg class="i sm"><use href="#file"/></svg></div><div class="grow" style="flex:1"><div style="font-weight:600">mundial2026.csv</div><div class="muted" style="font-size:12px">670 linhas · separador ";"</div></div><button class="link">Trocar</button></div>
+
+        <div class="stats" style="margin-top:12px">
+          <div class="stat"><span class="num" style="color:var(--pri)">666</span><small>Válidas</small></div>
+          <div class="stat"><span class="num" style="color:var(--amber)">2</span><small>Avisos</small></div>
+          <div class="stat"><span class="num" style="color:var(--red)">2</span><small>Erros</small></div>
+        </div>
+
+        <div class="label" style="margin-top:16px">Linhas com problemas</div>
+        <div class="card" style="padding:4px 8px;overflow-x:auto">
+          <table class="tbl">
+            <tr><th>Linha</th><th>Nº</th><th>Nome</th><th>Secção</th></tr>
+            <tr class="bad"><td>42</td><td>—</td><td>N. Ferreira</td><td>POR</td></tr>
+            <tr><td colspan="4" style="color:var(--red);font-size:11px;padding-top:2px">Falta o número</td></tr>
+            <tr class="bad"><td>88</td><td>214</td><td>K. Mensah</td><td>XYZ</td></tr>
+            <tr><td colspan="4" style="color:var(--red);font-size:11px;padding-top:2px">Secção "XYZ" não existe</td></tr>
+            <tr class="warn"><td>301</td><td>214</td><td>L. Ortiz</td><td>ARG</td></tr>
+            <tr><td colspan="4" style="color:var(--amber);font-size:11px;padding-top:2px">Nº 214 repetido (linha 88)</td></tr>
+          </table>
+        </div>
+
+        <div class="label" style="margin-top:16px">Formato esperado</div>
+        <div class="card tight" style="font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#CBD5E1;background:var(--bg)">numero;nome;posicao;secao;tipo;raridade<br>1;Emblema;;POR;emblema;0<br>E12;Estrela X;AV;ESP;especial;2</div>
+        <button class="link" style="margin-top:8px"><svg class="i sm" style="vertical-align:-3px"><use href="#download"/></svg> Descarregar modelo CSV</button>
+      </div>
+      <div style="position:absolute;left:16px;right:16px;bottom:20px" class="row">
+        <button class="btn sec" style="flex:1">Voltar</button>
+        <button class="btn pri" style="flex:2">Importar 666 válidas</button>
+      </div>
+    </div>
+    <figcaption><b>Importar CSV</b>Três passos (ficheiro → rever → confirmar). Validação toda no browser antes de escrever: mostra só as linhas com problemas, com a razão. Importar as válidas e corrigir o resto à mão é permitido.</figcaption>
+  </figure>
+
+  <!-- 4.4 CONVIDADOS -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top"><button class="icon-btn on"><svg class="i"><use href="#chl"/></svg></button><span style="font:700 18px var(--f-d);text-transform:uppercase;letter-spacing:.03em">Convidados</span><span class="badge mute">8</span></div>
+
+        <label class="label" style="margin-top:12px">Convidar por email</label>
+        <div class="row" style="gap:8px">
+          <div class="field focus" style="flex:1"><svg class="i sm"><use href="#mail"/></svg><input value="rita.c@exemplo.pt"></div>
+          <button class="btn pri" style="width:auto">Convidar</button>
+        </div>
+        <p class="hint">Com Google, tem de ser o email da conta Google. Depois envia-lhe o link da app.</p>
+
+        <div class="field" style="margin-top:16px;height:40px"><svg class="i sm"><use href="#search"/></svg><input placeholder="Procurar"></div>
+        <div class="list" style="margin-top:8px">
+          <div class="li"><div class="av a1">HF</div><div class="grow"><div class="ttl">Hugo <span class="badge gold" style="height:18px;font-size:10px">Admin</span></div><div class="sub">Tu</div></div></div>
+          <div class="li"><div class="av a1" style="background:#1f2937;color:#d1d5db">JS</div><div class="grow"><div class="ttl">joao.s@exemplo.pt</div><div class="sub">Entrou há 2 h</div></div><button class="icon-btn" aria-label="Remover"><svg class="i sm"><use href="#trash"/></svg></button></div>
+          <div class="li"><div class="av a2">MR</div><div class="grow"><div class="ttl">marta.r@exemplo.pt</div><div class="sub">Entrou ontem</div></div><button class="icon-btn"><svg class="i sm"><use href="#trash"/></svg></button></div>
+          <div class="li"><div class="av a3">PA</div><div class="grow"><div class="ttl">pedro.a@exemplo.pt</div><div class="sub">Entrou há 5 dias</div></div><button class="icon-btn"><svg class="i sm"><use href="#trash"/></svg></button></div>
+          <div class="li"><div class="av" style="background:var(--s2);color:var(--tx3)"><svg class="i sm"><use href="#mail"/></svg></div><div class="grow"><div class="ttl">tio.manel@exemplo.pt</div><div class="sub" style="color:var(--amber)">Convidado · ainda não entrou</div></div><button class="icon-btn"><svg class="i sm"><use href="#share"/></svg></button></div>
+        </div>
+      </div>
+      <div class="scrim" style="background:rgba(3,5,10,.6)"></div>
+      <div class="sheet">
+        <div class="handle"></div>
+        <div style="font:700 22px/1.1 var(--f-d);text-transform:uppercase">Remover marta.r@exemplo.pt?</div>
+        <p class="muted" style="margin:6px 0 16px;font-size:13px">Deixa de conseguir entrar. A coleção dela fica guardada 30 dias, caso a voltes a convidar.</p>
+        <div class="row" style="gap:8px"><button class="btn sec">Cancelar</button><button class="btn danger">Remover acesso</button></div>
+      </div>
+    </div>
+    <figcaption><b>Convidados</b>Adicionar por email, ver quem já entrou e quem não, reenviar o convite pela partilha nativa. Remover pede confirmação numa sheet (ação com impacto noutra pessoa).</figcaption>
+  </figure>
+
+  </div>
+</section>
+
+<!-- =====================================================================
+     5. ESTADOS
+     ===================================================================== -->
+<section class="g-group" id="estados">
+  <h2>5 · Estados: carregamento, offline, vazios, erros, conquista</h2>
+  <p>Nenhum destes existia nos wireframes. São os que fazem a app parecer sólida no dia a dia.</p>
+  <div class="g-row">
+
+  <!-- 5.1 SKELETON -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top"><div class="sk" style="width:150px;height:40px;border-radius:999px"></div><div class="sk" style="width:40px;height:40px;border-radius:50%"></div></div>
+        <div class="sk" style="height:136px;border-radius:16px;margin-top:8px"></div>
+        <div class="stats" style="margin-top:8px"><div class="sk" style="height:86px"></div><div class="sk" style="height:86px"></div><div class="sk" style="height:86px"></div></div>
+        <div class="sk" style="height:48px;margin-top:12px"></div>
+        <div class="sk" style="height:20px;width:120px;margin-top:28px"></div>
+        <div class="sk" style="height:220px;border-radius:16px;margin-top:12px"></div>
+      </div>
+      <nav class="nav">
+        <a class="on"><svg class="i"><use href="#home"/></svg>Início</a><a><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a><a><svg class="i"><use href="#swap"/></svg>Trocas</a><a><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>A carregar</b>Esqueleto com a forma final (sem spinners). Só aparece no primeiro arranque: depois, a cache do Firestore mostra os dados logo e atualiza em silêncio.</figcaption>
+  </figure>
+
+  <!-- 5.2 OFFLINE -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span><svg class="i sm"><use href="#wifioff"/></svg> <i></i></span></div>
+        <div class="top">
+          <button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button>
+          <button class="icon-btn on" style="color:var(--amber)" aria-label="2 alterações por sincronizar"><svg class="i"><use href="#sync"/></svg><span class="pend">2</span></button>
+        </div>
+        <div class="banner warn" style="margin-top:8px"><svg class="i sm"><use href="#wifioff"/></svg><div><b>Sem rede.</b> Podes continuar a registar: 2 saquetas estão guardadas no telemóvel e sincronizam sozinhas quando voltar a rede.</div></div>
+        <div class="seg" style="margin-top:12px"><button class="on">Todos</button><button>Faltam <span class="cnt">135</span></button><button>Repetidos <span class="cnt">92</span></button></div>
+        <div class="row between" style="margin:18px 0 8px"><div><div class="h-page" style="font-size:26px;margin:0">FC Porto</div><div class="muted" style="font-size:12px">#144–165</div></div><div class="num" style="font-size:30px;color:var(--pri)">82%</div></div>
+        <div class="bar"><i style="width:82%"></i></div>
+        <div class="grid5" id="grid-fcp" style="margin-top:16px"></div>
+        <div class="banner" style="margin-top:16px;background:var(--s1);border:1px solid var(--line);color:var(--tx2)"><svg class="i sm"><use href="#swap"/></svg><div>As trocas precisam de rede. Os pedidos ficam visíveis quando voltares a ficar online.</div></div>
+      </div>
+      <nav class="nav">
+        <a><svg class="i"><use href="#home"/></svg>Início</a><a class="on"><svg class="i"><use href="#album"/></svg>Caderneta</a>
+        <a><span class="fab"><svg class="i"><use href="#plus"/></svg></span></a><a style="opacity:.45"><svg class="i"><use href="#swap"/></svg>Trocas</a><a><svg class="i"><use href="#user"/></svg>Perfil</a>
+      </nav>
+    </div>
+    <figcaption><b>Offline</b>O caso real: registar saquetas no quiosque sem rede. Ícone de sincronização com contador de alterações pendentes; Trocas fica esbatido porque precisa de rede. Cromos ainda não sincronizados com risca laranja.</figcaption>
+  </figure>
+
+  <!-- 5.3 VAZIOS -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="label" style="margin-top:12px">Catálogo de estados vazios</div>
+        <div class="card empty" style="margin-top:4px">
+          <div class="ic"><svg class="i lg"><use href="#layers"/></svg></div>
+          <h4>Ainda sem repetidos</h4>
+          <p>Quando te sair um cromo que já tens, aparece aqui pronto para trocar.</p>
+          <button class="btn sec sm">Registar saqueta</button>
+        </div>
+        <div class="card empty" style="margin-top:12px">
+          <div class="ic"><svg class="i lg"><use href="#users"/></svg></div>
+          <h4>Ninguém para trocar (ainda)</h4>
+          <p>És o único convidado com a Liga 26/27. Partilha a tua lista com amigos fora da app.</p>
+          <button class="btn sec sm"><svg class="i sm"><use href="#share"/></svg>Partilhar lista</button>
+        </div>
+        <div class="card empty" style="margin-top:12px">
+          <div class="ic"><svg class="i lg"><use href="#search"/></svg></div>
+          <h4>Nada com "Rodrigo"</h4>
+          <p>Procura por número, nome ou sigla do clube (ex.: 104, Matos, SLB).</p>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Vazios</b>Cada vazio explica porquê e dá o próximo passo. Mesmo componente (ícone, título, frase, ação) para todos: sem repetidos, sem propostas, sem resultados, sem cadernetas.</figcaption>
+  </figure>
+
+  <!-- 5.4 ERROS -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll nonav">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="label" style="margin-top:12px">Erros</div>
+        <div class="card empty" style="margin-top:4px">
+          <div class="ic" style="background:var(--red-a);color:var(--red)"><svg class="i lg"><use href="#alert"/></svg></div>
+          <h4>Não foi possível carregar</h4>
+          <p>Verifica a ligação e tenta de novo. Os teus dados estão seguros.</p>
+          <button class="btn sec sm"><svg class="i sm"><use href="#sync"/></svg>Tentar de novo</button>
+        </div>
+        <div class="banner err" style="margin-top:12px"><svg class="i sm"><use href="#lock"/></svg><div><b>Sessão terminada.</b> O teu acesso foi alterado. Entra de novo para continuar.</div></div>
+        <div class="banner warn" style="margin-top:8px"><svg class="i sm"><use href="#alert"/></svg><div><b>Limite diário atingido.</b> A app está em modo só-leitura até amanhã às 08:00. As saquetas ficam no telemóvel.</div></div>
+        <div class="banner info" style="margin-top:8px"><svg class="i sm"><use href="#sync"/></svg><div><b>A caderneta foi atualizada pelo admin</b> (v4: +6 especiais). <span style="text-decoration:underline">Ver o que mudou</span></div></div>
+        <div class="label" style="margin-top:20px">Confirmação destrutiva</div>
+        <div class="card" style="background:var(--s2)">
+          <div style="font:700 20px/1.1 var(--f-d);text-transform:uppercase">Desfazer a saqueta de ontem?</div>
+          <p class="muted" style="font-size:13px;margin:6px 0 12px">Remove 10 cromos: 4 voltam a "em falta" e 5 repetidos diminuem.</p>
+          <div class="row" style="gap:8px"><button class="btn sec">Cancelar</button><button class="btn danger">Desfazer</button></div>
+        </div>
+      </div>
+    </div>
+    <figcaption><b>Erros e avisos</b>Rede, sessão/acesso revogado, quota diária do Spark esgotada (50 mil leituras), catálogo atualizado. Confirmações só para ações que mexem em muitos cromos; o resto usa Desfazer.</figcaption>
+  </figure>
+
+  <!-- 5.5 COMPLETA -->
+  <figure class="g-item">
+    <div class="phone">
+      <div class="scroll">
+        <div class="sb"><span>21:30</span><span>5G <i></i></span></div>
+        <div class="top"><button class="album-pill"><span class="dot">26</span><b>Liga 26/27</b><svg class="i sm"><use href="#chd"/></svg></button><button class="icon-btn sync-ok"><svg class="i"><use href="#cloud"/></svg></button></div>
+        <div class="row between" style="margin:18px 0 8px"><div><div class="h-page" style="font-size:26px;margin:0">Sporting CP</div><div class="muted" style="font-size:12px">#122–143</div></div><div class="num" style="font-size:30px;color:var(--pri)">100%</div></div>
+        <div class="bar"><i style="width:100%"></i></div>
+        <div class="grid5" id="grid-scp-full" style="margin-top:16px"></div>
+      </div>
+      <div class="scrim"></div>
+      <div class="sheet" style="text-align:center;padding-top:8px;background:linear-gradient(180deg,#22301F 0,var(--s2) 45%)">
+        <div class="handle"></div>
+        <div style="width:84px;height:84px;margin:8px auto 12px;border-radius:26px;display:grid;place-items:center;background:var(--gold);color:#231500;box-shadow:0 12px 40px -6px rgba(251,191,36,.6)"><svg class="i xl"><use href="#trophy"/></svg></div>
+        <div style="font:700 30px/1 var(--f-d);text-transform:uppercase">Sporting CP completo!</div>
+        <p class="muted" style="margin:8px auto 16px;max-width:280px">22 de 22. É o 6.º clube que fechas. Faltam 128 cromos para a caderneta.</p>
+        <div class="row" style="gap:8px"><button class="btn sec"><svg class="i sm"><use href="#share"/></svg>Partilhar</button><button class="btn pri">Continuar</button></div>
+      </div>
+    </div>
+    <figcaption><b>Conquista</b>Momento de recompensa ao fechar um clube ou a caderneta (substitui o "nível PRO" sem regras). Uma animação curta, respeitando "reduzir movimento".</figcaption>
+  </figure>
+
+  </div>
+</section>
+
+<script>
+/* Gera grelhas e listas repetitivas dos mockups. h=tenho, m=falta, dN=tenho+N repetidos, s=especial, sm=especial em falta, sdN, p=pendente (offline) */
+const POS=['GR','DC','DC','DE','DD','MC','MC','MO','EE','ED','PL','AV','AV','TR','GR','DC','MC','AV','EM','DC','MO','PL'];
+function grid(id,start,spec,sel){
+  const el=document.getElementById(id); if(!el) return;
+  el.innerHTML=spec.trim().split(/\s+/).map((t,i)=>{
+    const n=start+i, p=i===0?'EMB':POS[i%POS.length];
+    let cls='tile', dup='', extra='';
+    if(t==='m') cls+=' miss';
+    else if(t==='sm') cls+=' sp miss';
+    else if(t[0]==='s'){cls+=' sp have'; if(t.length>1) dup=t.slice(2);}
+    else if(t==='p'){cls+=' have'; extra='style="--pri:#FB923C"';}
+    else {cls+=' have'; if(t[0]==='d') dup=t.slice(1);}
+    if(sel===n) cls+=' sel';
+    return `<button class="${cls}" ${extra}><span class="n">${n}</span><span class="p">${p}</span>${dup?`<span class="dup">+${dup}</span>`:''}</button>`;
+  }).join('');
+}
+grid('grid-slb',100,'h h d2 h h d1 h h h m h h h s m h d2 h h d1 m h');
+grid('grid-slb2',100,'h h d2 h d2 d1 h h h m h h h s m h d2 h h d1 m h',104);
+grid('grid-scp',122,'h d3 h h h d2 h h h d1 m h h s h d1 h h d2 h m h');
+grid('grid-scp-full',122,'h d3 h h h d2 h h h d1 h h h s h d1 h h d2 h h h');
+grid('grid-fcp',144,'h h d1 m h p h h m h d2 p h sm h h h m h d1 h h');
+
+const clubs=[['SCP','Sporting CP',20,22,9,'#16A34A'],['SLB','SL Benfica',19,22,6,'#DC2626'],['FCP','FC Porto',17,22,4,'#2563EB'],['SCB','SC Braga',15,22,2,'#B91C1C']];
+document.getElementById('clubs-home').innerHTML=clubs.map(([s,n,h,t,r,c])=>{
+  const pct=Math.round(h/t*100);
+  return `<div class="li"><div class="club" style="box-shadow:inset 3px 0 0 ${c}">${s}</div>
+    <div class="grow"><div class="row between" style="gap:8px"><span class="ttl">${n}</span><span class="num" style="font-size:18px;color:var(--pri)">${pct}%</span></div>
+    <div class="bar" style="margin:6px 0 4px"><i style="width:${pct}%"></i></div>
+    <div class="sub">Faltam ${t-h} · <span style="color:var(--cyan)">${r} repetidos</span></div></div></div>`;}).join('');
+
+const secs=[['ESP','Especiais','E1–E54',54,'#FBBF24'],['POR','Portugal','1–20',20,'#DC2626'],['ESP2','Espanha','21–40',20,'#F59E0B'],['FRA','França','41–60',20,'#2563EB'],['BRA','Brasil','61–80',20,'#16A34A'],['ARG','Argentina','81–100',20,'#38BDF8'],['JPN','Japão','—',0,'#E5E7EB']];
+document.getElementById('sections-edit').innerHTML=secs.map(([s,n,r,c,col])=>`<div class="li">
+  <svg class="i sm faint"><use href="#grip"/></svg>
+  <div class="club" style="box-shadow:inset 3px 0 0 ${col}">${s.replace('2','')}</div>
+  <div class="grow"><div class="ttl">${n}</div><div class="sub">${r} · ${c?c+' cromos':'<span style="color:var(--amber)">sem cromos</span>'}</div></div>
+  <svg class="i sm faint"><use href="#chr"/></svg></div>`).join('');
+</script>
+</body>
+</html>
