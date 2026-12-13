@@ -40,3 +40,9 @@ Depois disto, o próximo merge para `main` publica em https://caderneta-fc.web.a
 ## 4. Login nas pré-visualizações (opcional)
 
 As pré-visualizações dos PRs ficam em domínios como `caderneta-fc--pr3-xxxx.web.app`. O login Google só funciona em domínios autorizados: em **Authentication > Definições > Domínios autorizados**, adiciona o domínio da pré-visualização quando quiseres testar o login nela. `caderneta-fc.web.app` e `caderneta-fc.firebaseapp.com` já estão autorizados por omissão.
+
+## 5. Login com email e palavra-passe
+
+Na [Consola Firebase](https://console.firebase.google.com/project/caderneta-fc/authentication/providers) > **Authentication** > **Método de início de sessão** > **Adicionar novo fornecedor** > **Email/palavra-passe**: ativa o primeiro interruptor ("Email/palavra-passe"), deixa o "Link por email" desligado e **Guardar**.
+
+Quem cria conta com email recebe um email para o confirmar (as regras só aceitam emails confirmados) e tem de estar na lista de convidados, como no Google. Os emails saem em português porque a app pede esse idioma.

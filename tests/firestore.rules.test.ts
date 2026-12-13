@@ -5,7 +5,17 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import {
+  collection,
+  deleteDoc,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  setDoc,
+  updateDoc,
+  where,
+} from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
 const ADMIN = { uid: 'hugo', email: 'hugo@example.com' }
@@ -13,6 +23,14 @@ const GUEST = { uid: 'amigo', email: 'amigo@example.com' }
 const STRANGER = { uid: 'estranho', email: 'estranho@example.com' }
 
 let env: RulesTestEnvironment
+
+const album = (status: string, name = 'Liga 26/27') => ({
+  name,
+  status,
+  sections: [{ id: 'SLB', name: 'SL Benfica', color: '#e30613', range: [1, 2] }],
+  categories: [],
+  stickers: [{ n: '1', name: 'A', pos: '', section: 'SLB', type: '', rarity: 0 }],
+})
 
 function as(user: { uid: string; email: string }, emailVerified = true) {
   return env
@@ -39,7 +57,9 @@ beforeEach(async () => {
       allowedEmails: [GUEST.email],
       admins: ['Hugo@Example.com'.toLowerCase()],
     })
-    await setDoc(doc(db, 'albums/liga-26-27'), { name: 'Liga 26/27', status: 'published' })
+    await setDoc(doc(db, 'albums/liga-26-27'), album('published'))
+    await setDoc(doc(db, 'albums/velha'), album('archived', 'Liga 25/26'))
+    await setDoc(doc(db, 'albums/rascunho'), album('draft', 'Mundial'))
   })
 })
 
@@ -64,7 +84,31 @@ describe('convidado', () => {
   it('lê cadernetas mas não as edita', async () => {
     const db = as(GUEST)
     await assertSucceeds(getDoc(doc(db, 'albums/liga-26-27')))
-    await assertFails(setDoc(doc(db, 'albums/nova'), { name: 'Nova' }))
+    await assertFails(setDoc(doc(db, 'albums/nova'), album('draft', 'Nova')))
+    await assertFails(updateDoc(doc(db, 'albums/liga-26-27'), { status: 'archived' }))
+  })
+
+  it('não vê rascunhos, mas vê arquivadas', async () => {
+    const db = as(GUEST)
+    await assertFails(getDoc(doc(db, 'albums/rascunho')))
+    await assertSucceeds(getDoc(doc(db, 'albums/velha')))
+    await assertSucceeds(
+      getDocs(query(collection(db, 'albums'), where('status', 'in', ['published', 'archived']))),
+    )
+    // Uma query sem filtro poderia devolver rascunhos: é recusada.
+    await assertFails(getDocs(collection(db, 'albums')))
+  })
+
+  it('a coleção tem de ter counts como mapa', async () => {
+    const ref = doc(as(GUEST), `users/${GUEST.uid}/collections/liga-26-27`)
+    await assertSucceeds(setDoc(ref, { counts: { '1': 1 }, status: 'active' }))
+    await assertSucceeds(updateDoc(ref, { 'counts.1': 3 }))
+    await assertFails(setDoc(ref, { counts: [1, 2] }))
+    await assertFails(setDoc(ref, { counts: {}, status: 'qualquer' }))
+  })
+
+  it('não escreve noutras subcoleções do perfil', async () => {
+    await assertFails(setDoc(doc(as(GUEST), `users/${GUEST.uid}/outra/x`), { a: 1 }))
   })
 
   it('lê e escreve só os seus dados', async () => {
@@ -100,7 +144,23 @@ describe('admin', () => {
         admins: [ADMIN.email],
       }),
     )
-    await assertSucceeds(setDoc(doc(db, 'albums/nova'), { name: 'Nova', status: 'draft' }))
+    await assertSucceeds(setDoc(doc(db, 'albums/nova'), album('draft', 'Nova')))
+    await assertSucceeds(getDoc(doc(db, 'albums/rascunho')))
+    await assertSucceeds(getDocs(collection(db, 'albums')))
+    await assertSucceeds(updateDoc(doc(db, 'albums/liga-26-27'), { status: 'archived' }))
+  })
+
+  it('valida o documento da caderneta', async () => {
+    const db = as(ADMIN)
+    await assertFails(setDoc(doc(db, 'albums/x'), { name: 'Sem cromos', status: 'draft' }))
+    await assertFails(setDoc(doc(db, 'albums/x'), album('qualquer')))
+    await assertFails(setDoc(doc(db, 'albums/x'), album('draft', '')))
+  })
+
+  it('só elimina rascunhos', async () => {
+    const db = as(ADMIN)
+    await assertSucceeds(deleteDoc(doc(db, 'albums/rascunho')))
+    await assertFails(deleteDoc(doc(db, 'albums/liga-26-27')))
   })
 
   it('email com maiúsculas no token também conta', async () => {

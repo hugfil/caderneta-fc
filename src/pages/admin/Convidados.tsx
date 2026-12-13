@@ -1,0 +1,194 @@
+import { arrayRemove, arrayUnion, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
+import { Mail, Search, Share2, Trash2 } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
+import { useAuth } from '../../auth/context'
+import { Button } from '../../components/Button'
+import { Sheet } from '../../components/Sheet'
+import { Badge, Banner, TopBar } from '../../components/ui'
+import { db } from '../../lib/firebase'
+
+const ref = doc(db, 'config', 'access')
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
+/** Gestão da lista de convidados (config/access). Só admins. */
+export function Convidados() {
+  const { user } = useAuth()
+  const me = user?.email?.toLowerCase()
+  const [admins, setAdmins] = useState<string[] | null>(null)
+  const [allowed, setAllowed] = useState<string[]>([])
+  const [email, setEmail] = useState('')
+  const [query, setQuery] = useState('')
+  const [error, setError] = useState<string | null>(null)
+  const [removing, setRemoving] = useState<string | null>(null)
+
+  useEffect(
+    () =>
+      onSnapshot(
+        ref,
+        (snap) => {
+          setAdmins((snap.get('admins') as string[]) ?? [])
+          setAllowed((snap.get('allowedEmails') as string[]) ?? [])
+        },
+        (err) => {
+          console.error(err)
+          setError('Não foi possível carregar a lista de convidados.')
+        },
+      ),
+    [],
+  )
+
+  async function invite() {
+    const e = email.trim().toLowerCase()
+    if (!EMAIL.test(e)) return setError('Esse email não parece válido.')
+    if (allowed.includes(e) || admins?.includes(e)) return setError('Esse email já tem acesso.')
+    setError(null)
+    try {
+      await setDoc(ref, { allowedEmails: arrayUnion(e) }, { merge: true })
+      setEmail('')
+    } catch (err) {
+      console.error(err)
+      setError('Não foi possível convidar. Tenta outra vez.')
+    }
+  }
+
+  async function remove(e: string) {
+    setRemoving(null)
+    try {
+      await updateDoc(ref, { allowedEmails: arrayRemove(e) })
+    } catch (err) {
+      console.error(err)
+      setError('Não foi possível remover.')
+    }
+  }
+
+  async function share() {
+    const text = `Já te dei acesso à Caderneta FC. Entra com a tua conta Google: ${location.origin}`
+    if (navigator.share) await navigator.share({ text }).catch(() => {})
+    else await navigator.clipboard.writeText(text)
+  }
+
+  const q = query.trim().toLowerCase()
+  const guests = allowed.filter((e) => !admins?.includes(e) && (!q || e.includes(q))).sort()
+  const adminList = (admins ?? []).filter((e) => !q || e.includes(q))
+
+  return (
+    <div className="mx-auto min-h-dvh max-w-xl px-4 pb-10">
+      <TopBar
+        title="Convidados"
+        back="/perfil"
+        right={admins ? <Badge>{new Set([...admins, ...allowed]).size}</Badge> : null}
+      />
+
+      <label
+        className="mt-3 block text-[11px] font-bold tracking-wider text-tx3 uppercase"
+        htmlFor="invite"
+      >
+        Convidar por email
+      </label>
+      <div className="mt-1.5 flex gap-2">
+        <div className="flex h-12 flex-1 items-center gap-2 rounded border border-line bg-s1 px-3 focus-within:border-pri">
+          <Mail size={16} className="text-tx3" />
+          <input
+            id="invite"
+            type="email"
+            inputMode="email"
+            autoComplete="off"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onKeyDown={(e) => e.key === 'Enter' && invite()}
+            placeholder="amigo@gmail.com"
+            className="min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-tx3"
+          />
+        </div>
+        <Button variant="pri" className="w-auto" disabled={!email.trim()} onClick={invite}>
+          Convidar
+        </Button>
+      </div>
+      <p className="mt-1.5 text-[12px] text-tx3">
+        Tem de ser o email da conta Google da pessoa. Depois envia-lhe o link da app.
+      </p>
+      {error && (
+        <div className="mt-3">
+          <Banner tone="error">{error}</Banner>
+        </div>
+      )}
+
+      <div className="mt-5 flex h-10 items-center gap-2 rounded border border-line bg-s1 px-3">
+        <Search size={16} className="text-tx3" />
+        <input
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Procurar"
+          aria-label="Procurar convidados"
+          className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-tx3"
+        />
+      </div>
+
+      <div className="mt-2 rounded-lg border border-line bg-s1">
+        {!admins && !error && <div className="h-28 animate-pulse" />}
+        {adminList.map((e) => (
+          <Row key={e} email={e}>
+            <Badge tone="gold">Admin</Badge>
+            {e === me && <span className="text-[12px] text-tx3">Tu</span>}
+          </Row>
+        ))}
+        {guests.map((e) => (
+          <Row key={e} email={e}>
+            <button
+              type="button"
+              aria-label={`Partilhar convite com ${e}`}
+              onClick={share}
+              className="grid size-10 place-items-center text-tx2"
+            >
+              <Share2 size={18} />
+            </button>
+            <button
+              type="button"
+              aria-label={`Remover ${e}`}
+              onClick={() => setRemoving(e)}
+              className="grid size-10 place-items-center text-tx2"
+            >
+              <Trash2 size={18} />
+            </button>
+          </Row>
+        ))}
+        {admins && guests.length === 0 && (
+          <p className="px-4 py-4 text-[13px] text-tx3">
+            {q ? 'Ninguém com esse email.' : 'Ainda não convidaste ninguém.'}
+          </p>
+        )}
+      </div>
+      <p className="mt-2 text-[12px] text-tx3">
+        Para mudar quem é admin, edita o documento config/access na consola do Firebase.
+      </p>
+
+      <Sheet
+        open={!!removing}
+        onClose={() => setRemoving(null)}
+        title={`Remover ${removing ?? ''}?`}
+      >
+        <p className="mb-4 text-[13px] text-tx2">
+          Deixa de conseguir entrar. A coleção fica guardada, caso a voltes a convidar.
+        </p>
+        <div className="flex gap-2">
+          <Button onClick={() => setRemoving(null)}>Cancelar</Button>
+          <Button variant="danger" onClick={() => removing && remove(removing)}>
+            Remover acesso
+          </Button>
+        </div>
+      </Sheet>
+    </div>
+  )
+}
+
+function Row({ email, children }: { email: string; children: ReactNode }) {
+  return (
+    <div className="flex min-h-14 items-center gap-3 border-t border-line px-3 first:border-t-0">
+      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-s2 font-d text-[14px] font-bold text-tx2 uppercase">
+        {email.slice(0, 2)}
+      </span>
+      <span className="min-w-0 flex-1 truncate font-semibold">{email}</span>
+      {children}
+    </div>
+  )
+}

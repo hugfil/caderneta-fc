@@ -1,9 +1,12 @@
-import { FirebaseError } from 'firebase/app'
-import { Lock } from 'lucide-react'
-import { useState } from 'react'
+import { Lock, Mail } from 'lucide-react'
+import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/context'
+import { authErrorMessage, isPopupClosed } from '../auth/errors'
 import { Button } from '../components/Button'
 import { Logo } from '../components/Logo'
+import { Field } from '../components/ui'
+
+type Mode = 'start' | 'signin' | 'signup' | 'reset'
 
 function GoogleIcon() {
   return (
@@ -17,19 +20,30 @@ function GoogleIcon() {
 }
 
 export function Login() {
-  const { signInWithGoogle } = useAuth()
+  const { signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth()
+  const [mode, setMode] = useState<Mode>('start')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [info, setInfo] = useState<string | null>(null)
 
-  async function onGoogle() {
+  function go(m: Mode) {
+    setMode(m)
+    setError(null)
+    setInfo(null)
+  }
+
+  async function run(fn: () => Promise<void>) {
     setBusy(true)
     setError(null)
+    setInfo(null)
     try {
-      await signInWithGoogle()
+      await fn()
     } catch (err) {
-      const code = err instanceof FirebaseError ? err.code : ''
-      if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request') {
-        setError('Não foi possível entrar. Tenta outra vez.')
+      if (!isPopupClosed(err)) {
+        setError(authErrorMessage(err))
         console.error(err)
       }
     } finally {
@@ -37,15 +51,35 @@ export function Login() {
     }
   }
 
+  function onSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (mode === 'signin') run(() => signInWithEmail(email, password))
+    else if (mode === 'signup') run(() => signUpWithEmail(name, email, password))
+    else if (mode === 'reset')
+      run(async () => {
+        await resetPassword(email)
+        setInfo(
+          `Se existir uma conta com ${email.trim()}, vais receber um email para criar uma palavra-passe nova.`,
+        )
+      })
+  }
+
+  const title = {
+    signin: 'Entrar com email',
+    signup: 'Criar conta',
+    reset: 'Recuperar palavra-passe',
+  }
+
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between bg-[radial-gradient(120%_50%_at_50%_0%,rgba(0,245,155,.12),transparent)] px-6 pt-24 pb-10">
+    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between bg-[radial-gradient(120%_50%_at_50%_0%,rgba(0,245,155,.12),transparent)] px-6 pt-20 pb-10">
       <div>
         <Logo className="text-[44px]" />
         <p className="mt-3 text-[15px] text-tx2">
           A tua caderneta de cromos de futebol: o que tens, o que falta e o que podes trocar.
         </p>
       </div>
-      <div className="flex flex-col gap-4">
+
+      <div className="mt-10 flex flex-col gap-4">
         {error && (
           <p
             role="alert"
@@ -54,12 +88,93 @@ export function Login() {
             {error}
           </p>
         )}
-        <Button variant="pri" onClick={onGoogle} disabled={busy}>
-          <span className="grid size-7 place-items-center rounded-full bg-white">
-            <GoogleIcon />
-          </span>
-          {busy ? 'A entrar…' : 'Entrar com Google'}
-        </Button>
+        {info && (
+          <p
+            role="status"
+            className="rounded border border-pri/35 bg-pri/10 p-3 text-[13px] text-tx"
+          >
+            {info}
+          </p>
+        )}
+
+        {mode === 'start' ? (
+          <>
+            <Button variant="pri" onClick={() => run(signInWithGoogle)} disabled={busy}>
+              <span className="grid size-7 place-items-center rounded-full bg-white">
+                <GoogleIcon />
+              </span>
+              {busy ? 'A entrar…' : 'Entrar com Google'}
+            </Button>
+            <Button onClick={() => go('signin')}>
+              <Mail size={18} /> Entrar com email
+            </Button>
+          </>
+        ) : (
+          <form onSubmit={onSubmit} className="flex flex-col gap-3">
+            <h1 className="font-d text-[26px] leading-none font-bold uppercase">{title[mode]}</h1>
+            {mode === 'signup' && (
+              <Field
+                label="Nome"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Como te chamam"
+              />
+            )}
+            <Field
+              label="Email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="o-teu-email@exemplo.pt"
+            />
+            {mode !== 'reset' && (
+              <Field
+                label="Palavra-passe"
+                type="password"
+                autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                hint={mode === 'signup' ? 'Pelo menos 6 caracteres.' : undefined}
+              />
+            )}
+            <Button type="submit" variant="pri" disabled={busy}>
+              {busy
+                ? 'Um momento…'
+                : mode === 'signin'
+                  ? 'Entrar'
+                  : mode === 'signup'
+                    ? 'Criar conta'
+                    : 'Enviar email'}
+            </Button>
+            <div className="flex flex-col items-center gap-2 text-[13px]">
+              {mode === 'signin' && (
+                <>
+                  <button type="button" className="font-bold text-pri" onClick={() => go('reset')}>
+                    Esqueci-me da palavra-passe
+                  </button>
+                  <button type="button" className="text-tx2" onClick={() => go('signup')}>
+                    Ainda não tens conta? <b className="text-tx">Criar conta</b>
+                  </button>
+                </>
+              )}
+              {mode !== 'signin' && (
+                <button type="button" className="text-tx2" onClick={() => go('signin')}>
+                  Já tens conta? <b className="text-tx">Entrar</b>
+                </button>
+              )}
+              <button type="button" className="text-tx3" onClick={() => go('start')}>
+                Voltar
+              </button>
+            </div>
+          </form>
+        )}
+
         <p className="flex items-center justify-center gap-1.5 text-[12px] text-tx3">
           <Lock size={14} /> Acesso só por convite
         </p>
