@@ -23,6 +23,8 @@ No login, o emulador mostra uma janela falsa do Google: escolhe **Add new accoun
 
 Para testar o login com email: **Entrar com email > Criar conta** com `teste@example.com` e uma palavra-passe qualquer (6+ caracteres). O emulador não envia emails: o link de confirmação aparece no terminal ("To verify the email address…"). Abre esse link no browser e depois toca em **Já confirmei** na app.
 
+Para testar as **trocas** com dois convidados: o `npm run local` cria também `ana@example.com` e `rui@example.com` (palavra-passe `trocas123`), já com cromos que encaixam numa troca perfeita. Abre a app numa janela normal e noutra anónima (ou noutro browser), entra com **Entrar com email** como Ana numa e como Rui na outra, e vai a **Trocas**.
+
 Se preferires janelas separadas: `npm run emulators`, depois `npm run seed -- o-teu-email@exemplo.com` e `npm run dev`.
 
 Em `npm run dev` a app usa sempre os emuladores, por isso não mexe nos dados reais.
@@ -61,6 +63,10 @@ firestore.rules regras de segurança (acesso só para convidados)
 | `albums/{id}`                       | Uma caderneta inteira: secções, especiais e cromos (1 leitura carrega tudo)   |
 | `users/{uid}`                       | Perfil e `activeAlbumId` (caderneta ativa)                                    |
 | `users/{uid}/collections/{albumId}` | `counts: { "104": 3 }` (quantos exemplares de cada cromo; ausente = em falta) |
+| `tradeListings/{albumId}_{uid}`     | Anúncio de trocas: `haves` (repetidos) e `owned` (colados). Só com opt-in     |
+| `trades/{id}`                       | Proposta: `give`/`get` (de quem propõe), `status`, `received` por convidado   |
+
+**Trocas (sem servidor):** cada convidado só escreve na sua caderneta. Quem recebe a proposta aceita ou recusa; depois da troca em mão, cada um carrega em "Recebi os cromos", que numa transação atualiza a sua própria coleção e marca o seu lado. Quando os dois confirmam, a proposta fica concluída. As regras validam cada passagem de estado.
 
 Rascunhos (`status: draft`) só os admins veem. Cadernetas arquivadas continuam visíveis para quem já as tinha.
 

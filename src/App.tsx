@@ -2,6 +2,7 @@ import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 import { useAuth } from './auth/context'
 import { Layout } from './components/Layout'
 import { Splash } from './components/Splash'
+import { TradesProvider } from './data/TradesProvider'
 import { UserDataProvider } from './data/UserDataProvider'
 import { AcessoReservado } from './pages/AcessoReservado'
 import { AdminCadernetas } from './pages/admin/AdminCadernetas'
@@ -78,7 +79,9 @@ export default function App() {
 
   return (
     <UserDataProvider>
-      <RouterProvider router={router} />
+      <TradesProvider>
+        <RouterProvider router={router} />
+      </TradesProvider>
     </UserDataProvider>
   )
 }

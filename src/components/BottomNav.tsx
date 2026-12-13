@@ -1,5 +1,6 @@
 import { ArrowLeftRight, BookOpen, House, Plus, UserRound, type LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
+import { useTrades } from '../data/tradesContext'
 
 const tabs: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Início', icon: House },
@@ -8,7 +9,7 @@ const tabs: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/perfil', label: 'Perfil', icon: UserRound },
 ]
 
-function Tab({ to, label, icon: Icon }: (typeof tabs)[number]) {
+function Tab({ to, label, icon: Icon, badge = 0 }: (typeof tabs)[number] & { badge?: number }) {
   return (
     <NavLink
       to={to}
@@ -19,7 +20,17 @@ function Tab({ to, label, icon: Icon }: (typeof tabs)[number]) {
     >
       {({ isActive }) => (
         <>
-          <Icon size={22} strokeWidth={isActive ? 2.4 : 2} />
+          <span className="relative">
+            <Icon size={22} strokeWidth={isActive ? 2.4 : 2} />
+            {badge > 0 && (
+              <span
+                aria-label={`${badge} por responder`}
+                className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-bg"
+              >
+                {badge}
+              </span>
+            )}
+          </span>
           {label}
         </>
       )}
@@ -28,6 +39,7 @@ function Tab({ to, label, icon: Icon }: (typeof tabs)[number]) {
 }
 
 export function BottomNav() {
+  const { needsMeCount } = useTrades()
   return (
     <nav
       aria-label="Navegação principal"
@@ -42,7 +54,7 @@ export function BottomNav() {
       >
         <Plus size={26} strokeWidth={2.6} />
       </NavLink>
-      <Tab {...tabs[2]} />
+      <Tab {...tabs[2]} badge={needsMeCount} />
       <Tab {...tabs[3]} />
     </nav>
   )

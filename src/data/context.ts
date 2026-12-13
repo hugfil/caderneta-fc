@@ -20,6 +20,8 @@ export interface UserDataState {
   /** Ainda a carregar o perfil, a caderneta ativa ou a coleção. */
   loading: boolean
   activeAlbumId: string | null
+  /** Aparece nas sugestões de troca dos outros convidados (opt-in, no Perfil ou em Trocas). */
+  tradingEnabled: boolean
   album: Album | null
   collection: CollectionDoc | null
   /** Todas as minhas coleções, por id da caderneta (ativa, em curso e fechadas). */

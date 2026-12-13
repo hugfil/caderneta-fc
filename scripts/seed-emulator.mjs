@@ -1,13 +1,22 @@
 // Prepara o emulador do Firestore: cria config/access (convidados e admins) e duas cadernetas de exemplo.
+// Cria também dois convidados de teste para as trocas (Ana e Rui, email e palavra-passe), já com
+// cromos que encaixam uns nos outros e a aparecer nas sugestões de troca.
 // Uso: com `npm run emulators` a correr, noutra janela:  npm run seed -- o-teu-email@gmail.com
 // O pedido usa "Bearer owner", que no emulador ignora as regras de segurança.
 
 const email = (process.argv[2] ?? 'teste@example.com').toLowerCase()
 const base = 'http://127.0.0.1:8080/v1/projects/caderneta-fc/databases/(default)/documents'
+const authBase = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1'
+const TRADE_PASSWORD = 'trocas123'
+const traders = [
+  { email: 'ana@example.com', name: 'Ana Teste' },
+  { email: 'rui@example.com', name: 'Rui Teste' },
+]
 
 /** Converte um valor JS para o formato da API REST do Firestore. */
 function val(v) {
   if (v === null) return { nullValue: null }
+  if (v instanceof Date) return { timestampValue: v.toISOString() }
   if (Array.isArray(v)) return { arrayValue: { values: v.map(val) } }
   if (typeof v === 'number')
     return Number.isInteger(v) ? { integerValue: String(v) } : { doubleValue: v }
@@ -100,7 +109,10 @@ for (let i = 1; i <= 6; i++) {
   })
 }
 
-await put('config/access', { allowedEmails: [email], admins: [email] })
+await put('config/access', {
+  allowedEmails: [email, ...traders.map((t) => t.email)],
+  admins: [email],
+})
 await put('albums/exemplo-26-27', {
   name: 'Liga Exemplo 2026/27',
   season: '2026/27',
@@ -145,6 +157,107 @@ await put('albums/taca-exemplo-2026', {
   version: 1,
 })
 
+// ---------------------------------------------------------------------------
+// Convidados de teste para as trocas (Fase 4)
+// ---------------------------------------------------------------------------
+
+async function authPost(path, body, owner = false) {
+  const res = await fetch(`${authBase}/${path}`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(owner ? { Authorization: 'Bearer owner' } : {}),
+    },
+    body: JSON.stringify(body),
+  })
+  return { ok: res.ok, data: await res.json() }
+}
+
+/** Cria (ou reutiliza) uma conta de email/palavra-passe já confirmada no emulador de Auth. */
+async function account(t) {
+  let r = await authPost('accounts:signUp?key=demo', {
+    email: t.email,
+    password: TRADE_PASSWORD,
+    returnSecureToken: true,
+  })
+  if (!r.ok)
+    r = await authPost('accounts:signInWithPassword?key=demo', {
+      email: t.email,
+      password: TRADE_PASSWORD,
+      returnSecureToken: true,
+    })
+  if (!r.ok) throw new Error(`Conta ${t.email}: ${JSON.stringify(r.data)}`)
+  const uid = r.data.localId
+  const u = await authPost(
+    'projects/caderneta-fc/accounts:update',
+    { localId: uid, emailVerified: true, displayName: t.name },
+    true,
+  )
+  if (!u.ok) throw new Error(`Conta ${t.email}: ${JSON.stringify(u.data)}`)
+  return uid
+}
+
+/** Contagens a partir de intervalos: [de, até, quantidade]. */
+function countsOf(ranges, extra) {
+  const c = {}
+  for (const [from, to, k] of ranges) for (let i = from; i <= to; i++) c[String(i)] = k
+  return { ...c, ...extra }
+}
+
+// Ana tem repetidos (2, 3, 4, E1) que faltam ao Rui, e o Rui tem repetidos (40, 41, 42, E2) que
+// faltam à Ana: aparece logo uma troca perfeita de 4 ↔ 4, com 1 especial de cada lado.
+const traderCounts = [
+  countsOf([[1, 30, 1]], { 2: 2, 3: 2, 4: 3, E1: 2 }),
+  countsOf(
+    [
+      [1, 1, 1],
+      [15, 52, 1],
+    ],
+    { 40: 2, 41: 2, 42: 2, E2: 2 },
+  ),
+]
+
+const albumId = 'exemplo-26-27'
+let tradersOk = false
+try {
+  for (const [i, t] of traders.entries()) {
+    const uid = await account(t)
+    const counts = traderCounts[i]
+    const n = Object.keys(counts)
+    await put(`users/${uid}`, {
+      displayName: t.name,
+      email: t.email,
+      photoURL: null,
+      activeAlbumId: albumId,
+      tradingEnabled: true,
+      createdAt: new Date(),
+    })
+    await put(`users/${uid}/collections/${albumId}`, {
+      counts,
+      status: 'active',
+      startedAt: new Date(),
+      updatedAt: new Date(),
+    })
+    const sort = (a, b) => a.localeCompare(b, 'pt', { numeric: true })
+    await put(`tradeListings/${albumId}_${uid}`, {
+      uid,
+      albumId,
+      displayName: t.name,
+      photoURL: null,
+      haves: n.filter((k) => counts[k] >= 2).sort(sort),
+      owned: n.sort(sort),
+      updatedAt: new Date(),
+    })
+  }
+  tradersOk = true
+} catch (err) {
+  console.warn(`Sem convidados de teste para as trocas (o emulador de Auth está ligado?): ${err}`)
+}
+
 console.log(
   `Emulador preparado. Convidado e admin: ${email}. Cadernetas de exemplo: ${stickers.length} e ${cupStickers.length} cromos.`,
 )
+if (tradersOk)
+  console.log(
+    `Trocas: entra com ${traders.map((t) => t.email).join(' e ')} (palavra-passe ${TRADE_PASSWORD}), em janelas diferentes.`,
+  )
