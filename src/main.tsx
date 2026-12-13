@@ -5,6 +5,7 @@ import { AuthProvider } from './auth/AuthProvider.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import './index.css'
 import './lib/install'
+import './lib/pwa'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
