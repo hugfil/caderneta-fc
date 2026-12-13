@@ -20,6 +20,7 @@ import { db } from '../../lib/firebase'
 import { EditorCromos } from './EditorCromos'
 import { EditorEspeciais } from './EditorEspeciais'
 import { EditorSeccoes } from './EditorSeccoes'
+import { reportError } from '../../lib/status'
 
 type Tab = 'info' | 'sections' | 'stickers' | 'specials'
 export type Update = (fn: (a: AlbumData) => AlbumData) => void
@@ -50,7 +51,7 @@ export function EditorCaderneta() {
         setSavedJson(JSON.stringify(data))
       })
       .catch((err) => {
-        console.error(err)
+        reportError(err)
         setLoadError(true)
       })
   }, [isNew, routeId])
@@ -104,7 +105,7 @@ export function EditorCaderneta() {
         navigate(`/admin/cadernetas/${id}`, { replace: true })
       }
     } catch (err) {
-      console.error(err)
+      reportError(err)
       setMessage({
         tone: 'error',
         text: 'Não foi possível gravar. Verifica a rede e tenta outra vez.',

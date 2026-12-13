@@ -2,6 +2,7 @@ import { collection, getDocs, query, where } from 'firebase/firestore'
 import { useEffect, useState } from 'react'
 import { toAlbum, type Album, type AlbumData } from '../lib/album'
 import { db } from '../lib/firebase'
+import { reportError } from '../lib/status'
 
 // Catálogo das cadernetas publicadas e arquivadas, lido uma vez por sessão (1 leitura por caderneta)
 // e partilhado entre o Início, o Perfil e o ecrã de escolher caderneta.
@@ -35,7 +36,7 @@ export function useAlbums(enabled = true, fresh = false) {
     load(fresh)
       .then((albums) => !cancelled && setState({ albums, error: false }))
       .catch((err) => {
-        console.error('Cadernetas', err)
+        reportError('Cadernetas', err)
         if (!cancelled) setState({ albums: null, error: true })
       })
     return () => {

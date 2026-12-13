@@ -31,6 +31,7 @@ import {
 } from '../lib/trades'
 import { useUserData } from './context'
 import { TradesContext, type ListingsState, type TradesState } from './tradesContext'
+import { reportError } from '../lib/status'
 
 /** Propostas que se seguem em tempo real (as mais recentes; as antigas concluídas saem da lista). */
 const TRADES_LIMIT = 40
@@ -104,7 +105,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
           setTradesError(false)
         },
         (err) => {
-          console.error('Propostas', err)
+          reportError('Propostas', err)
           setTradesError(true)
           setTrades((t) => t ?? [])
         },
@@ -126,7 +127,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
           if (localStorage.getItem(key) !== null) {
             deleteDoc(ref)
               .then(() => localStorage.removeItem(key))
-              .catch((err) => console.error('Anúncio', err))
+              .catch((err) => reportError('Anúncio', err))
           }
           continue
         }
@@ -135,7 +136,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
         if (localStorage.getItem(key) === k) continue
         setDoc(ref, { uid, albumId, displayName, photoURL, ...lists, updatedAt: serverTimestamp() })
           .then(() => localStorage.setItem(key, k))
-          .catch((err) => console.error('Anúncio', err))
+          .catch((err) => reportError('Anúncio', err))
       }
     }, SYNC_DELAY)
     return () => {
@@ -187,7 +188,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
         }),
       )
       .catch((err) => {
-        console.error('Anúncios', err)
+        reportError('Anúncios', err)
         setListings({ albumId, listings: null, error: true, loadedAt: null })
       })
   }, [])

@@ -21,6 +21,7 @@ import { toAlbum, type Album, type AlbumData } from '../lib/album'
 import { db } from '../lib/firebase'
 import { countsAfterUndo, tally, type PackSummary } from '../lib/pack'
 import { UserDataContext, type CollectionDoc, type Pack, type UserDataState } from './context'
+import { reportError, setPendingWrites } from '../lib/status'
 
 /** Quantas saquetas recentes se mostram no Início (cada uma custa 1 leitura). */
 const RECENT_PACKS = 3
@@ -49,7 +50,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
           setProfileLoaded(true)
         },
         (err) => {
-          console.error('Perfil', err)
+          reportError('Perfil', err)
           setProfileLoaded(true)
         },
       ),
@@ -66,7 +67,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
           data: snap.exists() ? toAlbum(snap.id, snap.data() as AlbumData) : null,
         }),
       (err) => {
-        console.error('Caderneta', err)
+        reportError('Caderneta', err)
         setAlbum({ id: activeAlbumId, data: null })
       },
     )
@@ -78,7 +79,10 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     () =>
       onSnapshot(
         coll(db, 'users', uid, 'collections'),
+        // Com metadados: sabe-se quando há alterações só no telemóvel (aviso "por sincronizar").
+        { includeMetadataChanges: true },
         (snap) => {
+          setPendingWrites(snap.metadata.hasPendingWrites)
           const map: Record<string, CollectionDoc> = {}
           snap.forEach((d) => {
             map[d.id] = {
@@ -89,7 +93,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
           setCollections(map)
         },
         (err) => {
-          console.error('Coleções', err)
+          reportError('Coleções', err)
           setCollections((c) => c ?? {})
         },
       ),
@@ -120,7 +124,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
             pending: d.metadata.hasPendingWrites,
           })),
         }),
-      (err) => console.error('Saquetas', err),
+      (err) => reportError('Saquetas', err),
     )
   }, [uid, activeAlbumId])
 
@@ -141,9 +145,9 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
             }
           : { status: 'active', updatedAt: serverTimestamp() },
         { merge: true },
-      ).catch((err) => console.error('Coleção', err))
+      ).catch((err) => reportError('Coleção', err))
       updateDoc(doc(db, 'users', uid), { activeAlbumId: albumId }).catch((err) =>
-        console.error('Perfil', err),
+        reportError('Perfil', err),
       )
     },
     [uid],
@@ -167,7 +171,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         v > 0 ? v : deleteField(),
         'updatedAt',
         serverTimestamp(),
-      ).catch((err) => console.error('Não foi possível guardar', err))
+      ).catch((err) => reportError('Não foi possível guardar', err))
     },
     [uid, activeAlbumId],
   )
@@ -188,7 +192,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       batch.set(collRef, { counts: inc, updatedAt: serverTimestamp() }, { merge: true })
       batch.set(packRef, { numbers, ...summary, createdAt: Timestamp.fromDate(createdAt) })
       // Sem await: offline só resolve com rede, mas a cache local atualiza já.
-      batch.commit().catch((err) => console.error('Não foi possível guardar a saqueta', err))
+      batch.commit().catch((err) => reportError('Não foi possível guardar a saqueta', err))
       return { id: packRef.id, numbers, ...summary, createdAt, pending: true }
     },
     [uid, activeAlbumId],
@@ -204,7 +208,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       const batch = writeBatch(db)
       batch.set(collRef, { counts: next, updatedAt: serverTimestamp() }, { merge: true })
       batch.delete(doc(collRef, 'packs', pack.id))
-      batch.commit().catch((err) => console.error('Não foi possível desfazer a saqueta', err))
+      batch.commit().catch((err) => reportError('Não foi possível desfazer a saqueta', err))
     },
     [uid, activeAlbumId, counts],
   )
@@ -214,7 +218,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       updateDoc(doc(db, 'users', uid, 'collections', albumId), {
         status,
         updatedAt: serverTimestamp(),
-      }).catch((err) => console.error('Coleção', err))
+      }).catch((err) => reportError('Coleção', err))
     },
     [uid],
   )

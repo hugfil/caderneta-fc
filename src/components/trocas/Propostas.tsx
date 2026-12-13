@@ -19,6 +19,7 @@ import { Badge, Banner, EmptyState } from '../ui'
 import { useOnline } from '../useOnline'
 import { Avatar, GiveGet } from './bits'
 import { Offline } from './Sugestoes'
+import { reportError } from '../../lib/status'
 
 const STATUS_LABEL: Record<Trade['status'], string> = {
   pending: 'À espera de resposta',
@@ -154,7 +155,7 @@ function useAction(say: ItemProps['say']) {
       await fn()
       say(ok, okDetail)
     } catch (err) {
-      console.error('Troca', err)
+      reportError('Troca', err)
       say('Não foi possível', 'Confirma que tens rede e tenta outra vez.')
     } finally {
       setBusy(false)

@@ -11,10 +11,18 @@ import {
   signOut as fbSignOut,
   type User,
 } from 'firebase/auth'
-import { doc, getDoc, getDocFromServer, serverTimestamp, setDoc } from 'firebase/firestore'
+import {
+  doc,
+  getDoc,
+  getDocFromCache,
+  getDocFromServer,
+  serverTimestamp,
+  setDoc,
+} from 'firebase/firestore'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { auth, db } from '../lib/firebase'
 import { AuthContext, type AccessStatus, type AuthState } from './context'
+import { reportError } from '../lib/status'
 
 /**
  * Confirma o acesso lendo o próprio perfil (users/{uid}). As regras só o permitem a convidados,
@@ -36,8 +44,11 @@ async function checkAccess(user: User): Promise<AccessStatus> {
     return 'ready'
   } catch (err) {
     if (err instanceof FirebaseError && err.code === 'permission-denied') return 'denied'
-    console.error('Não foi possível confirmar o acesso', err)
-    return 'error'
+    reportError('Não foi possível confirmar o acesso', err)
+    // Sem rede (ou sem quota): se este telemóvel já entrou antes, abre com os dados em cache.
+    // As regras continuam a proteger tudo quando a ligação voltar.
+    const cached = await getDocFromCache(ref).catch(() => null)
+    return cached?.exists() ? 'ready' : 'error'
   }
 }
 

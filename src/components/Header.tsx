@@ -1,14 +1,16 @@
-import { ChevronDown, Cloud, CloudOff } from 'lucide-react'
+import { ChevronDown, Cloud, CloudOff, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
 import { useUserData } from '../data/context'
 import { albumBadge } from '../lib/album'
+import { useAppStatus } from '../lib/status'
 import { useOnline } from './useOnline'
 
 export function Header() {
   const online = useOnline()
   const { album, loading } = useUserData()
+  const { pending } = useAppStatus()
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 bg-bg/95 px-4 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-10 flex h-14 md:px-6 items-center justify-between gap-3 bg-bg/95 px-4 pt-[env(safe-area-inset-top)]">
       <Link
         to="/cadernetas"
         aria-label="Escolher caderneta"
@@ -25,13 +27,30 @@ export function Header() {
         <ChevronDown size={16} className="shrink-0 text-tx2" />
       </Link>
       <span
-        className={`flex shrink-0 items-center gap-1.5 text-[12px] font-semibold ${online ? 'text-tx3' : 'text-amber'}`}
+        role="status"
+        className={`flex shrink-0 items-center gap-1.5 text-[12px] font-semibold ${online ? 'text-tx2' : 'text-amber'}`}
         title={
-          online ? 'Sincronizado' : 'Sem rede: as alterações ficam guardadas e sincronizam depois'
+          !online
+            ? 'Sem rede: o que registares fica guardado neste aparelho e sincroniza depois'
+            : pending
+              ? 'A enviar as alterações para a nuvem'
+              : 'Tudo guardado na nuvem'
         }
       >
-        {online ? <Cloud size={16} /> : <CloudOff size={16} />}
-        {online ? 'Sincronizado' : 'Offline'}
+        {!online ? (
+          <CloudOff size={16} aria-hidden />
+        ) : pending ? (
+          <RefreshCw size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
+        ) : (
+          <Cloud size={16} aria-hidden />
+        )}
+        {!online
+          ? pending
+            ? 'Offline · por sincronizar'
+            : 'Offline'
+          : pending
+            ? 'A sincronizar'
+            : 'Sincronizado'}
       </span>
     </header>
   )

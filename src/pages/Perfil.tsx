@@ -1,6 +1,9 @@
 import {
   BookOpen,
   ChevronRight,
+  Download,
+  Share,
+  ShieldCheck,
   Library,
   LogOut,
   Trophy,
@@ -18,7 +21,9 @@ import { useTrades } from '../data/tradesContext'
 import { useOnline } from '../components/useOnline'
 import { useAlbums } from '../data/useAlbums'
 import { albumBadge, progress, type Album, type Progress } from '../lib/album'
+import { useInstall } from '../lib/install'
 import { achievements } from '../lib/stats'
+import { reportError } from '../lib/status'
 
 export function Perfil() {
   const { user, isAdmin, signOut } = useAuth()
@@ -33,7 +38,7 @@ export function Perfil() {
     .toUpperCase()
 
   return (
-    <section className="flex flex-col gap-6">
+    <section className="flex flex-col gap-6 md:max-w-2xl">
       <div className="flex items-center gap-4 pt-2">
         {user?.photoURL ? (
           <img
@@ -92,6 +97,19 @@ export function Perfil() {
 
       <TrocasPrivacidade />
 
+      <div>
+        <SectionTitle>App e dados</SectionTitle>
+        <div className="rounded-lg border border-line bg-s1">
+          <InstalarApp />
+          <Item
+            to="/privacidade"
+            icon={ShieldCheck}
+            title="Privacidade e dados"
+            sub="O que guardamos, exportar dados, eliminar conta"
+          />
+        </div>
+      </div>
+
       <Button onClick={signOut}>
         <LogOut size={18} /> Terminar sessão
       </Button>
@@ -108,7 +126,7 @@ function TrocasPrivacidade() {
   const toggle = () => {
     setBusy(true)
     setTradingEnabled(!tradingEnabled)
-      .catch((err) => console.error('Trocas', err))
+      .catch((err) => reportError('Trocas', err))
       .finally(() => setBusy(false))
   }
   return (
@@ -168,13 +186,13 @@ function Item({
       className="flex min-h-14 items-center gap-3 border-t border-line px-3.5 py-2.5 first:border-t-0"
     >
       <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-s2 text-tx2">
-        <Icon size={18} />
+        <Icon size={18} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{title}</span>
         {sub && <span className="block text-[12px] text-tx2">{sub}</span>}
       </span>
-      <ChevronRight size={18} className="text-tx3" />
+      <ChevronRight size={18} className="text-tx3" aria-hidden />
     </Link>
   )
 }
@@ -316,5 +334,47 @@ function MinhasCadernetas() {
         )}
       </Sheet>
     </div>
+  )
+}
+
+/** Instalar como app (PWA): botão no Chrome/Edge/Android, instruções no iPhone. */
+function InstalarApp() {
+  const state = useInstall()
+  const [iosHelp, setIosHelp] = useState(false)
+  if (state.kind === 'installed' || state.kind === 'unavailable') return null
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => (state.kind === 'prompt' ? state.install() : setIosHelp(true))}
+        className="flex min-h-14 w-full items-center gap-3 px-3.5 py-2.5 text-left"
+      >
+        <span className="grid size-9 place-items-center rounded-[10px] border border-pri/35 bg-pri/10 text-pri">
+          <Download size={18} aria-hidden />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold">Instalar a app</span>
+          <span className="block text-[12px] text-tx2">
+            Abre como uma app, em ecrã inteiro, e funciona sem rede
+          </span>
+        </span>
+        <ChevronRight size={18} className="text-tx3" aria-hidden />
+      </button>
+      <Sheet open={iosHelp} onClose={() => setIosHelp(false)} title="Instalar no iPhone">
+        <ol className="flex list-decimal flex-col gap-2 pl-5 text-[14px]">
+          <li>Abre a app no Safari.</li>
+          <li>
+            Toca em <Share size={15} className="inline align-[-2px]" aria-label="Partilhar" />{' '}
+            <b>Partilhar</b>, em baixo.
+          </li>
+          <li>
+            Escolhe <b>Adicionar ao ecrã principal</b> e depois <b>Adicionar</b>.
+          </li>
+        </ol>
+        <p className="mt-4 text-[13px] text-tx2">
+          O ícone da Caderneta FC fica no ecrã principal, como as outras apps.
+        </p>
+      </Sheet>
+    </>
   )
 }

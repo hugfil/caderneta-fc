@@ -246,7 +246,7 @@ export function Caderneta() {
           {g.stickers.length === 0 ? (
             <p className="mt-3 text-[12px] text-tx3">Esta secção ainda não tem cromos.</p>
           ) : (
-            <div className="mt-4 grid grid-cols-5 gap-2">
+            <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
               {g.shown.map((s) => (
                 <Tile key={s.n} sticker={s} count={counts[s.n] ?? 0} onClick={() => open(s)} />
               ))}
@@ -298,7 +298,7 @@ function Skeleton() {
     <div className="animate-pulse" aria-busy="true" aria-label="A carregar a caderneta">
       <div className="h-7 w-48 rounded bg-s1" />
       <div className="mt-3 h-11 rounded bg-s1" />
-      <div className="mt-6 grid grid-cols-5 gap-2">
+      <div className="mt-6 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
         {Array.from({ length: 20 }, (_, i) => (
           <div key={i} className="aspect-[5/6] rounded-[10px] bg-s1" />
         ))}

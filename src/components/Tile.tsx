@@ -25,13 +25,7 @@ export function Tile({
   else if (have) box = 'border border-white/12 bg-s2'
   else box = 'border-[1.5px] border-dashed border-[#334155] bg-transparent'
 
-  const numColor = special
-    ? have
-      ? 'text-gold'
-      : 'text-gold/50'
-    : have
-      ? 'text-tx'
-      : 'text-[#4b5568]'
+  const numColor = special ? (have ? 'text-gold' : 'text-gold/50') : have ? 'text-tx' : 'text-tx3'
   const label = `${sticker.n}${sticker.name ? `, ${sticker.name}` : ''}: ${
     have ? (count > 1 ? `tens ${count}, ${count - 1} repetidos` : 'tens') : 'em falta'
   }${special ? ', especial' : ''}`
@@ -55,7 +49,7 @@ export function Tile({
       </span>
       {sticker.pos && (
         <span
-          className={`mt-[3px] text-[9px] font-bold tracking-[.06em] ${have ? 'text-tx2' : 'text-[#3e4757]'}`}
+          className={`mt-[3px] text-[9px] font-bold tracking-[.06em] ${have ? 'text-tx2' : 'text-tx3'}`}
         >
           {sticker.pos}
         </span>

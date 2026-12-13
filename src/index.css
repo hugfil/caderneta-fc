@@ -15,7 +15,7 @@
   --color-line: rgb(255 255 255 / 0.08);
   --color-tx: #f1f5f9;
   --color-tx2: #94a3b8;
-  --color-tx3: #64748b;
+  --color-tx3: #7c8aa0; /* era #64748b: subiu para passar o contraste AA (4,5:1) em s2 */
   --color-pri: #00f59b;
   --color-on-pri: #03140c;
   --color-cyan: #22d3ee;
@@ -44,6 +44,16 @@
     @apply bg-bg font-b text-[14px] text-tx antialiased;
     -webkit-tap-highlight-color: transparent;
   }
+  /* Foco visível só com teclado (acessibilidade): anel na cor de ação. */
+  :focus-visible {
+    outline: 2px solid var(--color-pri);
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  [role='button'],
+  a {
+    cursor: pointer;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -67,5 +77,18 @@
   }
   100% {
     transform: scale(1) rotate(0);
+  }
+}
+
+/* Entrada dos painéis (Sheet): sobe do fundo, com o fundo a escurecer. */
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
   }
 }
