@@ -132,7 +132,7 @@ export function AdminCadernetas() {
               <div className="flex items-center gap-3">
                 <ClubBadge
                   label={albumBadge(a)}
-                  color={a.status === 'published' ? '#00F59B' : undefined}
+                  accent={a.status === 'published'}
                   className="h-[52px] w-11 text-[15px]"
                 />
                 <Link to={`/admin/cadernetas/${a.id}`} className="min-w-0 flex-1">
@@ -338,7 +338,7 @@ function DuplicateSheet({
             type="checkbox"
             checked={withStickers}
             onChange={(e) => setWithStickers(e.target.checked)}
-            className="size-5 accent-[#00F59B]"
+            className="size-5 accent-pri"
           />
           <span>
             Copiar também os cromos <span className="text-tx3">({source.stickers.length})</span>

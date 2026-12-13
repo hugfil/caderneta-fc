@@ -7,10 +7,10 @@ import { contrastText } from '../lib/color'
 export function Bar({ pct, tone = 'pri' }: { pct: number; tone?: 'pri' | 'gold' | 'amber' }) {
   const fill =
     tone === 'gold'
-      ? 'bg-[linear-gradient(90deg,#f59e0b,var(--color-gold))]'
+      ? 'bg-[linear-gradient(90deg,var(--color-gold2),var(--color-gold))]'
       : tone === 'amber'
         ? 'bg-amber'
-        : 'bg-[linear-gradient(90deg,var(--color-pri),#2ee6c8)]'
+        : 'bg-[linear-gradient(90deg,var(--color-pri),var(--color-pri2))]'
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-s3">
       <i className={`block h-full rounded-full ${fill}`} style={{ width: `${pct}%` }} />
@@ -126,15 +126,19 @@ export function Banner({
 export function ClubBadge({
   label,
   color,
+  accent = false,
   className = 'size-9 text-[13px]',
 }: {
   label: ReactNode
+  /** Cor da secção (escolhida no editor); o texto ajusta-se para contrastar. */
   color?: string
+  /** Na cor de ação do tema (caderneta ativa ou publicada). */
+  accent?: boolean
   className?: string
 }) {
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-[10px] border border-line font-d font-bold tracking-[.03em] ${className}`}
+      className={`grid shrink-0 place-items-center rounded-[10px] border font-d font-bold tracking-[.03em] ${accent ? 'border-transparent bg-pri text-on-pri' : 'border-line'} ${className}`}
       style={
         color
           ? { background: color, color: contrastText(color), borderColor: 'transparent' }
@@ -187,8 +191,8 @@ export function ProgressRing({
       <svg viewBox="0 0 104 104" className="size-full -rotate-90">
         <defs>
           <linearGradient id="ring-pri" x1="0" x2="1">
-            <stop offset="0" stopColor="#00F59B" />
-            <stop offset="1" stopColor="#2EE6C8" />
+            <stop offset="0" stopColor="var(--color-pri)" />
+            <stop offset="1" stopColor="var(--color-pri2)" />
           </linearGradient>
         </defs>
         <circle cx="52" cy="52" r={r} fill="none" strokeWidth="9" stroke="var(--color-s3)" />

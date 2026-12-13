@@ -1,6 +1,7 @@
 import {
   BookOpen,
   ChevronRight,
+  CircleCheck,
   CloudOff,
   History,
   Layers,
@@ -146,7 +147,7 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
           <div className="flex gap-2">
             <Link
               to="/registo"
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_8px_24px_-6px_rgba(0,245,155,.5)] transition-transform active:scale-[.98]"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_8px_24px_-6px_var(--color-glow)] transition-transform active:scale-[.98]"
             >
               <Plus size={20} strokeWidth={2.6} />
               Registar saqueta
@@ -214,13 +215,16 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="truncate font-semibold">{c.name}</p>
                           <span
-                            className={`shrink-0 font-d text-[15px] font-bold ${c.missing === 0 ? 'text-gold' : 'text-tx2'}`}
+                            className={`flex shrink-0 items-center gap-1 font-d text-[15px] font-bold ${c.missing === 0 ? 'text-pri' : 'text-tx2'}`}
                           >
+                            {c.missing === 0 && (
+                              <CircleCheck size={14} strokeWidth={2.4} aria-label="Completo" />
+                            )}
                             {c.have}/{c.total}
                           </span>
                         </div>
                         <div className="mt-1.5">
-                          <Bar pct={c.pct} tone={c.missing === 0 ? 'gold' : 'pri'} />
+                          <Bar pct={c.pct} />
                         </div>
                       </div>
                     </Link>
@@ -289,7 +293,7 @@ function MinhasCadernetas() {
       <SectionHead
         action={
           <Link to="/cadernetas" className="text-[13px] font-bold text-pri">
-            + Juntar
+            + Adicionar
           </Link>
         }
       >

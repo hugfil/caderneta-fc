@@ -25,7 +25,7 @@ function Tab({ to, label, icon: Icon, badge = 0 }: (typeof tabs)[number] & { bad
             {badge > 0 && (
               <span
                 aria-label={`${badge} por responder`}
-                className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[10px] font-bold text-bg"
+                className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-on-gold"
               >
                 {badge}
               </span>
@@ -51,9 +51,14 @@ export function BottomNav() {
         to="/registo"
         aria-label="Registar saqueta"
         title="Registar saqueta"
-        className="mx-auto -mt-6 grid size-14 place-items-center rounded-[18px] bg-pri text-on-pri shadow-[0_8px_24px_-6px_rgba(0,245,155,.55),0_0_0_4px_var(--color-bg)] sm:order-first sm:mt-0 sm:mb-4"
+        className="mx-auto -mt-6 flex flex-col items-center gap-1 sm:order-first sm:mt-0 sm:mb-4"
       >
-        <Plus size={26} strokeWidth={2.6} aria-hidden />
+        <span className="grid size-14 place-items-center rounded-[18px] bg-pri text-on-pri shadow-[0_8px_24px_-6px_var(--color-glow),0_0_0_4px_var(--color-bg)]">
+          <Plus size={26} strokeWidth={2.6} aria-hidden />
+        </span>
+        <span aria-hidden className="hidden text-[11px] font-semibold text-tx2 sm:block">
+          Saqueta
+        </span>
       </NavLink>
       <Tab {...tabs[2]} badge={needsMeCount} />
       <Tab {...tabs[3]} />

@@ -50,7 +50,7 @@ export function Celebracao() {
     <Sheet open={!!show} onClose={() => setShow(null)}>
       {show && (
         <div className="text-center">
-          <div className="mx-auto mt-1 mb-3 grid size-[84px] animate-[pop_.35s_ease-out] place-items-center rounded-[26px] bg-gold text-[#231500] shadow-[0_12px_40px_-6px_rgba(251,191,36,.6)] motion-reduce:animate-none">
+          <div className="mx-auto mt-1 mb-3 grid size-[84px] animate-[pop_.35s_ease-out] place-items-center rounded-[26px] bg-gold text-on-gold shadow-[0_12px_40px_-6px_color-mix(in_srgb,var(--color-gold)_60%,transparent)] motion-reduce:animate-none">
             <Trophy size={40} />
           </div>
           <h2 className="font-d text-[30px] leading-none font-bold uppercase">{show.a.title}!</h2>

@@ -88,7 +88,7 @@ export function Sheet({
         type="button"
         aria-label="Fechar"
         tabIndex={-1}
-        className="absolute inset-0 animate-[fade_.2s_ease-out] bg-[rgba(3,5,10,.6)]"
+        className="absolute inset-0 animate-[fade_.2s_ease-out] bg-scrim"
         onClick={onClose}
       />
       <div

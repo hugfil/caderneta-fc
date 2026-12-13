@@ -9,7 +9,7 @@ import { Header } from './Header'
  */
 export function Layout() {
   return (
-    <div className="min-h-dvh bg-[radial-gradient(120%_40%_at_50%_0%,rgba(0,245,155,.08),transparent)] sm:pl-24">
+    <div className="min-h-dvh overflow-x-clip bg-[radial-gradient(120%_40%_at_50%_0%,color-mix(in_srgb,var(--color-pri)_8%,transparent),transparent)] sm:pl-24">
       <a
         href="#conteudo"
         className="sr-only z-50 rounded bg-pri px-4 py-3 font-bold text-on-pri focus:not-sr-only focus:fixed focus:top-2 focus:left-2"

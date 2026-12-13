@@ -71,7 +71,7 @@ export function Login() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between bg-[radial-gradient(120%_50%_at_50%_0%,rgba(0,245,155,.12),transparent)] px-6 pt-20 pb-10">
+    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between bg-[radial-gradient(120%_50%_at_50%_0%,color-mix(in_srgb,var(--color-pri)_12%,transparent),transparent)] px-6 pt-20 pb-10">
       <div>
         <Logo className="text-[44px]" />
         <p className="mt-3 text-[15px] text-tx2">

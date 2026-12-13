@@ -129,7 +129,7 @@ export function Convidados() {
         {!admins && !error && <div className="h-28 animate-pulse" />}
         {adminList.map((e) => (
           <Row key={e} email={e}>
-            <Badge tone="gold">Admin</Badge>
+            <Badge>Admin</Badge>
             {e === me && <span className="text-[12px] text-tx3">Tu</span>}
           </Row>
         ))}

@@ -34,7 +34,7 @@ export function ExportList({ album, counts }: { album: Album; counts: Counts }) 
           { value: 'missing', label: 'Faltas' },
         ]}
       />
-      <pre className="max-h-[42dvh] overflow-y-auto rounded-lg border border-line bg-bg p-3 font-mono text-[13px] leading-[1.55] whitespace-pre-wrap text-[#cbd5e1]">
+      <pre className="max-h-[42dvh] overflow-y-auto rounded-lg border border-line bg-bg p-3 font-mono text-[13px] leading-[1.55] whitespace-pre-wrap text-code">
         {text}
       </pre>
       <div className="flex gap-2">

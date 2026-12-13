@@ -51,7 +51,7 @@ export function Conquistas() {
               return (
                 <li key={a.id} className="flex items-center gap-3 px-3.5 py-3">
                   <span
-                    className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${a.done ? 'bg-gold text-[#231500]' : 'border border-line bg-s2 text-tx3'}`}
+                    className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${a.done ? 'bg-gold text-on-gold' : 'border border-line bg-s2 text-tx3'}`}
                   >
                     <Icon size={20} />
                   </span>
