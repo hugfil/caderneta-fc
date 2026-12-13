@@ -1,18 +1,29 @@
 import {
+  collection as coll,
   deleteField,
   doc,
   FieldPath,
   getDoc,
+  increment,
+  limit,
   onSnapshot,
+  orderBy,
+  query,
   serverTimestamp,
   setDoc,
+  Timestamp,
   updateDoc,
+  writeBatch,
 } from 'firebase/firestore'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/context'
 import { toAlbum, type Album, type AlbumData } from '../lib/album'
 import { db } from '../lib/firebase'
-import { UserDataContext, type CollectionDoc, type UserDataState } from './context'
+import { countsAfterUndo, tally, type PackSummary } from '../lib/pack'
+import { UserDataContext, type CollectionDoc, type Pack, type UserDataState } from './context'
+
+/** Quantas saquetas recentes se mostram no Início (cada uma custa 1 leitura). */
+const RECENT_PACKS = 3
 
 /**
  * Dados do utilizador com listeners em tempo real e cache offline:
@@ -82,6 +93,34 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     )
   }, [uid, activeAlbumId])
 
+  // Últimas saquetas: subcoleção da coleção, ordenada pela hora do telemóvel (funciona offline).
+  const [packs, setPacks] = useState<{ id: string; list: Pack[] } | null>(null)
+  useEffect(() => {
+    if (!activeAlbumId) return
+    return onSnapshot(
+      query(
+        coll(db, 'users', uid, 'collections', activeAlbumId, 'packs'),
+        orderBy('createdAt', 'desc'),
+        limit(RECENT_PACKS),
+      ),
+      { includeMetadataChanges: true },
+      (snap) =>
+        setPacks({
+          id: activeAlbumId,
+          list: snap.docs.map((d) => ({
+            id: d.id,
+            numbers: (d.get('numbers') as string[]) ?? [],
+            new: d.get('new') ?? 0,
+            dup: d.get('dup') ?? 0,
+            special: d.get('special') ?? 0,
+            createdAt: (d.get('createdAt') as Timestamp | undefined)?.toDate() ?? new Date(),
+            pending: d.metadata.hasPendingWrites,
+          })),
+        }),
+      (err) => console.error('Saquetas', err),
+    )
+  }, [uid, activeAlbumId])
+
   const startAlbum = useCallback(
     async (albumId: string) => {
       const ref = doc(db, 'users', uid, 'collections', albumId)
@@ -129,6 +168,43 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     [uid, activeAlbumId],
   )
 
+  const counts = collection?.id === activeAlbumId ? collection?.data?.counts : undefined
+
+  const savePack = useCallback(
+    (numbers: string[], summary: PackSummary): Pack | null => {
+      if (!activeAlbumId || numbers.length === 0) return null
+      const collRef = doc(db, 'users', uid, 'collections', activeAlbumId)
+      const packRef = doc(coll(collRef, 'packs'))
+      const createdAt = new Date()
+      // Um só increment por número: dois iguais na mesma saqueta somam 2.
+      const inc: Record<string, ReturnType<typeof increment>> = {}
+      for (const [n, k] of tally(numbers)) inc[n] = increment(k)
+      const batch = writeBatch(db)
+      // set com merge: as chaves do mapa são literais (um número como "P.1" não vira caminho).
+      batch.set(collRef, { counts: inc, updatedAt: serverTimestamp() }, { merge: true })
+      batch.set(packRef, { numbers, ...summary, createdAt: Timestamp.fromDate(createdAt) })
+      // Sem await: offline só resolve com rede, mas a cache local atualiza já.
+      batch.commit().catch((err) => console.error('Não foi possível guardar a saqueta', err))
+      return { id: packRef.id, numbers, ...summary, createdAt, pending: true }
+    },
+    [uid, activeAlbumId],
+  )
+
+  const undoPack = useCallback(
+    (pack: Pick<Pack, 'id' | 'numbers'>) => {
+      if (!activeAlbumId) return
+      const collRef = doc(db, 'users', uid, 'collections', activeAlbumId)
+      const next: Record<string, number | ReturnType<typeof deleteField>> = {}
+      for (const [n, v] of Object.entries(countsAfterUndo(pack.numbers, counts ?? {})))
+        next[n] = v > 0 ? v : deleteField()
+      const batch = writeBatch(db)
+      batch.set(collRef, { counts: next, updatedAt: serverTimestamp() }, { merge: true })
+      batch.delete(doc(collRef, 'packs', pack.id))
+      batch.commit().catch((err) => console.error('Não foi possível desfazer a saqueta', err))
+    },
+    [uid, activeAlbumId, counts],
+  )
+
   const value = useMemo<UserDataState>(() => {
     const albumNow = album && album.id === activeAlbumId ? album : null
     const collNow = collection && collection.id === activeAlbumId ? collection : null
@@ -139,8 +215,21 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       collection: collNow?.data ?? null,
       startAlbum,
       setCount,
+      recentPacks: packs && packs.id === activeAlbumId ? packs.list : [],
+      savePack,
+      undoPack,
     }
-  }, [profileLoaded, activeAlbumId, album, collection, startAlbum, setCount])
+  }, [
+    profileLoaded,
+    activeAlbumId,
+    album,
+    collection,
+    packs,
+    startAlbum,
+    setCount,
+    savePack,
+    undoPack,
+  ])
 
   return <UserDataContext.Provider value={value}>{children}</UserDataContext.Provider>
 }

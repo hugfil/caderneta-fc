@@ -1,9 +1,14 @@
-import { BookOpen } from 'lucide-react'
+import { BookOpen, CloudOff, History, Plus, Undo2 } from 'lucide-react'
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { useAuth } from '../auth/context'
+import { Button } from '../components/Button'
+import { Sheet } from '../components/Sheet'
+import { Toast } from '../components/Toast'
 import { Bar } from '../components/ui'
-import { useUserData } from '../data/context'
+import { useUserData, type Pack } from '../data/context'
 import { progress } from '../lib/album'
+import { packWhen } from '../lib/pack'
 
 export function Inicio() {
   const { user } = useAuth()
@@ -67,10 +72,120 @@ export function Inicio() {
           />
         </div>
       </Link>
+      <Link
+        to="/registo"
+        className="flex h-12 items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_8px_24px_-6px_rgba(0,245,155,.5)] transition-transform active:scale-[.98]"
+      >
+        <Plus size={20} strokeWidth={2.6} />
+        Registar saqueta
+      </Link>
+      <UltimasSaquetas />
       <p className="text-center text-[12px] text-tx3">
-        Progresso por clube, top repetidos e últimas saquetas chegam na Fase 3.
+        Progresso por clube, top repetidos e histórico completo chegam na Fase 3.
       </p>
     </section>
+  )
+}
+
+function UltimasSaquetas() {
+  const { recentPacks, undoPack } = useUserData()
+  const [confirm, setConfirm] = useState<Pack | null>(null)
+  const [undone, setUndone] = useState(0)
+
+  if (recentPacks.length === 0) return null
+
+  const undo = (p: Pack) => {
+    undoPack(p)
+    setConfirm(null)
+    setUndone((x) => x + 1)
+  }
+
+  return (
+    <div>
+      <h2 className="mt-2 mb-2 font-d text-[18px] font-bold tracking-[.03em] uppercase">
+        Últimas saquetas
+      </h2>
+      <ul className="flex flex-col divide-y divide-line rounded-lg border border-line bg-s1">
+        {recentPacks.map((p) => (
+          <li key={p.id} className="flex items-center gap-3 py-2.5 pr-1.5 pl-3">
+            <span className="grid size-9 shrink-0 place-items-center rounded-full bg-s2 text-tx2">
+              <History size={18} />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold">
+                {packWhen(p.createdAt)} · {p.numbers.length}{' '}
+                {p.numbers.length === 1 ? 'cromo' : 'cromos'}
+              </p>
+              <p className="truncate text-[12px] text-tx2">
+                {[
+                  p.new > 0 && (
+                    <span key="n" className="text-pri">
+                      {p.new} {p.new === 1 ? 'novo' : 'novos'}
+                    </span>
+                  ),
+                  p.dup > 0 && (
+                    <span key="d" className="text-cyan">
+                      {p.dup} {p.dup === 1 ? 'repetido' : 'repetidos'}
+                    </span>
+                  ),
+                  p.special > 0 && (
+                    <span key="s" className="text-gold">
+                      {p.special} {p.special === 1 ? 'especial' : 'especiais'}
+                    </span>
+                  ),
+                ]
+                  .filter(Boolean)
+                  .flatMap((el, i) => (i ? [' · ', el] : [el]))}
+                {p.pending && (
+                  <span className="ml-1.5 inline-flex items-center gap-1 text-amber">
+                    <CloudOff size={12} /> por sincronizar
+                  </span>
+                )}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                p.createdAt.toDateString() === new Date().toDateString() ? undo(p) : setConfirm(p)
+              }
+              className="flex h-11 shrink-0 items-center gap-1.5 rounded px-2.5 text-[13px] font-bold text-tx2"
+            >
+              <Undo2 size={16} />
+              Desfazer
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <Sheet
+        open={!!confirm}
+        onClose={() => setConfirm(null)}
+        title={
+          confirm
+            ? `Desfazer a saqueta de ${packWhen(confirm.createdAt).split(',')[0].toLowerCase()}?`
+            : ''
+        }
+      >
+        {confirm && (
+          <>
+            <p className="mb-4 text-tx2">
+              Os {confirm.numbers.length} cromos desta saqueta saem da caderneta (
+              {confirm.numbers.map((n) => `#${n}`).join(', ')}).
+            </p>
+            <div className="flex gap-2">
+              <Button onClick={() => setConfirm(null)}>Cancelar</Button>
+              <Button variant="danger" onClick={() => undo(confirm)}>
+                Desfazer
+              </Button>
+            </div>
+          </>
+        )}
+      </Sheet>
+
+      {undone > 0 && (
+        <Toast key={undone} title="Saqueta desfeita" duration={3000} onClose={() => setUndone(0)} />
+      )}
+    </div>
   )
 }
 

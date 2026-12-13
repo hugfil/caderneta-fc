@@ -107,6 +107,19 @@ describe('convidado', () => {
     await assertFails(setDoc(ref, { counts: {}, status: 'qualquer' }))
   })
 
+  it('guarda e apaga saquetas, mas não as altera', async () => {
+    const db = as(GUEST)
+    const path = `users/${GUEST.uid}/collections/liga-26-27/packs/p1`
+    const pack = { numbers: ['1', '2'], new: 2, dup: 0, special: 0, createdAt: new Date() }
+    await assertSucceeds(setDoc(doc(db, path), pack))
+    await assertSucceeds(getDoc(doc(db, path)))
+    await assertFails(updateDoc(doc(db, path), { new: 3 }))
+    await assertFails(setDoc(doc(db, `${path}x`), { ...pack, numbers: [] }))
+    await assertFails(setDoc(doc(db, `${path}y`), { ...pack, extra: true }))
+    await assertFails(getDoc(doc(as(ADMIN), path)))
+    await assertSucceeds(deleteDoc(doc(db, path)))
+  })
+
   it('não escreve noutras subcoleções do perfil', async () => {
     await assertFails(setDoc(doc(as(GUEST), `users/${GUEST.uid}/outra/x`), { a: 1 }))
   })
