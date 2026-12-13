@@ -2,7 +2,7 @@
 // Uso: com `npm run emulators` a correr, noutra janela:  npm run seed -- o-teu-email@gmail.com
 // O pedido usa "Bearer owner", que no emulador ignora as regras de segurança.
 
-const email = (process.argv[2] ?? 'hugo@example.com').toLowerCase()
+const email = (process.argv[2] ?? 'teste@example.com').toLowerCase()
 const base = 'http://127.0.0.1:8080/v1/projects/caderneta-fc/databases/(default)/documents'
 
 const str = (v) => ({ stringValue: v })

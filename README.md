@@ -14,13 +14,16 @@ Precisas de **Node 22+** e de **Java 21+** (para os emuladores do Firebase).
 
 ```bash
 npm install
-npm run emulators          # janela 1: Auth + Firestore locais (UI em http://127.0.0.1:4000)
-npm run seed -- o-teu-email@gmail.com   # janela 2: cria a lista de convidados no emulador
-npm run dev                # janela 2: app em http://localhost:5173
+npm run local
 ```
 
-Em `npm run dev` a app usa sempre os emuladores, por isso não mexe nos dados reais. No login, o emulador mostra uma janela falsa do Google: escolhe **Add new account** e usa o mesmo email que passaste ao `seed`.
+O `npm run local` arranca os emuladores de Auth e Firestore, cria o convidado de teste `teste@example.com` e abre a app em http://localhost:5173 (interface dos emuladores em http://127.0.0.1:4000). Para parar tudo: Ctrl+C. Os dados do emulador desaparecem quando paras.
 
+No login, o emulador mostra uma janela falsa do Google: escolhe **Add new account** e usa `teste@example.com`. Com outro email vês o ecrã "Acesso reservado".
+
+Se preferires janelas separadas: `npm run emulators`, depois `npm run seed -- o-teu-email@exemplo.com` e `npm run dev`.
+
+Em `npm run dev` a app usa sempre os emuladores, por isso não mexe nos dados reais.
 Para testar contra o Firebase real, cria `.env.development.local` com `VITE_USE_EMULATORS=false`.
 
 ## Comandos

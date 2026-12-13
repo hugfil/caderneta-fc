@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "local": "firebase emulators:exec --only auth,firestore --ui --project caderneta-fc \"npm run seed && npm run dev\"",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
     "lint": "oxlint",
