@@ -1,9 +1,19 @@
 import { createContext, useContext } from 'react'
 import type { Album, Counts } from '../lib/album'
+import type { PackSummary } from '../lib/pack'
 
 export interface CollectionDoc {
   counts: Counts
   status: 'active' | 'closed'
+}
+
+/** Uma saqueta registada (users/{uid}/collections/{albumId}/packs/{id}). */
+export interface Pack extends PackSummary {
+  id: string
+  numbers: string[]
+  createdAt: Date
+  /** Ainda só está no telemóvel (sem rede): sincroniza sozinha quando voltar. */
+  pending: boolean
 }
 
 export interface UserDataState {
@@ -16,6 +26,12 @@ export interface UserDataState {
   startAlbum: (albumId: string) => Promise<void>
   /** Define quantos exemplares tenho de um cromo (0 = em falta). */
   setCount: (n: string, value: number) => void
+  /** Últimas saquetas da caderneta ativa (mais recente primeiro). */
+  recentPacks: Pack[]
+  /** Guarda uma saqueta numa só escrita (contagens + histórico). Funciona offline. */
+  savePack: (numbers: string[], summary: PackSummary) => Pack | null
+  /** Retira da caderneta os cromos de uma saqueta e apaga-a do histórico. */
+  undoPack: (pack: Pick<Pack, 'id' | 'numbers'>) => void
 }
 
 export const UserDataContext = createContext<UserDataState | null>(null)

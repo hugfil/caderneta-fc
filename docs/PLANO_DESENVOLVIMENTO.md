@@ -165,8 +165,8 @@ users/{uid}/collections/{albumId}
   startedAt, updatedAt
   forTrade?: ["104", ...]                          // marcados manualmente para troca (opcional)
 
-users/{uid}/packs/{packId}                         // histórico de saquetas (opcional, permite "desfazer")
-  albumId, numbers: ["112","204","45","330","502"], createdAt
+users/{uid}/collections/{albumId}/packs/{packId}   // histórico de saquetas (permite "desfazer")
+  numbers: ["112","204","45","330","502"], new, dup, special, createdAt (hora do telemóvel)
 ```
 
 - **Colado** = `count ≥ 1`; **repetidos** = `count − 1`; **em falta** = número sem contagem.

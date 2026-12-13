@@ -70,7 +70,22 @@ service cloud.firestore {
       match /collections/{albumId} {
         allow read, delete: if isInvited() && isMe(uid);
         allow create, update: if isInvited() && isMe(uid) && validCollection(request.resource.data);
+
+        // Histórico de saquetas (para "Desfazer"): só se cria e apaga, nunca se altera.
+        match /packs/{packId} {
+          allow read, delete: if isInvited() && isMe(uid);
+          allow create: if isInvited() && isMe(uid) && validPack(request.resource.data);
+        }
       }
+    }
+
+    function validPack(d) {
+      return d.keys().hasOnly(['numbers', 'new', 'dup', 'special', 'createdAt'])
+        && d.numbers is list && d.numbers.size() > 0 && d.numbers.size() <= 200
+        && d.createdAt is timestamp
+        && (!('new' in d) || d.new is int)
+        && (!('dup' in d) || d.dup is int)
+        && (!('special' in d) || d.special is int);
     }
 
     function validCollection(d) {
