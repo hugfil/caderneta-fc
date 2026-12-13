@@ -14,7 +14,7 @@ export function AcessoReservado() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-6">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-6">
       <span className="grid size-16 place-items-center rounded-full bg-amber/15 text-amber">
         <ShieldAlert size={30} />
       </span>
@@ -37,6 +37,6 @@ export function AcessoReservado() {
         </button>
       </div>
       <Button onClick={signOut}>Usar outra conta</Button>
-    </div>
+    </main>
   )
 }

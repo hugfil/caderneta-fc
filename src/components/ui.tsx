@@ -1,7 +1,7 @@
 import { ChevronLeft } from 'lucide-react'
 import type { InputHTMLAttributes, ReactNode } from 'react'
 import { useNavigate } from 'react-router'
-import { contrastText } from '../lib/color'
+import { badgeColors } from '../lib/color'
 
 /** Barra de progresso. */
 export function Bar({ pct, tone = 'pri' }: { pct: number; tone?: 'pri' | 'gold' | 'amber' }) {
@@ -64,9 +64,9 @@ export function TopBar({
         <ChevronLeft size={22} />
       </button>
       <div className="min-w-0 flex-1 text-center">
-        <div className="truncate font-d text-[18px] leading-tight font-bold tracking-[.03em] uppercase">
+        <h1 className="truncate font-d text-[18px] leading-tight font-bold tracking-[.03em] uppercase">
           {title}
-        </div>
+        </h1>
         {subtitle && <div className="truncate text-[12px]">{subtitle}</div>}
       </div>
       <div className="flex min-w-10 shrink-0 justify-end">{right}</div>
@@ -141,7 +141,9 @@ export function ClubBadge({
       className={`grid shrink-0 place-items-center rounded-[10px] border font-d font-bold tracking-[.03em] ${accent ? 'border-transparent bg-pri text-on-pri' : 'border-line'} ${className}`}
       style={
         color
-          ? { background: color, color: contrastText(color), borderColor: 'transparent' }
+          ? (({ bg, fg }) => ({ background: bg, color: fg, borderColor: 'transparent' }))(
+              badgeColors(color),
+            )
           : undefined
       }
     >

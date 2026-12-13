@@ -22,7 +22,7 @@ export function Conquistas() {
   const done = list.filter((a) => a.done).length
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-16">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-16">
       <TopBar
         title="Conquistas"
         subtitle={album ? <span className="text-tx2">{album.name}</span> : undefined}
@@ -78,6 +78,6 @@ export function Conquistas() {
           </ul>
         </>
       )}
-    </div>
+    </main>
   )
 }

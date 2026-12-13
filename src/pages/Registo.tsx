@@ -83,7 +83,7 @@ function Shell({
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto flex h-dvh max-w-xl flex-col px-4 pt-[env(safe-area-inset-top)] pb-[max(env(safe-area-inset-bottom),12px)]">
+    <main className="mx-auto flex h-dvh max-w-xl flex-col px-4 pt-[env(safe-area-inset-top)] pb-[max(env(safe-area-inset-bottom),12px)]">
       <header className="flex h-14 shrink-0 items-center justify-between gap-2">
         <Link
           to="/"
@@ -101,7 +101,7 @@ function Shell({
         <div className="flex size-11 shrink-0 justify-end">{right}</div>
       </header>
       {children}
-    </div>
+    </main>
   )
 }
 
@@ -489,13 +489,15 @@ function Chip({ item, onRemove }: { item: Classified; onRemove: () => void }) {
     <button
       type="button"
       onClick={onRemove}
-      aria-label={`${sticker.n}, ${kind === 'dup' ? `repetido, ficas com ${after}` : label}. Tocar para remover`}
       className={`inline-flex h-[34px] items-center gap-1.5 rounded-full border pr-2.5 pl-1 text-[11px] font-bold uppercase ${tone}`}
     >
       <span className="grid h-[26px] min-w-[26px] place-items-center rounded-full bg-bg/60 px-1.5 font-d text-[16px] text-tx">
         {sticker.n}
-      </span>
+      </span>{' '}
       {label}
+      <span className="sr-only">
+        {kind === 'dup' ? `: repetido, ficas com ${after}` : ''}. Tocar para remover
+      </span>
     </button>
   )
 }

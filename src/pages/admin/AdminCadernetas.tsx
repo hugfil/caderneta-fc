@@ -94,7 +94,7 @@ export function AdminCadernetas() {
   const shown = albums?.filter((a) => filter === 'all' || a.status === filter)
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pb-28">
+    <main className="mx-auto min-h-dvh max-w-xl px-4 pb-28">
       <TopBar title="Editor de cadernetas" back="/perfil" />
       <Segmented
         className="mt-2"
@@ -248,7 +248,7 @@ export function AdminCadernetas() {
           </Button>
         </div>
       </Sheet>
-    </div>
+    </main>
   )
 }
 

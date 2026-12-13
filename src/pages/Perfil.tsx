@@ -55,9 +55,9 @@ export function Perfil() {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-d text-[24px] leading-tight font-bold uppercase">
+          <h1 className="truncate font-d text-[24px] leading-tight font-bold uppercase">
             {user?.displayName ?? 'Colecionador'}
-          </p>
+          </h1>
           <p className="truncate text-[12px] text-tx2">{user?.email}</p>
         </div>
         {isAdmin && <Badge>Admin</Badge>}

@@ -39,7 +39,7 @@
   --color-toast: #e2e8f0;
   --color-on-toast: #0b0f19;
   --color-toast2: #334155;
-  --color-toast-ok: #047857;
+  --color-toast-ok: #046c4e;
   --color-white: #ffffff;
   --color-transparent: transparent;
 
@@ -52,7 +52,7 @@
   --radius-xl: 24px;
 }
 
-/* Tema claro (Perfil > Aspeto). Contrastes AA verificados sobre s1 e bg. */
+/* Tema claro (Perfil > Aspeto). Contrastes AA verificados sobre s1, s3 e as pastilhas a 15%. */
 :root[data-theme='light'] {
   color-scheme: light;
   --color-bg: #f3f5f8;
@@ -63,12 +63,12 @@
   --color-tx: #0f172a;
   --color-tx2: #475569;
   --color-tx3: #526072;
-  --color-pri: #047a4f; /* o neon dá 1,4:1 em branco; verde escuro com texto branco dá 5,4:1 */
+  --color-pri: #046b46; /* o neon dá 1,4:1 em branco; este dá 6,6:1 com texto branco */
   --color-on-pri: #ffffff;
-  --color-cyan: #0e7490;
-  --color-gold: #92590a;
-  --color-red: #b91c1c;
-  --color-amber: #b45309;
+  --color-cyan: #0c6780;
+  --color-gold: #885309;
+  --color-red: #b51b1b;
+  --color-amber: #994708;
   --color-on-cyan: #ffffff;
   --color-on-gold: #ffffff;
   --color-miss: #8391a7;

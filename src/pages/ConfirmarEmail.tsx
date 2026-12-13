@@ -41,7 +41,7 @@ export function ConfirmarEmail() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-6">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-6">
       <span className="grid size-16 place-items-center rounded-full bg-pri/15 text-pri">
         <MailCheck size={30} />
       </span>
@@ -73,6 +73,6 @@ export function ConfirmarEmail() {
           Usar outra conta
         </Button>
       </div>
-    </div>
+    </main>
   )
 }

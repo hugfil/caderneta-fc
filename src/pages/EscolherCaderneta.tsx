@@ -39,7 +39,7 @@ export function EscolherCaderneta() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-28">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-28">
       <TopBar title="Cadernetas" back="/" />
       <p className="mt-2 text-tx2">
         Escolhe a caderneta que estás a fazer. Podes mudar quando quiseres: o que já registaste fica
@@ -123,6 +123,6 @@ export function EscolherCaderneta() {
           </Button>
         </div>
       )}
-    </div>
+    </main>
   )
 }

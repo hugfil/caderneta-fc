@@ -71,9 +71,15 @@ export function Login() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between bg-[radial-gradient(120%_50%_at_50%_0%,color-mix(in_srgb,var(--color-pri)_12%,transparent),transparent)] px-6 pt-20 pb-10">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between bg-[radial-gradient(120%_50%_at_50%_0%,color-mix(in_srgb,var(--color-pri)_12%,transparent),transparent)] px-6 pt-20 pb-10">
       <div>
-        <Logo className="text-[44px]" />
+        {mode === 'start' ? (
+          <h1>
+            <Logo className="text-[44px]" />
+          </h1>
+        ) : (
+          <Logo className="text-[44px]" />
+        )}
         <p className="mt-3 text-[15px] text-tx2">
           A tua caderneta de cromos de futebol: o que tens, o que falta e o que podes trocar.
         </p>
@@ -179,6 +185,6 @@ export function Login() {
           <Lock size={14} /> Acesso só por convite
         </p>
       </div>
-    </div>
+    </main>
   )
 }

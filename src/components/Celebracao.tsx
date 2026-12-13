@@ -47,7 +47,7 @@ export function Celebracao() {
   const p = progress(album.stickers, collection.counts)
 
   return (
-    <Sheet open={!!show} onClose={() => setShow(null)}>
+    <Sheet open={!!show} onClose={() => setShow(null)} label="Conquista">
       {show && (
         <div className="text-center">
           <div className="mx-auto mt-1 mb-3 grid size-[84px] animate-[pop_.35s_ease-out] place-items-center rounded-[26px] bg-gold text-on-gold shadow-[0_12px_40px_-6px_color-mix(in_srgb,var(--color-gold)_60%,transparent)] motion-reduce:animate-none">
