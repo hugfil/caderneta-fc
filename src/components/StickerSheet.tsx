@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, Minus, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Minus, Plus, X } from 'lucide-react'
 import type { Album, Counts, Sticker } from '../lib/album'
 import { Sheet } from './Sheet'
 import { Tile } from './Tile'
@@ -65,6 +65,14 @@ export function StickerSheet({
             {sticker.rarity > 0 && <Badge tone="gold">{RARITY[sticker.rarity]}</Badge>}
           </div>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Fechar"
+          className="grid size-10 shrink-0 place-items-center rounded-full bg-s1 text-tx2"
+        >
+          <X size={20} />
+        </button>
       </div>
 
       <div className="mt-4 flex items-center justify-between gap-3 rounded-lg border border-line bg-s1 p-4">
