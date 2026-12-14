@@ -1,6 +1,7 @@
-import { Check, Library, Zap } from 'lucide-react'
+import { Check, Library, Plus, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
+import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
 import { Badge, Banner, Bar, ClubBadge, EmptyState, TopBar } from '../components/ui'
 import { useUserData } from '../data/context'
@@ -10,6 +11,7 @@ import { albumBadge, progress, type Counts } from '../lib/album'
 /** Escolher a caderneta ativa entre as publicadas (e as arquivadas que já comecei). */
 export function EscolherCaderneta() {
   const { activeAlbumId, startAlbum, collections } = useUserData()
+  const { isAdmin } = useAuth()
   const navigate = useNavigate()
   const { albums: all, error } = useAlbums(true, true)
   const [selected, setSelected] = useState<string | null>(null)
@@ -57,7 +59,22 @@ export function EscolherCaderneta() {
           ))}
         {albums?.length === 0 && (
           <EmptyState icon={<Library size={26} />} title="Ainda não há cadernetas">
-            Quem gere a app ainda não publicou nenhuma caderneta.
+            {isAdmin ? (
+              <>
+                <p>
+                  Ainda não publicaste nenhuma caderneta. Cria a primeira no editor e publica-a.
+                </p>
+                <Button
+                  variant="pri"
+                  className="mt-4"
+                  onClick={() => navigate('/admin/cadernetas/nova')}
+                >
+                  <Plus size={20} /> Criar caderneta
+                </Button>
+              </>
+            ) : (
+              'Quem gere a app ainda não publicou nenhuma caderneta.'
+            )}
           </EmptyState>
         )}
         {albums?.map((a) => {
@@ -106,6 +123,15 @@ export function EscolherCaderneta() {
           )
         })}
       </div>
+
+      {isAdmin && !!albums?.length && (
+        <Link
+          to="/admin/cadernetas"
+          className="mt-4 flex min-h-12 items-center justify-center gap-2 font-semibold text-pri"
+        >
+          <Plus size={18} /> Criar ou editar cadernetas
+        </Link>
+      )}
 
       {isNew && (
         <div className="mt-4">
