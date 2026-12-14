@@ -184,46 +184,61 @@ const modernBall = (x, y, r, id) => {
   </g>`
 }
 
-// Bola "viva" (desenho próprio, sem marcas): branca, painéis com costuras curvas e, ao longo de
-// cada costura, faixas pinceladas em degradê com as cores da app (azul, ciano, verde, laranja).
-const vividBall = (x, y, r, id) => {
+// Bola "viva" (desenho próprio, sem marcas): branca, com um painel central em triângulo curvo,
+// três costuras que saem dos cantos para a borda e, por fora de cada lado do painel, um leque de
+// riscas em degradê com as cores da app. Com small = true (favicon e 192 px) tem menos riscas,
+// mais largas, e costuras mais grossas, para se ler a 16-32 px.
+const vividBall = (x, y, r, id, small = false) => {
   const k = (n) => (n * r).toFixed(1)
-  // Três costuras curvas de borda a borda, que dividem a frente em painéis.
-  const seams = [
-    `M${k(-1.05)} ${k(-0.25)} C${k(-0.45)} ${k(-0.55)} ${k(0.25)} ${k(-0.15)} ${k(0.45)} ${k(-1.05)}`,
-    `M${k(0.2)} ${k(-0.35)} C${k(0.55)} ${k(0.1)} ${k(0.75)} ${k(0.2)} ${k(1.05)} ${k(0.05)}`,
-    `M${k(-0.95)} ${k(0.55)} C${k(-0.35)} ${k(0.2)} ${k(0.1)} ${k(0.55)} ${k(0.35)} ${k(1.05)}`,
-    `M${k(-0.2)} ${k(0.38)} C${k(-0.05)} ${k(0.05)} ${k(0.05)} ${k(-0.2)} ${k(0.2)} ${k(-0.35)}`,
-  ]
+  const at = (deg, f) => {
+    const t = (deg * Math.PI) / 180
+    return [f * Math.cos(t), f * Math.sin(t)]
+  }
+  const P = (v) => `${k(v[0])} ${k(v[1])}`
+  const base = -105
+  const corners = [0, 1, 2].map((i) => base + i * 120)
+  // Lados do painel central: de canto a canto, curvados para dentro.
+  const edges = corners.map((c, i) => {
+    const n = corners[(i + 1) % 3]
+    return `M${P(at(c, 0.62))} Q${P(at(c + 60, 0.22))} ${P(at(n, 0.62))}`
+  })
+  // Costuras exteriores: de cada canto até à borda, a rodar no mesmo sentido.
+  const outer = corners.map(
+    (c) => `M${P(at(c, 0.5))} Q${P(at(c + 8, 0.85))} ${P(at(c + 38, 1.08))}`,
+  )
   const grads = [
-    ['#1D4ED8', '#22D3EE', PRI],
-    ['#FB923C', '#FBBF24', PRI],
-    [PRI, '#22D3EE', '#1D4ED8'],
-    ['#FB923C', '#1D4ED8', '#1D4ED8'],
+    ['#2563EB', '#22D3EE'],
+    ['#F97316', '#FBBF24'],
+    [PRI, '#22D3EE'],
   ]
   const defs = grads
     .map(
       (g, i) =>
-        `<linearGradient id="${id}-g${i}" x1="0" y1="0" x2="1" y2="1">${g.map((c, j) => `<stop offset="${j / (g.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`,
+        `<linearGradient id="${id}-g${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${g[0]}"/><stop offset="1" stop-color="${g[1]}"/></linearGradient>`,
     )
     .join('')
-  // Cada costura leva um feixe de riscas finas ao lado (como pinceladas), de comprimentos
-  // diferentes e em degradê; a costura fica por cima, fina e cinzenta.
-  const offs = [-0.27, -0.18, -0.09, 0, 0.09, 0.18, 0.27]
-  const bands = seams
+  // Leque de riscas por fora de cada lado: o lado escalado a partir do centro, cada vez mais
+  // curto. Riscas mais largas e menos numerosas na versão pequena.
+  // Leque de riscas por fora de cada lado: cópias do lado empurradas para fora (na direção do
+  // meio do lado), cada vez mais curtas. Menos riscas e mais largas na versão pequena.
+  const fan = small ? [0.1, 0.26] : [0.07, 0.15, 0.23, 0.31]
+  const width = small ? 0.13 : 0.065
+  const streaks = edges
     .map((d, i) =>
-      offs
+      fan
         .map((o, j) => {
-          const len = 0.72 - Math.abs(o) * 1.3
-          return `<path d="${d}" transform="translate(${k(o * 0.5)} ${k(o)})" pathLength="1" fill="none" stroke="url(#${id}-g${i})" stroke-width="${k(0.075)}" stroke-linecap="round" stroke-dasharray="${len.toFixed(2)} 2" stroke-dashoffset="${(-(0.5 - len / 2) + (j % 2) * 0.04).toFixed(2)}"/>`
+          const len = small ? 0.75 - j * 0.25 : 0.8 - j * 0.15
+          const [dx, dy] = at(corners[i] + 60, o)
+          return `<path d="${d}" transform="translate(${k(dx)} ${k(dy)})" pathLength="1" fill="none" stroke="url(#${id}-g${i})" stroke-width="${k(width)}" stroke-linecap="round" stroke-dasharray="${len.toFixed(2)} 2" stroke-dashoffset="${(-(1 - len) / 2).toFixed(2)}"/>`
         })
         .join(''),
     )
     .join('')
-  const lines = seams
+  const seamW = small ? 0.06 : 0.035
+  const lines = [...edges, ...outer]
     .map(
       (d) =>
-        `<path d="${d}" fill="none" stroke="#94A3B8" stroke-width="${k(0.03)}" stroke-linecap="round"/>`,
+        `<path d="${d}" fill="none" stroke="#1E2A5A" stroke-width="${k(seamW)}" stroke-linecap="round"/>`,
     )
     .join('')
   return `
@@ -233,15 +248,15 @@ const vividBall = (x, y, r, id) => {
       <radialGradient id="${id}-s" cx="0.36" cy="0.3" r="0.8">
         <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
         <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
-        <stop offset="0.8" stop-color="#0B0F19" stop-opacity="0.18"/>
-        <stop offset="1" stop-color="#0B0F19" stop-opacity="0.55"/>
+        <stop offset="0.8" stop-color="#0B0F19" stop-opacity="0.16"/>
+        <stop offset="1" stop-color="#0B0F19" stop-opacity="0.5"/>
       </radialGradient>
       <clipPath id="${id}-c"><circle r="${r}"/></clipPath>
     </defs>
     <circle r="${r + 12}" fill="${BG}"/>
     <g clip-path="url(#${id}-c)">
       <circle r="${r}" fill="#F8FAFC"/>
-      ${bands}
+      ${streaks}
       ${lines}
       <circle r="${r}" fill="url(#${id}-s)"/>
     </g>
@@ -274,6 +289,11 @@ const designs = {
     card(PRI2 + '55', 278, 236, 12) +
     card(PRI, 218, 252, -8, `<g transform="translate(0 -28)">${fc(INK)}</g>`) +
     vividBall(352, 366, 92, 'g'),
+  // gp: versão pequena da g (favicon e 192 px): bola maior e menos detalhe
+  gp:
+    card(PRI2 + '55', 272, 232, 12) +
+    card(PRI, 210, 240, -8, `<g transform="translate(0 -40)">${fc(INK)}</g>`) +
+    vividBall(346, 356, 110, 'gp', true),
 }
 // any: fundo com cantos redondos; maskable/apple: fundo a toda a área e desenho a 80% (zona segura).
 const svg = (inner, mode) => {
@@ -299,7 +319,9 @@ const inner = designs[choice]
 if (!inner) throw new Error(`Desenho desconhecido: ${choice} (usa uma letra de a a g)`)
 const any = svg(inner, 'any')
 const full = svg(inner, 'maskable')
-fs.writeFileSync(out + 'favicon.svg', any + '\n')
+// Se houver versão pequena (letra + "p"), é essa que vai para o favicon e o 192 px.
+const smallAny = designs[choice + 'p'] ? svg(designs[choice + 'p'], 'any') : any
+fs.writeFileSync(out + 'favicon.svg', smallAny + '\n')
 
 // Playwright do projeto ou o global (NODE_PATH=$(npm root -g)).
 const { chromium } = await import('playwright').catch(() =>
@@ -314,7 +336,7 @@ async function png(markup, size, file) {
   await page.screenshot({ path: out + file, omitBackground: true })
   await page.close()
 }
-await png(any, 192, 'icon-192.png')
+await png(smallAny, 192, 'icon-192.png')
 await png(any, 512, 'icon-512.png')
 await png(full, 512, 'icon-maskable-512.png')
 await png(full, 180, 'apple-touch-icon.png') // o iPhone arredonda os cantos sozinho
