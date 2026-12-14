@@ -20,11 +20,15 @@ export function Segmented<T extends string>({
           role="tab"
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[9px] px-1.5 text-[13px] font-semibold ${value === o.value ? 'bg-s3 text-tx' : 'text-tx2'}`}
+          className={`flex h-9 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[9px] px-1.5 text-[13px] font-semibold ${value === o.value ? 'bg-pri/15 text-pri ring-1 ring-pri/40 ring-inset' : 'text-tx2 hover:text-tx'}`}
         >
           <span className="truncate">{o.label}</span>
           {o.count !== undefined && (
-            <span className="rounded-full bg-s2 px-1.5 text-[11px] text-tx2">{o.count}</span>
+            <span
+              className={`rounded-full px-1.5 text-[11px] ${value === o.value ? 'bg-pri/15 text-pri' : 'bg-s2 text-tx2'}`}
+            >
+              {o.count}
+            </span>
           )}
         </button>
       ))}

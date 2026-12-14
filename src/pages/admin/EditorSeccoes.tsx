@@ -18,7 +18,14 @@ interface Editing {
 export function EditorSeccoes({ album, update }: { album: AlbumData; update: Update }) {
   const [editing, setEditing] = useState<Editing | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
-  const toGenerate = stickersFromRanges(album).length
+  const [confirmGenerate, setConfirmGenerate] = useState(false)
+  const pendingStickers = stickersFromRanges(album)
+  const toGenerate = pendingStickers.length
+  const hasRanges = album.sections.some((s) => s.range)
+  // Resumo por secção do que "Gerar cromos" vai criar (ex.: SCB 100–121: 22 novos).
+  const generateBySection = album.sections
+    .map((s) => ({ s, n: pendingStickers.filter((x) => x.section === s.id).length }))
+    .filter((x) => x.n > 0)
 
   const countBySection = new Map<string, number>()
   for (const s of album.stickers)
@@ -124,15 +131,24 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
           <Plus size={16} /> Secção
         </Button>
         <Button
+          variant={toGenerate ? 'pri' : 'sec'}
           className="h-10 text-[13px] whitespace-nowrap"
           disabled={toGenerate === 0}
-          onClick={() =>
-            update((a) => ({ ...a, stickers: [...a.stickers, ...stickersFromRanges(a)] }))
-          }
+          aria-describedby="gerar-ajuda"
+          onClick={() => setConfirmGenerate(true)}
         >
-          <Hash size={16} /> {toGenerate ? `Criar ${toGenerate} números` : 'Criar números'}
+          <Hash size={16} /> {toGenerate ? `Gerar ${toGenerate} cromos` : 'Gerar cromos'}
         </Button>
       </div>
+      <p id="gerar-ajuda" className="mt-1.5 text-[12px] text-tx3">
+        {toGenerate
+          ? `Cria ${toGenerate} cromo${toGenerate === 1 ? '' : 's'} sem nome nos intervalos das secções.`
+          : album.sections.length === 0
+            ? 'Para gerar cromos, cria primeiro uma secção com intervalo.'
+            : hasRanges
+              ? 'Todos os cromos dos intervalos já existem.'
+              : 'Nenhuma secção tem intervalo. Define um ao editar a secção.'}
+      </p>
 
       {album.sections.length === 0 ? (
         <p className="mt-6 text-center text-tx2">
@@ -188,10 +204,52 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
           })}
         </div>
       )}
-      <p className="mt-2 text-[12px] text-tx3">
-        Toca numa secção para editar sigla, nome, cor e intervalo. “Criar números” acrescenta os
-        cromos que faltam nos intervalos, sem nome, para preencheres depois.
-      </p>
+      <ol className="mt-3 flex list-decimal flex-col gap-1 pl-5 text-[12px] text-tx3">
+        <li>Cria uma secção por clube, com o intervalo de números (ex.: 100 a 121).</li>
+        <li>Toca em “Gerar cromos” para criar de uma vez os números que faltam.</li>
+        <li>Preenche os nomes no separador Cromos (ou importa um CSV).</li>
+      </ol>
+
+      <Sheet
+        open={confirmGenerate}
+        onClose={() => setConfirmGenerate(false)}
+        title={`Gerar ${toGenerate} cromos`}
+      >
+        <p className="text-[13px] text-tx2">
+          Os cromos ficam sem nome, para preencheres depois. Os números que já existem não mudam.
+        </p>
+        <ul className="mt-3 rounded-lg border border-line bg-s1">
+          {generateBySection.map(({ s: sec, n }) => (
+            <li
+              key={sec.id}
+              className="flex min-h-12 items-center gap-3 border-t border-line px-3 first:border-t-0"
+            >
+              <ClubBadge
+                label={sec.id}
+                color={sec.color}
+                className="h-8 min-w-8 px-1 text-[11px]"
+              />
+              <span className="min-w-0 flex-1 truncate font-semibold">{sec.name}</span>
+              <span className="shrink-0 text-[12px] text-tx2">
+                {sec.range ? `${sec.range[0]}–${sec.range[1]} · ` : ''}
+                {n} novo{n === 1 ? '' : 's'}
+              </span>
+            </li>
+          ))}
+        </ul>
+        <div className="mt-4 flex gap-2">
+          <Button onClick={() => setConfirmGenerate(false)}>Cancelar</Button>
+          <Button
+            variant="pri"
+            onClick={() => {
+              update((a) => ({ ...a, stickers: [...a.stickers, ...stickersFromRanges(a)] }))
+              setConfirmGenerate(false)
+            }}
+          >
+            Gerar
+          </Button>
+        </div>
+      </Sheet>
 
       <Sheet
         open={!!e}
@@ -263,7 +321,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
               />
             </div>
             <p className="-mt-1 text-[12px] text-tx3">
-              O intervalo é opcional. Serve para criar os números de uma vez.
+              O intervalo é opcional. Serve para gerar os cromos de uma vez.
             </p>
             {error && (e.id || e.name) && <p className="text-[13px] text-red">{error}</p>}
             <Button variant="pri" disabled={!!error} onClick={saveSection}>
