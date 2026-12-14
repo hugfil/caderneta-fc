@@ -148,7 +148,9 @@ export function ClubBadge({
       style={
         c
           ? {
-              background: c.background,
+              // border-box: o gradiente cobre também a borda (transparente); com o
+              // padding-box por omissão repetia-se e via-se a outra cor nas margens.
+              background: `${c.background} no-repeat border-box`,
               color: c.fg,
               borderColor: 'transparent',
               // Contorno subtil por dentro: uma cor clara (ex.: branco) não desaparece no fundo.
