@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { emptyAlbum, progress, stickersFromRanges, validateAlbum, type AlbumData } from './album'
+import {
+  emptyAlbum,
+  nextStickerDefaults,
+  progress,
+  stickersFromRanges,
+  validateAlbum,
+  type AlbumData,
+} from './album'
 import { applyCsv, parseCsv } from './csv'
 
 const base = (): AlbumData => ({
@@ -81,5 +88,52 @@ describe('caderneta', () => {
       dups: 2,
       pct: 66,
     })
+  })
+})
+
+describe('nextStickerDefaults (+ Cromo)', () => {
+  const sec = (id: string, range: [number, number] | null) => ({
+    id,
+    name: id,
+    color: '#000',
+    range,
+  })
+  const st = (n: string, section: string) => ({
+    n,
+    name: '',
+    pos: '',
+    section,
+    type: '',
+    rarity: 0,
+  })
+
+  it('passa à secção seguinte quando a última com cromos está completa', () => {
+    const a = {
+      sections: [sec('SCB', [1, 2]), sec('FCP', [3, 4]), sec('SCP', [5, 6])],
+      stickers: [st('1', 'SCB'), st('2', 'SCB')],
+    }
+    expect(nextStickerDefaults(a)).toEqual({ section: 'FCP', n: '3' })
+  })
+
+  it('continua na mesma secção enquanto falta o intervalo', () => {
+    const a = {
+      sections: [sec('SCB', [1, 3]), sec('FCP', [4, 5])],
+      stickers: [st('1', 'SCB'), st('3', 'SCB')],
+    }
+    expect(nextStickerDefaults(a)).toEqual({ section: 'SCB', n: '2' })
+  })
+
+  it('sem intervalos: secção seguinte e maior número + 1', () => {
+    const a = {
+      sections: [sec('SCB', null), sec('FCP', null), sec('SCP', null)],
+      stickers: [st('1', 'SCB'), st('2', 'SCB')],
+    }
+    expect(nextStickerDefaults(a)).toEqual({ section: 'FCP', n: '3' })
+  })
+
+  it('sem cromos começa na primeira secção; com filtro usa a do filtro', () => {
+    const a = { sections: [sec('SCB', [10, 12]), sec('FCP', null)], stickers: [] }
+    expect(nextStickerDefaults(a)).toEqual({ section: 'SCB', n: '10' })
+    expect(nextStickerDefaults(a, 'FCP')).toEqual({ section: 'FCP', n: '1' })
   })
 })

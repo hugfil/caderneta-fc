@@ -258,3 +258,36 @@ export function finalizeAlbum(a: AlbumData): AlbumData {
   )
   return { ...a, stickers, totalStickers: stickers.length }
 }
+
+/**
+ * Sugestão para "+ Cromo": secção e número do próximo cromo.
+ * - Com um filtro de secção ativo, fica nessa secção.
+ * - Sem filtro, continua na última secção (pela ordem) que já tem cromos enquanto o intervalo
+ *   dela não estiver completo; se estiver completo (ou não tiver intervalo), passa à secção
+ *   seguinte. Sem cromos nenhuns, começa na primeira secção.
+ * - Número: o primeiro que falta no intervalo da secção; sem intervalo, o maior número + 1.
+ */
+export function nextStickerDefaults(
+  a: Pick<AlbumData, 'sections' | 'stickers'>,
+  filter = '',
+): { section: string; n: string } {
+  const has = new Set(a.stickers.map((s) => s.section))
+  const nums = new Set(a.stickers.map((s) => s.n))
+  const missingIn = (sec: Section) => {
+    if (!sec.range) return null
+    for (let i = sec.range[0]; i <= sec.range[1]; i++) if (!nums.has(String(i))) return String(i)
+    return null
+  }
+  let target: Section | undefined = a.sections.find((s) => s.id === filter)
+  if (!target) {
+    const lastIdx = a.sections.findLastIndex((s) => has.has(s.id))
+    if (lastIdx < 0) target = a.sections[0]
+    else {
+      const last = a.sections[lastIdx]
+      target = missingIn(last) ? last : (a.sections[lastIdx + 1] ?? last)
+    }
+  }
+  const all = a.stickers.map((s) => Number(s.n)).filter(Number.isInteger)
+  const n = (target && missingIn(target)) ?? (all.length ? String(Math.max(...all) + 1) : '1')
+  return { section: target?.id ?? '', n }
+}
