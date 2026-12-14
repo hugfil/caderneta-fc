@@ -22,8 +22,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
   const [confirmGenerate, setConfirmGenerate] = useState(false)
   const pendingStickers = stickersFromRanges(album)
   const toGenerate = pendingStickers.length
-  const hasRanges = album.sections.some((s) => s.range)
-  // Resumo por secção do que "Gerar cromos" vai criar (ex.: SCB 100–121: 22 novos).
+  // Resumo por secção do que "Criar em falta" vai criar (ex.: SCB 100–121: 22 novos).
   const generateBySection = album.sections
     .map((s) => ({ s, n: pendingStickers.filter((x) => x.section === s.id).length }))
     .filter((x) => x.n > 0)
@@ -145,29 +144,29 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
 
   return (
     <div>
+      {/* "Criar N em falta" só aparece quando há números de intervalos ainda sem cromo. */}
       <div className="flex gap-2">
         <Button className="h-10 text-[13px]" onClick={openNew}>
           <Plus size={16} /> Secção
         </Button>
-        <Button
-          variant={toGenerate ? 'pri' : 'sec'}
-          className="h-10 text-[13px] whitespace-nowrap"
-          disabled={toGenerate === 0}
-          aria-describedby="gerar-ajuda"
-          onClick={() => setConfirmGenerate(true)}
-        >
-          <Hash size={16} /> {toGenerate ? `Gerar ${toGenerate} cromos` : 'Gerar cromos'}
-        </Button>
+        {toGenerate > 0 && (
+          <Button
+            variant="pri"
+            className="h-10 text-[13px] whitespace-nowrap"
+            aria-describedby="gerar-ajuda"
+            onClick={() => setConfirmGenerate(true)}
+          >
+            <Hash size={16} /> Criar {toGenerate} em falta
+          </Button>
+        )}
       </div>
-      <p id="gerar-ajuda" className="mt-1.5 text-[12px] text-tx3">
-        {toGenerate
-          ? `Cria ${toGenerate} cromo${toGenerate === 1 ? '' : 's'} sem nome nos intervalos das secções.`
-          : album.sections.length === 0
-            ? 'Para gerar cromos, cria primeiro uma secção com intervalo.'
-            : hasRanges
-              ? 'Todos os cromos dos intervalos já existem.'
-              : 'Nenhuma secção tem intervalo. Define um ao editar a secção.'}
-      </p>
+      {toGenerate > 0 && (
+        <p id="gerar-ajuda" className="mt-1.5 text-[12px] text-tx3">
+          {toGenerate === 1
+            ? '1 número dos intervalos ainda sem cromo.'
+            : `${toGenerate} números dos intervalos ainda sem cromo.`}
+        </p>
+      )}
 
       {album.sections.length === 0 ? (
         <p className="mt-6 text-center text-tx2">
@@ -229,8 +228,8 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
           cromos desse intervalo são criados logo.
         </li>
         <li>
-          “Gerar cromos” só serve para intervalos que ficaram por criar (por exemplo, se desligaste
-          essa opção ou alargaste o intervalo depois).
+          Se faltarem números num intervalo (por exemplo, se o alargaste depois), aparece o botão
+          “Criar em falta” para os criar de uma vez.
         </li>
         <li>Preenche os nomes no separador Cromos (ou importa um CSV).</li>
       </ol>
@@ -238,7 +237,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       <Sheet
         open={confirmGenerate}
         onClose={() => setConfirmGenerate(false)}
-        title={`Gerar ${toGenerate} cromos`}
+        title={`Criar ${toGenerate} cromo${toGenerate === 1 ? '' : 's'} em falta`}
       >
         <p className="text-[13px] text-tx2">
           Os cromos ficam sem nome, para preencheres depois. Os números que já existem não mudam.
@@ -271,7 +270,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
               setConfirmGenerate(false)
             }}
           >
-            Gerar
+            Criar
           </Button>
         </div>
       </Sheet>
