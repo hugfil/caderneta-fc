@@ -34,52 +34,116 @@ const ball = (x, y, r) => `
     </g>
   </g>`
 
-// Bola clássica (32 painéis) vista de frente: pentágono central, 5 pentágonos cortados pela borda,
-// costuras entre eles e sombreado radial para dar volume.
-const pent = (cx, cy, r, rot) =>
-  Array.from({ length: 5 }, (_, i) => {
-    const a = ((rot + i * 72 - 90) * Math.PI) / 180
-    return `${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`
-  }).join(' ')
-const realBall = (x, y, r, id) => {
-  const c = r * 0.3 // raio do pentágono central
-  const v = (i, k, rot = 0) => {
-    const a = ((rot + i * 72 - 90) * Math.PI) / 180
-    return [k * Math.cos(a), k * Math.sin(a)]
+// Bola clássica (icosaedro truncado, 12 pentágonos pretos e 20 hexágonos brancos) calculada em 3D
+// e projetada na esfera: os gomos encaixam sem sobreposição. Pentágono virado para a frente,
+// ligeiramente rodado, com sombreado esférico por cima.
+const PHI = (1 + Math.sqrt(5)) / 2
+function evenPerms([a, b, c]) {
+  return [
+    [a, b, c],
+    [b, c, a],
+    [c, a, b],
+  ]
+}
+function signs(v) {
+  let out = [[]]
+  for (const x of v)
+    out = out.flatMap((p) =>
+      x === 0
+        ? [[...p, 0]]
+        : [
+            [...p, x],
+            [...p, -x],
+          ],
+    )
+  return out
+}
+const uniq = (pts) => {
+  const seen = new Set()
+  return pts.filter((p) => {
+    const k = p.map((x) => x.toFixed(4)).join()
+    return seen.has(k) ? false : (seen.add(k), true)
+  })
+}
+const norm = (v) => {
+  const l = Math.hypot(...v)
+  return v.map((x) => x / l)
+}
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+const VERTS = uniq(
+  [
+    [0, 1, 3 * PHI],
+    [1, 2 + PHI, 2 * PHI],
+    [PHI, 2, 2 * PHI + 1],
+  ].flatMap((v) => signs(v).flatMap(evenPerms)),
+)
+const ICO = uniq(signs([0, 1, PHI]).flatMap(evenPerms)).map(norm)
+const DOD = uniq([...signs([1, 1, 1]), ...signs([0, PHI, 1 / PHI]).flatMap(evenPerms)]).map(norm)
+function face(n, k) {
+  const vs = [...VERTS].sort((p, q) => dot(q, n) - dot(p, n)).slice(0, k)
+  const u = norm(vs[0].map((x, i) => x - n[i] * dot(vs[0], n)))
+  const w = [n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]]
+  return vs.sort((p, q) => Math.atan2(dot(p, w), dot(p, u)) - Math.atan2(dot(q, w), dot(q, u)))
+}
+const FACES = [
+  ...ICO.map((n) => ({ n, vs: face(n, 5), dark: true })),
+  ...DOD.map((n) => ({ n, vs: face(n, 6), dark: false })),
+]
+// Rotação: o pentágono de (0, 1, φ) fica de frente, depois uma pequena inclinação.
+function rotator() {
+  const t = norm([0, 1, PHI])
+  const ax = Math.atan2(t[1], t[2])
+  const rx = (v) => [
+    v[0],
+    v[1] * Math.cos(ax) - v[2] * Math.sin(ax),
+    v[1] * Math.sin(ax) + v[2] * Math.cos(ax),
+  ]
+  const tilt = (v, a, b) => {
+    const [x, y, z] = v
+    const x1 = x * Math.cos(a) + z * Math.sin(a)
+    const z1 = -x * Math.sin(a) + z * Math.cos(a)
+    return [x1, y * Math.cos(b) - z1 * Math.sin(b), y * Math.sin(b) + z1 * Math.cos(b)]
   }
-  const seams = Array.from({ length: 5 }, (_, i) => {
-    const [x1, y1] = v(i, c)
-    const [x2, y2] = v(i, r * 0.62)
-    return `M${x1.toFixed(1)} ${y1.toFixed(1)} L${x2.toFixed(1)} ${y2.toFixed(1)}`
-  }).join(' ')
-  const ring = Array.from({ length: 5 }, (_, i) => {
-    const [px, py] = v(i, r * 0.98, 36)
-    return `<polygon points="${pent(px, py, r * 0.34, 36 + i * 72 + 180)}" fill="${BG}"/>`
-  }).join('')
-  const ringSeams = Array.from({ length: 5 }, (_, i) => {
-    const [x1, y1] = v(i, r * 0.62)
-    const [xa, ya] = v(i, r * 0.98, 36 - 72 + 0)
-    const [xb, yb] = v(i, r * 0.98, 36)
-    return `M${x1.toFixed(1)} ${y1.toFixed(1)} L${((x1 + xa) / 2).toFixed(1)} ${((y1 + ya) / 2).toFixed(1)} M${x1.toFixed(1)} ${y1.toFixed(1)} L${((x1 + xb) / 2).toFixed(1)} ${((y1 + yb) / 2).toFixed(1)}`
-  }).join(' ')
+  return (v) => tilt(rx(v), -0.32, 0.22)
+}
+const rot = rotator()
+const realBall = (x, y, r, id) => {
+  const proj = (v) => {
+    let [px, py, pz] = rot(norm(v))
+    if (pz < 0) {
+      const l = Math.hypot(px, py)
+      px /= l
+      py /= l
+    }
+    return `${(px * r).toFixed(1)},${(-py * r).toFixed(1)}`
+  }
+  const faces = FACES.map((f) => ({ ...f, z: rot(f.n)[2] }))
+    .filter((f) => f.z > -0.35)
+    .sort((a, b) => a.z - b.z)
+    .map((f) => {
+      const pts = []
+      f.vs.forEach((v, i) => {
+        const w = f.vs[(i + 1) % f.vs.length]
+        for (let t = 0; t < 8; t++) pts.push(proj(v.map((c, k) => c + ((w[k] - c) * t) / 8)))
+      })
+      return `<polygon points="${pts.join(' ')}" fill="${f.dark ? '#111827' : '#F8FAFC'}"/>`
+    })
+    .join('')
   return `
   <g transform="translate(${x} ${y})">
     <defs>
-      <radialGradient id="${id}-g" cx="0.38" cy="0.32" r="0.75">
-        <stop offset="0" stop-color="#FFFFFF"/><stop offset="0.6" stop-color="#E6EBF2"/><stop offset="1" stop-color="#9AA6B8"/>
-      </radialGradient>
-      <radialGradient id="${id}-s" cx="0.35" cy="0.3" r="0.8">
-        <stop offset="0.55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.35"/>
+      <radialGradient id="${id}-s" cx="0.36" cy="0.3" r="0.8">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+        <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="0.8" stop-color="#0B0F19" stop-opacity="0.18"/>
+        <stop offset="1" stop-color="#0B0F19" stop-opacity="0.55"/>
       </radialGradient>
       <clipPath id="${id}-c"><circle r="${r}"/></clipPath>
     </defs>
     <circle r="${r + 12}" fill="${BG}"/>
-    <g clip-path="url(#${id}-c)">
-      <circle r="${r}" fill="url(#${id}-g)"/>
-      ${ring}
-      <polygon points="${pent(0, 0, c, 0)}" fill="${BG}"/>
-      <path d="${seams} ${ringSeams}" stroke="#4B5567" stroke-width="${(r * 0.035).toFixed(1)}" stroke-linecap="round" fill="none"/>
-      <circle r="${r}" fill="url(#${id}-s)"/>
+    <g clip-path="url(#${id}-c)" stroke="#64748B" stroke-width="${(r * 0.022).toFixed(1)}" stroke-linejoin="round">
+      ${faces}
+      <circle r="${r}" fill="url(#${id}-s)" stroke="none"/>
     </g>
   </g>`
 }
