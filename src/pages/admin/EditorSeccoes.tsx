@@ -13,6 +13,7 @@ interface Editing {
   color: string
   from: string
   to: string
+  generate: boolean // criar já os cromos do intervalo ao guardar
 }
 
 export function EditorSeccoes({ album, update }: { album: AlbumData; update: Update }) {
@@ -40,6 +41,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       color: SECTION_COLORS[album.sections.length % SECTION_COLORS.length],
       from: last ? String(last[1] + 1) : '',
       to: '',
+      generate: true,
     })
   }
 
@@ -52,6 +54,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       color: s.color,
       from: s.range ? String(s.range[0]) : '',
       to: s.range ? String(s.range[1]) : '',
+      generate: true,
     })
     setConfirmDelete(false)
   }
@@ -86,6 +89,12 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       error = 'Intervalo inválido'
   }
 
+  // Quantos cromos do intervalo desta secção ainda não existem (para a opção "criar já").
+  const existingNums = new Set(album.stickers.map((s) => s.n))
+  let rangeMissing = 0
+  if (!error && from !== null && to !== null)
+    for (let i = from; i <= to; i++) if (!existingNums.has(String(i))) rangeMissing++
+
   function saveSection() {
     if (!e || error) return
     const section: Section = {
@@ -94,10 +103,20 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       color: e.color,
       range: from !== null && to !== null ? [from, to] : null,
     }
+    const withGenerated = (a: AlbumData): AlbumData =>
+      e.generate && section.range
+        ? {
+            ...a,
+            stickers: [
+              ...a.stickers,
+              ...stickersFromRanges(a).filter((x) => x.section === section.id),
+            ],
+          }
+        : a
     update((a) => {
-      if (e.index === null) return { ...a, sections: [...a.sections, section] }
+      if (e.index === null) return withGenerated({ ...a, sections: [...a.sections, section] })
       const oldId = a.sections[e.index].id
-      return {
+      return withGenerated({
         ...a,
         sections: a.sections.map((s, i) => (i === e.index ? section : s)),
         // Mudar a sigla atualiza os cromos dessa secção.
@@ -105,7 +124,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
           oldId === id
             ? a.stickers
             : a.stickers.map((s) => (s.section === oldId ? { ...s, section: id } : s)),
-      }
+      })
     })
     setEditing(null)
   }
@@ -205,8 +224,14 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
         </div>
       )}
       <ol className="mt-3 flex list-decimal flex-col gap-1 pl-5 text-[12px] text-tx3">
-        <li>Cria uma secção por clube, com o intervalo de números (ex.: 100 a 121).</li>
-        <li>Toca em “Gerar cromos” para criar de uma vez os números que faltam.</li>
+        <li>
+          Cria uma secção por clube com o intervalo de números (ex.: 100 a 121). Ao guardar, os
+          cromos desse intervalo são criados logo.
+        </li>
+        <li>
+          “Gerar cromos” só serve para intervalos que ficaram por criar (por exemplo, se desligaste
+          essa opção ou alargaste o intervalo depois).
+        </li>
         <li>Preenche os nomes no separador Cromos (ou importa um CSV).</li>
       </ol>
 
@@ -321,8 +346,26 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
               />
             </div>
             <p className="-mt-1 text-[12px] text-tx3">
-              O intervalo é opcional. Serve para gerar os cromos de uma vez.
+              O intervalo é opcional: são os números desta secção na caderneta (ex.: 100 a 121).
             </p>
+            {rangeMissing > 0 && (
+              <label className="flex items-start gap-3 rounded border border-line bg-s1 p-3">
+                <input
+                  type="checkbox"
+                  checked={e.generate}
+                  onChange={(ev) => setEditing({ ...e, generate: ev.target.checked })}
+                  className="mt-0.5 size-5 shrink-0 accent-[var(--color-pri)]"
+                />
+                <span className="text-[13px]">
+                  <span className="block font-semibold">
+                    Criar já os {rangeMissing} cromo{rangeMissing === 1 ? '' : 's'} ({from}–{to})
+                  </span>
+                  <span className="block text-tx2">
+                    Ficam sem nome, para preencheres depois no separador Cromos.
+                  </span>
+                </span>
+              </label>
+            )}
             {error && (e.id || e.name) && <p className="text-[13px] text-red">{error}</p>}
             <Button variant="pri" disabled={!!error} onClick={saveSection}>
               {e.index === null ? 'Adicionar secção' : 'Guardar secção'}
