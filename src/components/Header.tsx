@@ -1,4 +1,4 @@
-import { ChevronDown, Cloud, CloudOff, RefreshCw } from 'lucide-react'
+import { ChevronDown, CloudCheck, CloudOff, RefreshCw } from 'lucide-react'
 import { Link } from 'react-router'
 import { useUserData } from '../data/context'
 import { albumBadge } from '../lib/album'
@@ -26,9 +26,17 @@ export function Header() {
         {album && <span className="sr-only">, mudar de caderneta</span>}
         <ChevronDown size={16} className="shrink-0 text-tx2" />
       </Link>
+      {/* Estado da sincronização numa pastilha: verde com ✓ quando está tudo na nuvem, neutra a
+          enviar, âmbar sem rede (com contorno quando há alterações por enviar). */}
       <span
         role="status"
-        className={`flex shrink-0 items-center gap-1.5 text-[12px] font-semibold ${online ? 'text-tx2' : 'text-amber'}`}
+        className={`flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-[12px] font-semibold ${
+          !online
+            ? `bg-amber/14 text-amber ${pending ? 'border-amber/60' : 'border-transparent'}`
+            : pending
+              ? 'border-line bg-s1 text-tx2'
+              : 'border-transparent bg-pri/12 text-pri'
+        }`}
         title={
           !online
             ? 'Sem rede: o que registares fica guardado neste aparelho e sincroniza depois'
@@ -38,19 +46,20 @@ export function Header() {
         }
       >
         {!online ? (
-          <CloudOff size={16} aria-hidden />
+          <CloudOff size={15} aria-hidden />
         ) : pending ? (
-          <RefreshCw size={16} aria-hidden className="animate-spin motion-reduce:animate-none" />
+          <RefreshCw size={15} aria-hidden className="animate-spin motion-reduce:animate-none" />
         ) : (
-          <Cloud size={16} aria-hidden />
+          <CloudCheck size={15} strokeWidth={2.4} aria-hidden />
         )}
         {!online
           ? pending
-            ? 'Offline · por sincronizar'
+            ? 'Por sincronizar'
             : 'Offline'
           : pending
             ? 'A sincronizar'
             : 'Sincronizado'}
+        {!online && pending && <span aria-hidden className="size-1.5 rounded-full bg-amber" />}
       </span>
     </header>
   )

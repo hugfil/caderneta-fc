@@ -15,17 +15,21 @@ function Tab({ to, label, icon: Icon, badge = 0 }: (typeof tabs)[number] & { bad
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `flex h-[52px] flex-col items-center justify-center gap-1 rounded text-[11px] font-semibold sm:h-16 sm:w-full ${isActive ? 'text-pri sm:bg-pri/10' : 'text-tx2 hover:text-tx'}`
+        `flex h-[52px] flex-col items-center justify-center gap-0.5 text-[11px] sm:h-16 sm:w-full ${isActive ? 'font-bold text-pri' : 'font-semibold text-tx2 hover:text-tx'}`
       }
     >
       {({ isActive }) => (
         <>
-          <span className="relative">
-            <Icon size={22} strokeWidth={isActive ? 2.4 : 2} aria-hidden />
+          {/* Ativo: pastilha verde atrás do ícone, ícone mais grosso e rótulo em negrito
+              (o estado não depende só da cor). */}
+          <span
+            className={`relative grid h-8 w-14 place-items-center rounded-full ${isActive ? 'bg-pri/15' : ''}`}
+          >
+            <Icon size={22} strokeWidth={isActive ? 2.6 : 2} aria-hidden />
             {badge > 0 && (
               <span
                 aria-label={`${badge} por responder`}
-                className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-on-gold"
+                className="absolute -top-1 right-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-gold px-1 text-[11px] font-bold text-on-gold"
               >
                 {badge}
               </span>
