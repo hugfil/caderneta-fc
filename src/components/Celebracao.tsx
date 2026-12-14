@@ -1,4 +1,4 @@
-import { Share2, Trophy } from 'lucide-react'
+import { Share, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useUserData } from '../data/context'
 import { progress } from '../lib/album'
@@ -64,7 +64,7 @@ export function Celebracao() {
           </p>
           <div className="flex gap-2">
             <Button onClick={() => shareText(shareAchievementText(show.a, album.name))}>
-              <Share2 size={18} /> Partilhar
+              <Share size={18} /> Partilhar
             </Button>
             <Button variant="pri" onClick={() => setShow(null)}>
               Continuar

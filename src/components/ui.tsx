@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronLeft } from 'lucide-react'
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 import { useNavigate } from 'react-router'
-import { badgeColors } from '../lib/color'
+import { sectionColors, textOutline } from '../lib/color'
 
 /** Barra de progresso. */
 export function Bar({ pct, tone = 'pri' }: { pct: number; tone?: 'pri' | 'gold' | 'amber' }) {
@@ -126,29 +126,64 @@ export function Banner({
 export function ClubBadge({
   label,
   color,
+  color2,
+  pattern,
   accent = false,
   className = 'size-9 text-[13px]',
 }: {
   label: ReactNode
   /** Cor da secção (escolhida no editor); o texto ajusta-se para contrastar. */
   color?: string
+  /** Segunda cor (clubes com duas cores) e como se divide: 'v' ou 'h'. */
+  color2?: string
+  pattern?: 'v' | 'h'
   /** Na cor de ação do tema (caderneta ativa ou publicada). */
   accent?: boolean
   className?: string
 }) {
+  const c = color ? sectionColors(color, color2, pattern) : null
   return (
     <span
       className={`grid shrink-0 place-items-center rounded-[10px] border font-d font-bold tracking-[.03em] ${accent ? 'border-transparent bg-pri text-on-pri' : 'border-line'} ${className}`}
       style={
-        color
-          ? (({ bg, fg }) => ({ background: bg, color: fg, borderColor: 'transparent' }))(
-              badgeColors(color),
-            )
+        c
+          ? {
+              background: c.background,
+              color: c.fg,
+              borderColor: 'transparent',
+              // Contorno subtil por dentro: uma cor clara (ex.: branco) não desaparece no fundo.
+              boxShadow: 'inset 0 0 0 1px var(--color-line)',
+              textShadow: c.outline ? textOutline(c.outline) : undefined,
+            }
           : undefined
       }
     >
       {label}
     </span>
+  )
+}
+
+/** Ponto pequeno com a cor da secção (uma ou duas cores, partido a meio). */
+export function SectionDot({
+  color,
+  color2,
+  pattern,
+  className = 'size-2',
+}: {
+  color: string
+  color2?: string
+  pattern?: 'v' | 'h'
+  className?: string
+}) {
+  return (
+    <span
+      aria-hidden
+      className={`shrink-0 rounded-full ${className}`}
+      style={{
+        background: color2 ? sectionColors(color, color2, pattern).background : color,
+        boxShadow: 'inset 0 0 0 1px var(--color-line)',
+      }}
+    />
   )
 }
 

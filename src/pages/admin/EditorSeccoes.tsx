@@ -1,9 +1,16 @@
 import { ArrowDown, ArrowUp, Hash, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/Button'
+import { ColorSheet } from '../../components/ColorSheet'
 import { Sheet } from '../../components/Sheet'
 import { Banner, ClubBadge, Field } from '../../components/ui'
-import { SECTION_COLORS, stickersFromRanges, type AlbumData, type Section } from '../../lib/album'
+import {
+  SECTION_COLORS,
+  stickersFromRanges,
+  type AlbumData,
+  type Section,
+  type SectionPattern,
+} from '../../lib/album'
 import type { Update } from './EditorCaderneta'
 
 interface Editing {
@@ -11,6 +18,8 @@ interface Editing {
   id: string
   name: string
   color: string
+  color2?: string
+  pattern?: SectionPattern
   from: string
   to: string
   generate: boolean // criar já os cromos do intervalo ao guardar
@@ -20,6 +29,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
   const [editing, setEditing] = useState<Editing | null>(null)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmGenerate, setConfirmGenerate] = useState(false)
+  const [colorOpen, setColorOpen] = useState(false)
   const pendingStickers = stickersFromRanges(album)
   const toGenerate = pendingStickers.length
   // Resumo por secção do que "Criar em falta" vai criar (ex.: SCB 100–121: 22 novos).
@@ -51,6 +61,8 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       id: s.id,
       name: s.name,
       color: s.color,
+      color2: s.color2,
+      pattern: s.pattern,
       from: s.range ? String(s.range[0]) : '',
       to: s.range ? String(s.range[1]) : '',
       generate: true,
@@ -100,6 +112,8 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       id,
       name: e.name.trim(),
       color: e.color,
+      // Só grava a segunda cor quando existe (o Firestore não aceita campos undefined).
+      ...(e.color2 ? { color2: e.color2, pattern: e.pattern ?? 'v' } : {}),
       range: from !== null && to !== null ? [from, to] : null,
     }
     const withGenerated = (a: AlbumData): AlbumData =>
@@ -189,6 +203,8 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
                   <ClubBadge
                     label={s.id}
                     color={s.color}
+                    color2={s.color2}
+                    pattern={s.pattern}
                     className="h-9 min-w-9 px-1 text-[12px]"
                   />
                   <span className="min-w-0">
@@ -251,6 +267,8 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
               <ClubBadge
                 label={sec.id}
                 color={sec.color}
+                color2={sec.color2}
+                pattern={sec.pattern}
                 className="h-8 min-w-8 px-1 text-[11px]"
               />
               <span className="min-w-0 flex-1 truncate font-semibold">{sec.name}</span>
@@ -303,28 +321,38 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
             </div>
             <div>
               <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">Cor</span>
-              <div className="mt-1.5 flex flex-wrap items-center gap-2">
-                {SECTION_COLORS.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    aria-label={`Cor ${c}`}
-                    onClick={() => setEditing({ ...e, color: c })}
-                    className={`size-9 rounded-full border-2 ${e.color === c ? 'border-tx' : 'border-transparent'}`}
-                    style={{ background: c }}
-                  />
-                ))}
-                <label className="relative grid size-9 place-items-center overflow-hidden rounded-full border border-line bg-s1 text-[11px] text-tx2">
-                  +
-                  <input
-                    type="color"
-                    aria-label="Outra cor"
-                    value={e.color}
-                    onChange={(ev) => setEditing({ ...e, color: ev.target.value })}
-                    className="absolute inset-0 opacity-0"
-                  />
-                </label>
-              </div>
+              <button
+                type="button"
+                onClick={() => setColorOpen(true)}
+                className="mt-1.5 flex h-14 w-full items-center gap-3 rounded border border-line bg-s1 px-3 text-left focus:border-pri"
+              >
+                <ClubBadge
+                  label={id || 'ABC'}
+                  color={e.color}
+                  color2={e.color2}
+                  pattern={e.pattern}
+                  className="h-9 min-w-11 px-1 text-[12px]"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">
+                    {e.color2
+                      ? `Duas cores · ${e.pattern === 'h' ? 'horizontal' : 'vertical'}`
+                      : 'Uma cor'}
+                  </span>
+                  <span className="block text-[12px] text-tx2 uppercase">
+                    {e.color2 ? `${e.color} · ${e.color2}` : e.color}
+                  </span>
+                </span>
+                <span className="text-[13px] font-bold text-pri">Mudar</span>
+              </button>
+              {colorOpen && (
+                <ColorSheet
+                  label={id}
+                  value={{ color: e.color, color2: e.color2, pattern: e.pattern }}
+                  onApply={(v) => setEditing({ ...e, ...v })}
+                  onClose={() => setColorOpen(false)}
+                />
+              )}
             </div>
             <div className="flex gap-3">
               <Field

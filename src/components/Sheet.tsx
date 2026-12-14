@@ -2,6 +2,10 @@ import { X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
+// Painéis abertos, do mais antigo ao mais recente: só o de cima responde ao Esc e ao Tab
+// (ex.: o seletor de cor aberto por cima do painel da secção).
+const stack: symbol[] = []
+
 /**
  * Painel que sobe do fundo do ecrã (bottom sheet); em tablet e computador abre ao centro.
  * Fecha com o X, a arrastar para baixo, com Esc ou a tocar fora. O foco do teclado entra no
@@ -32,10 +36,13 @@ export function Sheet({
 
   useEffect(() => {
     if (!open) return
+    const me = Symbol()
+    stack.push(me)
     const opener = document.activeElement as HTMLElement | null
     // Foca o painel (não o primeiro campo: no telemóvel isso abriria o teclado sem querer).
     panel.current?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
+      if (stack.at(-1) !== me) return
       if (e.key === 'Escape') return closeRef.current()
       if (e.key !== 'Tab' || !panel.current) return
       const items = panel.current.querySelectorAll<HTMLElement>(
@@ -57,6 +64,7 @@ export function Sheet({
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
     return () => {
+      stack.splice(stack.indexOf(me), 1)
       window.removeEventListener('keydown', onKey)
       document.body.style.overflow = prev
       opener?.focus?.({ preventScroll: true })

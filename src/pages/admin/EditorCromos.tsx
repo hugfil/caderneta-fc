@@ -1,4 +1,4 @@
-import { Plus, Search, Star, Upload } from 'lucide-react'
+import { Plus, Search, Star, Import } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
@@ -106,7 +106,7 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
     <div>
       <div className="flex gap-2">
         <Button className="h-10 text-[13px]" onClick={() => setImporting(true)}>
-          <Upload size={16} /> Importar CSV
+          <Import size={16} /> Importar CSV
         </Button>
         <Button
           className="h-10 text-[13px]"
@@ -177,6 +177,8 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
                 <ClubBadge
                   label={s.section || '?'}
                   color={sec?.color}
+                  color2={sec?.color2}
+                  pattern={sec?.pattern}
                   className={`h-6 min-w-9 px-1 text-[11px] ${sec ? '' : 'border-red text-red'}`}
                 />
               </button>
