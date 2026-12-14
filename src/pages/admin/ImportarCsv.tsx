@@ -84,7 +84,7 @@ export function ImportarCsv({
             value={text}
             onChange={(e) => setText(e.target.value)}
             rows={6}
-            placeholder={'100;Nome do Jogador;GR;SLB;;0\n101;Outro Jogador;DC;SLB;;0'}
+            placeholder={'100;Nome do Jogador;GR;SCB;;0\n101;Outro Jogador;DC;SCB;;0'}
             aria-label="Linhas CSV"
             className="rounded border border-line bg-bg p-3 font-mono text-[12px] text-tx outline-none focus:border-pri"
           />

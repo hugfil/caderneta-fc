@@ -136,7 +136,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
 
       {album.sections.length === 0 ? (
         <p className="mt-6 text-center text-tx2">
-          Ainda não há secções. Cria uma por clube (ex.: SLB · SL Benfica · 100–121).
+          Ainda não há secções. Cria uma por clube (ex.: SCB · SC Braga · 100–121).
         </p>
       ) : (
         <div className="mt-3 rounded-lg border border-line bg-s1">
@@ -206,7 +206,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
                 className="w-28"
                 value={e.id}
                 maxLength={6}
-                placeholder="SLB"
+                placeholder="SCB"
                 autoCapitalize="characters"
                 onChange={(ev) => setEditing({ ...e, id: ev.target.value.toUpperCase() })}
               />
@@ -215,7 +215,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
                 className="flex-1"
                 value={e.name}
                 maxLength={40}
-                placeholder="SL Benfica"
+                placeholder="SC Braga"
                 onChange={(ev) => setEditing({ ...e, name: ev.target.value })}
               />
             </div>

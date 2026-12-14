@@ -92,6 +92,10 @@
   #root {
     min-height: 100%;
   }
+  /* Fundo também no html: com o teclado aberto (Android) a área fora do conteúdo fica da cor da app. */
+  html {
+    background-color: var(--color-bg);
+  }
   body {
     @apply bg-bg font-b text-[14px] text-tx antialiased;
     -webkit-tap-highlight-color: transparent;

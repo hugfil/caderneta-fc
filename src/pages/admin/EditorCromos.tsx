@@ -2,7 +2,7 @@ import { Plus, Search, Star, Upload } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
-import { Banner, ClubBadge, Field } from '../../components/ui'
+import { Banner, ClubBadge, Field, Select as SelectBox } from '../../components/ui'
 import { cmpN, norm, type AlbumData, type Sticker } from '../../lib/album'
 import type { Update } from './EditorCaderneta'
 import { ImportarCsv } from './ImportarCsv'
@@ -141,11 +141,11 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
             className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-tx3"
           />
         </div>
-        <select
+        <SelectBox
           value={section}
           onChange={(ev) => setSection(ev.target.value)}
           aria-label="Filtrar por secção"
-          className="h-10 rounded border border-line bg-s1 px-2 text-tx"
+          className="h-10"
         >
           <option value="">Todas</option>
           {album.sections.map((s) => (
@@ -153,7 +153,7 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
               {s.id}
             </option>
           ))}
-        </select>
+        </SelectBox>
       </div>
 
       <p className="mt-3 mb-1.5 text-[12px] text-tx3">
@@ -304,13 +304,13 @@ function Select({
   return (
     <label className="flex min-w-0 flex-1 flex-col gap-1.5">
       <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">{label}</span>
-      <select
+      <SelectBox
         value={value}
         onChange={(ev) => onChange(ev.target.value)}
-        className="h-12 min-w-0 rounded border border-line bg-s1 px-2 text-[15px] text-tx outline-none focus:border-pri"
+        className="h-12 text-[15px]"
       >
         {children}
-      </select>
+      </SelectBox>
     </label>
   )
 }

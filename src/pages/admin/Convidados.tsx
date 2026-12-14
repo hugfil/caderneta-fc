@@ -63,7 +63,7 @@ export function Convidados() {
   }
 
   async function share() {
-    const text = `Já te dei acesso à Caderneta FC. Entra com a tua conta Google: ${location.origin}`
+    const text = `Já te dei acesso à Caderneta FC. Entra com a conta Google deste email, ou cria conta com email e palavra-passe: ${location.origin}`
     if (navigator.share) await navigator.share({ text }).catch(() => {})
     else await navigator.clipboard.writeText(text)
   }
@@ -71,13 +71,21 @@ export function Convidados() {
   const q = query.trim().toLowerCase()
   const guests = allowed.filter((e) => !admins?.includes(e) && (!q || e.includes(q))).sort()
   const adminList = (admins ?? []).filter((e) => !q || e.includes(q))
+  // Admins também contam como convidados (config/access): mostrar as duas contas à parte.
+  const guestTotal = allowed.filter((e) => !admins?.includes(e)).length
+  const adminTotal = admins?.length ?? 0
+  const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`
 
   return (
-    <main className="mx-auto min-h-dvh max-w-xl px-4 pb-10">
+    <main className="mx-auto max-w-xl px-4 pb-10">
       <TopBar
         title="Convidados"
         back="/perfil"
-        right={admins ? <Badge>{new Set([...admins, ...allowed]).size}</Badge> : null}
+        subtitle={
+          admins
+            ? `${adminTotal + guestTotal} com acesso: ${plural(adminTotal, 'admin', 'admins')}, ${plural(guestTotal, 'convidado', 'convidados')}`
+            : undefined
+        }
       />
 
       <label
@@ -106,7 +114,8 @@ export function Convidados() {
         </Button>
       </div>
       <p className="mt-1.5 text-[12px] text-tx3">
-        Tem de ser o email da conta Google da pessoa. Depois envia-lhe o link da app.
+        Usa o email com que a pessoa vai entrar, seja conta Google ou email e palavra-passe. Depois
+        envia-lhe o link da app.
       </p>
       {error && (
         <div className="mt-3">
@@ -125,40 +134,58 @@ export function Convidados() {
         />
       </div>
 
-      <div className="mt-2 rounded-lg border border-line bg-s1">
-        {!admins && !error && <div className="h-28 animate-pulse" />}
-        {adminList.map((e) => (
-          <Row key={e} email={e}>
-            <Badge>Admin</Badge>
-            {e === me && <span className="text-[12px] text-tx3">Tu</span>}
-          </Row>
-        ))}
-        {guests.map((e) => (
-          <Row key={e} email={e}>
-            <button
-              type="button"
-              aria-label={`Partilhar convite com ${e}`}
-              onClick={share}
-              className="grid size-10 place-items-center text-tx2"
-            >
-              <Share2 size={18} />
-            </button>
-            <button
-              type="button"
-              aria-label={`Remover ${e}`}
-              onClick={() => setRemoving(e)}
-              className="grid size-10 place-items-center text-tx2"
-            >
-              <Trash2 size={18} />
-            </button>
-          </Row>
-        ))}
-        {admins && guests.length === 0 && (
-          <p className="px-4 py-4 text-[13px] text-tx3">
-            {q ? 'Ninguém com esse email.' : 'Ainda não convidaste ninguém.'}
-          </p>
-        )}
-      </div>
+      {!admins && !error && (
+        <div className="mt-2 h-28 animate-pulse rounded-lg border border-line bg-s1" />
+      )}
+      {admins && (
+        <>
+          {adminList.length > 0 && (
+            <>
+              <GroupTitle>Admins</GroupTitle>
+              <div className="rounded-lg border border-line bg-s1">
+                {adminList.map((e) => (
+                  <Row key={e} email={e}>
+                    <Badge>Admin</Badge>
+                    {e === me && <span className="text-[12px] text-tx3">Tu</span>}
+                  </Row>
+                ))}
+              </div>
+            </>
+          )}
+          <GroupTitle>Convidados{q ? '' : ` (${guestTotal})`}</GroupTitle>
+          <div className="rounded-lg border border-line bg-s1">
+            {guests.map((e) => (
+              <Row key={e} email={e}>
+                <button
+                  type="button"
+                  aria-label={`Partilhar convite com ${e}`}
+                  onClick={share}
+                  className="grid size-10 place-items-center text-tx2"
+                >
+                  <Share2 size={18} />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Remover ${e}`}
+                  onClick={() => setRemoving(e)}
+                  className="grid size-10 place-items-center text-tx2"
+                >
+                  <Trash2 size={18} />
+                </button>
+              </Row>
+            ))}
+            {guests.length === 0 && (
+              <p className="px-4 py-4 text-[13px] text-tx3">
+                {!q
+                  ? 'Ainda não convidaste ninguém.'
+                  : adminList.length
+                    ? 'Nenhum convidado com esse email.'
+                    : 'Ninguém com esse email.'}
+              </p>
+            )}
+          </div>
+        </>
+      )}
       <p className="mt-2 text-[12px] text-tx3">
         Para mudar quem é admin, edita o documento config/access na consola do Firebase.
       </p>
@@ -179,6 +206,14 @@ export function Convidados() {
         </div>
       </Sheet>
     </main>
+  )
+}
+
+function GroupTitle({ children }: { children: ReactNode }) {
+  return (
+    <h2 className="mt-4 mb-1.5 text-[11px] font-bold tracking-wider text-tx3 uppercase">
+      {children}
+    </h2>
   )
 }
 
