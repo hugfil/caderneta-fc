@@ -14,7 +14,6 @@ import {
 } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
 import { ExportList } from '../components/ExportList'
 import { Sheet } from '../components/Sheet'
@@ -31,9 +30,8 @@ import { packWhen } from '../lib/pack'
 const CLUBS_PREVIEW = 5
 
 export function Inicio() {
-  const { user } = useAuth()
-  const { album, collection, loading } = useUserData()
-  const first = user?.displayName?.split(' ')[0]
+  const { album, collection, loading, profile } = useUserData()
+  const first = profile.displayName.split(' ')[0]
   const title = first ? `Olá, ${first}` : 'Início'
 
   if (loading) return <div className="h-40 animate-pulse rounded-lg bg-s1" />
@@ -215,6 +213,7 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
                         color={c.color}
                         color2={c.color2}
                         pattern={c.pattern}
+                        image={c.logo}
                         className="h-9 w-11 text-[13px]"
                       />
                       <div className="min-w-0 flex-1">
@@ -313,7 +312,7 @@ function MinhasCadernetas() {
               onClick={() => startAlbum(a.id)}
               className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left"
             >
-              <ClubBadge label={albumBadge(a)} />
+              <ClubBadge label={albumBadge(a)} image={a.icon} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{a.name}</p>
                 <div className="mt-1.5 flex items-center gap-2">

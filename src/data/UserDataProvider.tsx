@@ -20,8 +20,17 @@ import { useAuth } from '../auth/context'
 import { toAlbum, type Album, type AlbumData } from '../lib/album'
 import { db } from '../lib/firebase'
 import { countsAfterUndo, tally, type PackSummary } from '../lib/pack'
-import { UserDataContext, type CollectionDoc, type Pack, type UserDataState } from './context'
+import {
+  UserDataContext,
+  type CollectionDoc,
+  type Pack,
+  type Profile,
+  type UserDataState,
+} from './context'
+import { updateProfile } from 'firebase/auth'
+import { isDataImage } from '../lib/image'
 import { reportError, setPendingWrites } from '../lib/status'
+import { useAlbumLogos } from './logos'
 
 /** Quantas saquetas recentes se mostram no Início (cada uma custa 1 leitura). */
 const RECENT_PACKS = 3
@@ -37,6 +46,11 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   const [profileLoaded, setProfileLoaded] = useState(false)
   const [activeAlbumId, setActiveAlbumId] = useState<string | null>(null)
   const [tradingEnabled, setTradingEnabled] = useState(false)
+  const [profileDoc, setProfileDoc] = useState<{
+    displayName?: string
+    avatar?: string | null
+    photoURL?: string | null
+  }>({})
   const [album, setAlbum] = useState<{ id: string; data: Album | null } | null>(null)
   const [collections, setCollections] = useState<Record<string, CollectionDoc> | null>(null)
 
@@ -47,6 +61,12 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
         (snap) => {
           setActiveAlbumId((snap.get('activeAlbumId') as string | undefined) ?? null)
           setTradingEnabled(snap.get('tradingEnabled') === true)
+          setProfileDoc({
+            displayName: snap.get('displayName'),
+            avatar: snap.get('avatar') ?? null,
+            // Sem campo (perfis antigos): usa a foto da conta.
+            photoURL: snap.get('photoURL'),
+          })
           setProfileLoaded(true)
         },
         (err) => {
@@ -177,6 +197,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   )
 
   const counts = activeAlbumId ? collections?.[activeAlbumId]?.counts : undefined
+  // Logos das secções da caderneta ativa (documento à parte); sem eles mostra-se a cor.
+  const logos = useAlbumLogos(activeAlbumId)
 
   const savePack = useCallback(
     (numbers: string[], summary: PackSummary): Pack | null => {
@@ -223,13 +245,48 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     [uid],
   )
 
+  const profile = useMemo<Profile>(() => {
+    const avatar = isDataImage(profileDoc.avatar) ? profileDoc.avatar : null
+    const accountPhoto = profileDoc.photoURL === undefined ? user?.photoURL : profileDoc.photoURL
+    return {
+      displayName: (
+        profileDoc.displayName ||
+        user?.displayName ||
+        user?.email?.split('@')[0] ||
+        'Colecionador'
+      ).slice(0, 100),
+      avatar,
+      photo: avatar ?? accountPhoto ?? null,
+    }
+  }, [profileDoc, user])
+
+  const saveProfile = useCallback(
+    ({ displayName, photo }: { displayName: string; photo: string | null }) => {
+      const name = displayName.trim().slice(0, 40)
+      const avatar = photo && isDataImage(photo) ? photo : null
+      // A foto da conta Google fica guardada em photoURL; "sem foto" apaga as duas.
+      const photoURL = photo === null ? null : (user?.photoURL ?? null)
+      // Sem await: offline só resolve com rede, mas a cache (e o ecrã) atualizam já.
+      setDoc(doc(db, 'users', uid), { displayName: name, avatar, photoURL }, { merge: true }).catch(
+        (err) => reportError('Não foi possível guardar o perfil', err),
+      )
+      // O nome também vai para a conta (aparece nos emails do Firebase). A foto não: o Auth só
+      // aceita URLs curtos.
+      if (user && name && user.displayName !== name)
+        updateProfile(user, { displayName: name }).catch((err) => reportError('Perfil', err))
+    },
+    [uid, user],
+  )
+
   const value = useMemo<UserDataState>(() => {
     const albumNow = album && album.id === activeAlbumId ? album : null
     return {
+      profile,
+      saveProfile,
       loading: !profileLoaded || !collections || (!!activeAlbumId && !albumNow),
       activeAlbumId,
       tradingEnabled,
-      album: albumNow?.data ?? null,
+      album: albumNow?.data ? { ...albumNow.data, logos: logos ?? {} } : null,
       collection: (activeAlbumId && collections?.[activeAlbumId]) || null,
       collections: collections ?? {},
       setCollectionStatus,
@@ -240,10 +297,13 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       undoPack,
     }
   }, [
+    profile,
+    saveProfile,
     profileLoaded,
     activeAlbumId,
     tradingEnabled,
     album,
+    logos,
     collections,
     packs,
     setCollectionStatus,

@@ -66,6 +66,13 @@ export interface AlbumData {
   stickers: Sticker[]
   totalStickers: number
   version: number
+  /** Imagem da caderneta (data URL, até 12 KB); sem ela mostra-se o texto de albumBadge. */
+  icon?: string
+  /**
+   * Logos das secções por sigla (data URL). Só em memória: grava-se à parte, em
+   * albums/{id}/assets/logos, para o documento da caderneta não crescer.
+   */
+  logos?: Record<string, string>
 }
 
 export interface Album extends AlbumData {
@@ -320,4 +327,16 @@ export function nextStickerDefaults(
   const all = a.stickers.map((s) => Number(s.n)).filter(Number.isInteger)
   const n = (target && missingIn(target)) ?? (all.length ? String(Math.max(...all) + 1) : '1')
   return { section: target?.id ?? '', n }
+}
+
+/**
+ * Separa o que vai para o documento da caderneta dos logos (que têm documento próprio).
+ * Só ficam logos de secções que existem; sem imagem, o campo icon não se grava.
+ */
+export function splitLogos(a: AlbumData): { data: AlbumData; logos: Record<string, string> } {
+  const { logos = {}, icon, ...rest } = a
+  const ids = new Set(a.sections.map((s) => s.id))
+  const kept: Record<string, string> = {}
+  for (const [id, url] of Object.entries(logos)) if (ids.has(id) && url) kept[id] = url
+  return { data: icon ? { ...rest, icon } : rest, logos: kept }
 }

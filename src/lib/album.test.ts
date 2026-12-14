@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  splitLogos,
   emptyAlbum,
   nextStickerDefaults,
   progress,
@@ -135,5 +136,23 @@ describe('nextStickerDefaults (+ Cromo)', () => {
     const a = { sections: [sec('SCB', [10, 12]), sec('FCP', null)], stickers: [] }
     expect(nextStickerDefaults(a)).toEqual({ section: 'SCB', n: '10' })
     expect(nextStickerDefaults(a, 'FCP')).toEqual({ section: 'FCP', n: '1' })
+  })
+})
+
+describe('splitLogos', () => {
+  it('tira os logos do documento e esquece os de secções apagadas', () => {
+    const a = {
+      ...emptyAlbum(),
+      name: 'Liga',
+      sections: [{ id: 'SCB', name: 'SC Braga', color: '#e30613', range: null }],
+      logos: { SCB: 'data:image/webp;base64,AAAA', OLD: 'data:image/webp;base64,BBBB' },
+    }
+    const { data, logos } = splitLogos(a)
+    expect('logos' in data).toBe(false)
+    expect('icon' in data).toBe(false)
+    expect(logos).toEqual({ SCB: 'data:image/webp;base64,AAAA' })
+    expect(splitLogos({ ...a, icon: 'data:image/webp;base64,CC' }).data.icon).toBe(
+      'data:image/webp;base64,CC',
+    )
   })
 })

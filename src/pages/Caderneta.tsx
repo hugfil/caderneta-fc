@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Segmented } from '../components/Segmented'
 import { StickerSheet } from '../components/StickerSheet'
 import { Tile } from '../components/Tile'
-import { Bar, EmptyState, SectionDot } from '../components/ui'
+import { Bar, ClubBadge, EmptyState, SectionDot } from '../components/ui'
 import { useUserData } from '../data/context'
 import { groupBySection, norm, progress, rangeLabel, type Sticker } from '../lib/album'
 
@@ -180,11 +180,19 @@ export function Caderneta() {
               onClick={() => jumpTo(g.section.id)}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-tx/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
             >
-              <SectionDot
-                color={g.section.color}
-                color2={g.section.color2}
-                pattern={g.section.pattern}
-              />
+              {album?.logos?.[g.section.id] ? (
+                <img
+                  src={album.logos[g.section.id]}
+                  alt=""
+                  className="size-5 shrink-0 object-contain"
+                />
+              ) : (
+                <SectionDot
+                  color={g.section.color}
+                  color2={g.section.color2}
+                  pattern={g.section.pattern}
+                />
+              )}
               <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.section.id}</b>
               {p.have}/{p.total}
             </button>
@@ -222,7 +230,17 @@ export function Caderneta() {
       {visible.map((g) => (
         <div key={g.section.id} id={`sec-${g.section.id}`} className="scroll-mt-16">
           <div className="mt-5 mb-2 flex items-end justify-between gap-3">
-            <div className="min-w-0">
+            {album?.logos?.[g.section.id] && (
+              <ClubBadge
+                label={g.section.id}
+                image={album.logos[g.section.id]}
+                color={g.section.color}
+                color2={g.section.color2}
+                pattern={g.section.pattern}
+                className="size-11 self-center"
+              />
+            )}
+            <div className="min-w-0 flex-1">
               <h2 className="truncate font-d text-[26px] leading-none font-bold uppercase">
                 {g.section.name}
               </h2>

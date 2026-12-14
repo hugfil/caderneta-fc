@@ -128,10 +128,13 @@ export function ClubBadge({
   color,
   color2,
   pattern,
+  image,
   accent = false,
   className = 'size-9 text-[13px]',
 }: {
   label: ReactNode
+  /** Logo (data URL): fica centrado por cima da cor e a sigla passa a só ser lida em voz alta. */
+  image?: string | null
   /** Cor da secção (escolhida no editor); o texto ajusta-se para contrastar. */
   color?: string
   /** Segunda cor (clubes com duas cores) e como se divide: 'v' ou 'h'. */
@@ -144,7 +147,7 @@ export function ClubBadge({
   const c = color ? sectionColors(color, color2, pattern) : null
   return (
     <span
-      className={`grid shrink-0 place-items-center rounded-[10px] border font-d font-bold tracking-[.03em] ${accent ? 'border-transparent bg-pri text-on-pri' : 'border-line'} ${className}`}
+      className={`relative grid shrink-0 place-items-center rounded-[10px] border font-d font-bold tracking-[.03em] ${accent ? 'border-transparent bg-pri text-on-pri' : 'border-line'} ${className}`}
       style={
         c
           ? {
@@ -160,7 +163,19 @@ export function ClubBadge({
           : undefined
       }
     >
-      {label}
+      {image ? (
+        <>
+          <img
+            src={image}
+            alt=""
+            className="absolute inset-[11%] size-[78%] object-contain"
+            draggable={false}
+          />
+          <span className="sr-only">{label}</span>
+        </>
+      ) : (
+        label
+      )}
     </span>
   )
 }

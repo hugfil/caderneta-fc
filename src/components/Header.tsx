@@ -15,11 +15,14 @@ export function Header() {
         to="/cadernetas"
         className="flex h-9 min-w-0 items-center gap-2 rounded-full border border-line bg-s1 pr-3 pl-1.5 font-d text-[17px] font-semibold uppercase"
       >
-        {album && (
-          <span className="grid size-6 shrink-0 place-items-center rounded-full bg-pri text-[12px] font-bold text-on-pri">
-            {albumBadge(album)}
-          </span>
-        )}
+        {album &&
+          (album.icon ? (
+            <img src={album.icon} alt="" className="size-6 shrink-0 rounded-full object-contain" />
+          ) : (
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-pri text-[12px] font-bold text-on-pri">
+              {albumBadge(album)}
+            </span>
+          ))}
         <span className={`truncate ${album ? '' : 'pl-2.5'}`}>
           {album ? album.name : loading ? '…' : 'Escolher caderneta'}
         </span>

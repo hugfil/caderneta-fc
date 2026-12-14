@@ -84,9 +84,10 @@ function toListing(d: DocumentData): Listing {
 export function TradesProvider({ children }: { children: ReactNode }) {
   const { user } = useAuth()
   const uid = user!.uid
-  const displayName = (user?.displayName || user?.email?.split('@')[0] || 'Convidado').slice(0, 100)
-  const photoURL = user?.photoURL ?? null
-  const { tradingEnabled, collections, album } = useUserData()
+  // Nome e foto do perfil editado na app (senão os da conta).
+  const { tradingEnabled, collections, album, profile } = useUserData()
+  const displayName = profile.displayName
+  const photoURL = profile.photo
 
   // --- Propostas em tempo real --------------------------------------------
   const [trades, setTrades] = useState<Trade[] | null>(null)
@@ -132,7 +133,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
           continue
         }
         const lists = listingLists(c.counts)
-        const k = `${displayName}|${listsKey(lists)}`
+        const k = `${displayName}|${photoURL}|${listsKey(lists)}`
         if (localStorage.getItem(key) === k) continue
         setDoc(ref, { uid, albumId, displayName, photoURL, ...lists, updatedAt: serverTimestamp() })
           .then(() => localStorage.setItem(key, k))
