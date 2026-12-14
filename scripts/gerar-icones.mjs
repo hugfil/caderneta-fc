@@ -1,7 +1,7 @@
 // Gera o ícone da app (public/): favicon.svg, icon-192.png, icon-512.png, icon-maskable-512.png
 // e apple-touch-icon.png, a partir de um desenho em SVG feito aqui (sem fontes externas).
-// Uso: node scripts/gerar-icones.mjs [a|b|c|d|e|f]   (precisa do Playwright com o Chromium instalado)
-//   a = cromo cheio, b = cromo e bola, c = duas cartas, d/e = duas cartas e bola realista, f = duas cartas e bola moderna
+// Uso: node scripts/gerar-icones.mjs [a|b|c|d|e|f|g]   (precisa do Playwright com o Chromium instalado)
+//   a = cromo cheio, b = cromo e bola, c = duas cartas, d/e = duas cartas e bola realista, f = duas cartas e bola moderna, g = duas cartas e bola viva
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 
@@ -184,6 +184,70 @@ const modernBall = (x, y, r, id) => {
   </g>`
 }
 
+// Bola "viva" (desenho próprio, sem marcas): branca, painéis com costuras curvas e, ao longo de
+// cada costura, faixas pinceladas em degradê com as cores da app (azul, ciano, verde, laranja).
+const vividBall = (x, y, r, id) => {
+  const k = (n) => (n * r).toFixed(1)
+  // Três costuras curvas de borda a borda, que dividem a frente em painéis.
+  const seams = [
+    `M${k(-1.05)} ${k(-0.25)} C${k(-0.45)} ${k(-0.55)} ${k(0.25)} ${k(-0.15)} ${k(0.45)} ${k(-1.05)}`,
+    `M${k(0.2)} ${k(-0.35)} C${k(0.55)} ${k(0.1)} ${k(0.75)} ${k(0.2)} ${k(1.05)} ${k(0.05)}`,
+    `M${k(-0.95)} ${k(0.55)} C${k(-0.35)} ${k(0.2)} ${k(0.1)} ${k(0.55)} ${k(0.35)} ${k(1.05)}`,
+    `M${k(-0.2)} ${k(0.38)} C${k(-0.05)} ${k(0.05)} ${k(0.05)} ${k(-0.2)} ${k(0.2)} ${k(-0.35)}`,
+  ]
+  const grads = [
+    ['#1D4ED8', '#22D3EE', PRI],
+    ['#FB923C', '#FBBF24', PRI],
+    [PRI, '#22D3EE', '#1D4ED8'],
+    ['#FB923C', '#1D4ED8', '#1D4ED8'],
+  ]
+  const defs = grads
+    .map(
+      (g, i) =>
+        `<linearGradient id="${id}-g${i}" x1="0" y1="0" x2="1" y2="1">${g.map((c, j) => `<stop offset="${j / (g.length - 1)}" stop-color="${c}"/>`).join('')}</linearGradient>`,
+    )
+    .join('')
+  // Cada costura leva um feixe de riscas finas ao lado (como pinceladas), de comprimentos
+  // diferentes e em degradê; a costura fica por cima, fina e cinzenta.
+  const offs = [-0.27, -0.18, -0.09, 0, 0.09, 0.18, 0.27]
+  const bands = seams
+    .map((d, i) =>
+      offs
+        .map((o, j) => {
+          const len = 0.72 - Math.abs(o) * 1.3
+          return `<path d="${d}" transform="translate(${k(o * 0.5)} ${k(o)})" pathLength="1" fill="none" stroke="url(#${id}-g${i})" stroke-width="${k(0.075)}" stroke-linecap="round" stroke-dasharray="${len.toFixed(2)} 2" stroke-dashoffset="${(-(0.5 - len / 2) + (j % 2) * 0.04).toFixed(2)}"/>`
+        })
+        .join(''),
+    )
+    .join('')
+  const lines = seams
+    .map(
+      (d) =>
+        `<path d="${d}" fill="none" stroke="#94A3B8" stroke-width="${k(0.03)}" stroke-linecap="round"/>`,
+    )
+    .join('')
+  return `
+  <g transform="translate(${x} ${y})">
+    <defs>
+      ${defs}
+      <radialGradient id="${id}-s" cx="0.36" cy="0.3" r="0.8">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+        <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="0.8" stop-color="#0B0F19" stop-opacity="0.18"/>
+        <stop offset="1" stop-color="#0B0F19" stop-opacity="0.55"/>
+      </radialGradient>
+      <clipPath id="${id}-c"><circle r="${r}"/></clipPath>
+    </defs>
+    <circle r="${r + 12}" fill="${BG}"/>
+    <g clip-path="url(#${id}-c)">
+      <circle r="${r}" fill="#F8FAFC"/>
+      ${bands}
+      ${lines}
+      <circle r="${r}" fill="url(#${id}-s)"/>
+    </g>
+  </g>`
+}
+
 const designs = {
   a: card(PRI, 256, 256, -8, `<g transform="translate(0 6)">${fc(INK)}</g>`),
   b: card(PRI, 236, 250, -8, `<g transform="translate(0 -20)">${fc(INK)}</g>`) + ball(352, 360, 82),
@@ -205,6 +269,11 @@ const designs = {
     card(PRI2 + '55', 278, 236, 12) +
     card(PRI, 218, 252, -8, `<g transform="translate(0 -28)">${fc(INK)}</g>`) +
     modernBall(352, 366, 92, 'f'),
+  // g: como a d, com a bola viva (faixas em degradê)
+  g:
+    card(PRI2 + '55', 278, 236, 12) +
+    card(PRI, 218, 252, -8, `<g transform="translate(0 -28)">${fc(INK)}</g>`) +
+    vividBall(352, 366, 92, 'g'),
 }
 // any: fundo com cantos redondos; maskable/apple: fundo a toda a área e desenho a 80% (zona segura).
 const svg = (inner, mode) => {
@@ -227,7 +296,7 @@ if (choice === 'todas') {
   process.exit(0)
 }
 const inner = designs[choice]
-if (!inner) throw new Error(`Desenho desconhecido: ${choice} (usa a, b, c, d, e ou f)`)
+if (!inner) throw new Error(`Desenho desconhecido: ${choice} (usa uma letra de a a g)`)
 const any = svg(inner, 'any')
 const full = svg(inner, 'maskable')
 fs.writeFileSync(out + 'favicon.svg', any + '\n')
