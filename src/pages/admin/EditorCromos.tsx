@@ -3,7 +3,7 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { Banner, ClubBadge, Field, Select as SelectBox } from '../../components/ui'
-import { cmpN, norm, type AlbumData, type Sticker } from '../../lib/album'
+import { cmpN, nextStickerDefaults, norm, type AlbumData, type Sticker } from '../../lib/album'
 import type { Update } from './EditorCaderneta'
 import { ImportarCsv } from './ImportarCsv'
 
@@ -43,18 +43,10 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
   }, [album.stickers, query, section, sectionOrder])
 
   function openNew() {
-    const nums = album.stickers.map((s) => Number(s.n)).filter(Number.isInteger)
-    const next = nums.length ? String(Math.max(...nums) + 1) : '1'
+    const next = nextStickerDefaults(album, section)
     setEditing({
       original: null,
-      s: {
-        n: next,
-        name: '',
-        pos: '',
-        section: section || album.sections.at(-1)?.id || '',
-        type: '',
-        rarity: 0,
-      },
+      s: { n: next.n, name: '', pos: '', section: next.section, type: '', rarity: 0 },
     })
   }
 
