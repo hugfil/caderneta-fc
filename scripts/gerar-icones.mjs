@@ -1,7 +1,7 @@
 // Gera o ícone da app (public/): favicon.svg, icon-192.png, icon-512.png, icon-maskable-512.png
 // e apple-touch-icon.png, a partir de um desenho em SVG feito aqui (sem fontes externas).
-// Uso: node scripts/gerar-icones.mjs [a|b|c|d|e]   (precisa do Playwright com o Chromium instalado)
-//   a = cromo cheio, b = cromo e bola, c = duas cartas, d/e = duas cartas e bola realista
+// Uso: node scripts/gerar-icones.mjs [a|b|c|d|e|f]   (precisa do Playwright com o Chromium instalado)
+//   a = cromo cheio, b = cromo e bola, c = duas cartas, d/e = duas cartas e bola realista, f = duas cartas e bola moderna
 import fs from 'node:fs'
 import { createRequire } from 'node:module'
 
@@ -148,6 +148,42 @@ const realBall = (x, y, r, id) => {
   </g>`
 }
 
+// Bola moderna (genérica, de painéis curvos): 3 lâminas curvas verdes a partir do centro, costuras
+// curvas entre elas e o mesmo sombreado esférico da clássica.
+const modernBall = (x, y, r, id) => {
+  const k = (n) => (n * r).toFixed(1)
+  // Lâmina larga: do centro até à borda (de -95° a -25°), com lados curvos em espiral.
+  const pt = (deg, f = 1) => {
+    const t = (deg * Math.PI) / 180
+    return `${k(f * Math.cos(t))} ${k(f * Math.sin(t))}`
+  }
+  const blade = `M0 0 Q${pt(-150, 0.55)} ${pt(-95, 1.02)} A${k(1.02)} ${k(1.02)} 0 0 1 ${pt(-25, 1.02)} Q${pt(-80, 0.45)} 0 0 Z`
+  const seam = `M0 0 Q${pt(-150, 0.55)} ${pt(-95, 1.02)}`
+  const rotd = (a, inner) => `<g transform="rotate(${a})">${inner}</g>`
+  return `
+  <g transform="translate(${x} ${y})">
+    <defs>
+      <radialGradient id="${id}-s" cx="0.36" cy="0.3" r="0.8">
+        <stop offset="0" stop-color="#fff" stop-opacity="0.35"/>
+        <stop offset="0.45" stop-color="#fff" stop-opacity="0"/>
+        <stop offset="0.8" stop-color="#0B0F19" stop-opacity="0.18"/>
+        <stop offset="1" stop-color="#0B0F19" stop-opacity="0.55"/>
+      </radialGradient>
+      <clipPath id="${id}-c"><circle r="${r}"/></clipPath>
+    </defs>
+    <circle r="${r + 12}" fill="${BG}"/>
+    <g clip-path="url(#${id}-c)">
+      <circle r="${r}" fill="#F8FAFC"/>
+      <g transform="rotate(-18)">
+        ${[0, 120, 240].map((a) => rotd(a, `<path d="${blade}" fill="${PRI}"/>`)).join('')}
+        ${[0, 120, 240].map((a) => rotd(a, `<path d="${seam}" fill="none" stroke="${BG}" stroke-width="${k(0.07)}" stroke-linecap="round"/>`)).join('')}
+        <circle r="${k(0.1)}" fill="${BG}"/>
+      </g>
+      <circle r="${r}" fill="url(#${id}-s)"/>
+    </g>
+  </g>`
+}
+
 const designs = {
   a: card(PRI, 256, 256, -8, `<g transform="translate(0 6)">${fc(INK)}</g>`),
   b: card(PRI, 236, 250, -8, `<g transform="translate(0 -20)">${fc(INK)}</g>`) + ball(352, 360, 82),
@@ -164,6 +200,11 @@ const designs = {
     card(PRI2 + '55', 300, 226, 14) +
     card(PRI, 212, 226, -12, `<g transform="translate(0 -40)">${fc(INK)}</g>`) +
     realBall(268, 372, 100, 'e'),
+  // f: como a d, com a bola moderna
+  f:
+    card(PRI2 + '55', 278, 236, 12) +
+    card(PRI, 218, 252, -8, `<g transform="translate(0 -28)">${fc(INK)}</g>`) +
+    modernBall(352, 366, 92, 'f'),
 }
 // any: fundo com cantos redondos; maskable/apple: fundo a toda a área e desenho a 80% (zona segura).
 const svg = (inner, mode) => {
@@ -186,7 +227,7 @@ if (choice === 'todas') {
   process.exit(0)
 }
 const inner = designs[choice]
-if (!inner) throw new Error(`Desenho desconhecido: ${choice} (usa a, b, c, d ou e)`)
+if (!inner) throw new Error(`Desenho desconhecido: ${choice} (usa a, b, c, d, e ou f)`)
 const any = svg(inner, 'any')
 const full = svg(inner, 'maskable')
 fs.writeFileSync(out + 'favicon.svg', any + '\n')
