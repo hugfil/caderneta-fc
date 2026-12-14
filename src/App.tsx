@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { useEffect, type ComponentType } from 'react'
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 import { useAuth } from './auth/context'
 import { Layout } from './components/Layout'
@@ -95,6 +95,13 @@ const router = createBrowserRouter([
 
 export default function App() {
   const { status } = useAuth()
+
+  // Sem sessão, o endereço volta a "/": ao sair da conta não fica /perfil no ecrã de entrada,
+  // e ao entrar abre sempre o Início.
+  useEffect(() => {
+    if (status === 'signedOut' && router.state.location.pathname !== '/')
+      void router.navigate('/', { replace: true })
+  }, [status])
 
   switch (status) {
     case 'loading':

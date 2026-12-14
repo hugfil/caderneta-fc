@@ -1,5 +1,5 @@
-import { ChevronLeft } from 'lucide-react'
-import type { InputHTMLAttributes, ReactNode } from 'react'
+import { ChevronDown, ChevronLeft } from 'lucide-react'
+import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
 import { useNavigate } from 'react-router'
 import { badgeColors } from '../lib/color'
 
@@ -220,5 +220,33 @@ export function ProgressRing({
         <small className="text-[11px] font-semibold text-tx2">{label}</small>
       </div>
     </div>
+  )
+}
+
+/**
+ * Menu de escolha (<select>) com a seta da app: a seta nativa sai e o chevron fica a 12 px da
+ * borda direita, com espaço reservado para o texto não passar por baixo. Altura, cor e borda
+ * vêm de className, como num campo de texto.
+ */
+export function Select({
+  className = '',
+  wrapperClassName = '',
+  children,
+  ...props
+}: SelectHTMLAttributes<HTMLSelectElement> & { wrapperClassName?: string }) {
+  return (
+    <span className={`relative inline-flex min-w-0 ${wrapperClassName}`}>
+      <select
+        {...props}
+        className={`w-full min-w-0 appearance-none rounded border border-line bg-s1 pr-10 pl-3 text-tx outline-none focus:border-pri ${className}`}
+      >
+        {children}
+      </select>
+      <ChevronDown
+        size={18}
+        aria-hidden
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-tx2"
+      />
+    </span>
   )
 }

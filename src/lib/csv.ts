@@ -13,9 +13,9 @@ import {
 export const CSV_HEADER = 'numero;nome;posicao;secao;tipo;raridade'
 
 export const CSV_TEMPLATE = `${CSV_HEADER}
-1;Emblema;;SLB;emblema;0
-2;Nome do Jogador;GR;SLB;;0
-3;Outro Jogador;DC;SLB;;0
+1;Emblema;;SCB;emblema;0
+2;Nome do Jogador;GR;SCB;;0
+3;Outro Jogador;DC;SCB;;0
 E1;Estrela X;AV;ESP;especial;2
 `
 
