@@ -1,4 +1,4 @@
-import { Copy, Share2 } from 'lucide-react'
+import { Copy, Share } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import type { Album, Counts } from '../lib/album'
 import { canShare, copyText, shareText } from '../lib/share'
@@ -52,7 +52,7 @@ export function ExportList({ album, counts }: { album: Album; counts: Counts }) 
             if (r === 'whatsapp') say('A abrir o WhatsApp…')
           }}
         >
-          <Share2 size={18} /> {canShare() ? 'Partilhar' : 'WhatsApp'}
+          <Share size={18} /> {canShare() ? 'Partilhar' : 'WhatsApp'}
         </Button>
       </div>
       <p className="text-center text-[12px] text-tx3">

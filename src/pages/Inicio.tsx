@@ -7,7 +7,7 @@ import {
   Layers,
   Plus,
   Search,
-  Share2,
+  Share,
   Star,
   Trophy,
   Undo2,
@@ -158,7 +158,7 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
               onClick={() => setSharing(true)}
               className="grid h-12 w-14 shrink-0 place-items-center rounded border border-line bg-s2 text-tx"
             >
-              <Share2 size={20} />
+              <Share size={20} />
             </button>
           </div>
 
@@ -210,7 +210,13 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
                       to={`/caderneta?sec=${encodeURIComponent(c.id)}`}
                       className="flex items-center gap-3 px-3.5 py-2.5"
                     >
-                      <ClubBadge label={c.id} color={c.color} className="h-9 w-11 text-[13px]" />
+                      <ClubBadge
+                        label={c.id}
+                        color={c.color}
+                        color2={c.color2}
+                        pattern={c.pattern}
+                        className="h-9 w-11 text-[13px]"
+                      />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
                           <p className="truncate font-semibold">{c.name}</p>

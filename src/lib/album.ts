@@ -8,8 +8,38 @@ export interface Section {
   id: string // sigla, ex.: "SLB"
   name: string
   color: string
+  /** Segunda cor (clubes com duas cores), opcional. */
+  color2?: string
+  /** Como se dividem as duas cores: 'v' = esquerda/direita, 'h' = cima/baixo. */
+  pattern?: SectionPattern
   range: [number, number] | null // intervalo de números, opcional
 }
+
+export type SectionPattern = 'v' | 'h'
+
+/** Cores típicas de clubes, para o seletor de cor das secções. */
+export const CLUB_COLORS: { hex: string; name: string }[] = [
+  { hex: '#e30613', name: 'Vermelho' },
+  { hex: '#a50021', name: 'Encarnado escuro' },
+  { hex: '#7a1f2b', name: 'Grená' },
+  { hex: '#f26b1d', name: 'Laranja' },
+  { hex: '#ffd200', name: 'Amarelo' },
+  { hex: '#c9a227', name: 'Dourado' },
+  { hex: '#0a8a3a', name: 'Verde' },
+  { hex: '#0b5d3b', name: 'Verde-escuro' },
+  { hex: '#65a30d', name: 'Verde-lima' },
+  { hex: '#5bb4e5', name: 'Azul-celeste' },
+  { hex: '#1d4ed8', name: 'Azul' },
+  { hex: '#0b2a5b', name: 'Azul-escuro' },
+  { hex: '#0891b2', name: 'Ciano' },
+  { hex: '#6d28d9', name: 'Roxo' },
+  { hex: '#db2777', name: 'Rosa' },
+  { hex: '#7c4a1e', name: 'Castanho' },
+  { hex: '#6b7280', name: 'Cinzento' },
+  { hex: '#111827', name: 'Antracite' },
+  { hex: '#ffffff', name: 'Branco' },
+  { hex: '#000000', name: 'Preto' },
+]
 
 /** Categoria de cromos especiais (ex.: "Estrelas", "Emblemas"). */
 export interface Category {

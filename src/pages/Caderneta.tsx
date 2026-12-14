@@ -4,7 +4,7 @@ import { Link, useSearchParams } from 'react-router'
 import { Segmented } from '../components/Segmented'
 import { StickerSheet } from '../components/StickerSheet'
 import { Tile } from '../components/Tile'
-import { Bar, EmptyState } from '../components/ui'
+import { Bar, EmptyState, SectionDot } from '../components/ui'
 import { useUserData } from '../data/context'
 import { groupBySection, norm, progress, rangeLabel, type Sticker } from '../lib/album'
 
@@ -180,7 +180,11 @@ export function Caderneta() {
               onClick={() => jumpTo(g.section.id)}
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-tx/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
             >
-              <span className="size-2 rounded-full" style={{ background: g.section.color }} />
+              <SectionDot
+                color={g.section.color}
+                color2={g.section.color2}
+                pattern={g.section.pattern}
+              />
               <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.section.id}</b>
               {p.have}/{p.total}
             </button>

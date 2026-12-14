@@ -1,5 +1,5 @@
 import { arrayRemove, arrayUnion, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
-import { Mail, Search, Share2, Trash2 } from 'lucide-react'
+import { Mail, Search, Share, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
 import { Button } from '../../components/Button'
@@ -162,7 +162,7 @@ export function Convidados() {
                   onClick={share}
                   className="grid size-10 place-items-center text-tx2"
                 >
-                  <Share2 size={18} />
+                  <Share size={18} />
                 </button>
                 <button
                   type="button"
