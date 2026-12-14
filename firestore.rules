@@ -51,6 +51,16 @@ service cloud.firestore {
         && (resource.data.status in ['published', 'archived'] || isAdmin());
       allow create, update: if isAdmin() && validAlbum(request.resource.data);
       allow delete: if isAdmin() && resource.data.status == 'draft';
+
+      // Logos das secções ({ sigla: dataURL WebP até 12 KB }), à parte para a caderneta não
+      // crescer. Leem-se nas mesmas condições da caderneta; só os admins os gravam.
+      match /assets/{assetId} {
+        allow read: if isInvited()
+          && (isAdmin()
+              || get(/databases/$(database)/documents/albums/$(albumId)).data.status in ['published', 'archived']);
+        allow write: if isAdmin() && assetId == 'logos'
+          && (request.resource == null || request.resource.data.size() <= 200);
+      }
     }
 
     function validAlbum(d) {
@@ -59,12 +69,16 @@ service cloud.firestore {
         && d.status in ['draft', 'published', 'archived']
         && d.sections is list && d.sections.size() <= 200
         && d.categories is list && d.categories.size() <= 50
-        && d.stickers is list && d.stickers.size() <= 5000;
+        && d.stickers is list && d.stickers.size() <= 5000
+        && !('logos' in d)
+        // Imagem da caderneta: data URL de até 12 KB.
+        && (!('icon' in d) || (d.icon is string && d.icon.size() <= 16500));
     }
 
     // Perfil: só o próprio (e só se for convidado).
     match /users/{uid} {
-      allow read, write: if isInvited() && isMe(uid);
+      allow read, delete: if isInvited() && isMe(uid);
+      allow create, update: if isInvited() && isMe(uid) && validUser(request.resource.data);
 
       // Coleção de uma caderneta: 1 documento com counts { "104": 3, ... }.
       match /collections/{albumId} {
@@ -77,6 +91,13 @@ service cloud.firestore {
           allow create: if isInvited() && isMe(uid) && validPack(request.resource.data);
         }
       }
+    }
+
+    // Perfil editável: nome até 40 (100 para contas antigas) e foto em data URL até 16 KB.
+    function validUser(d) {
+      return (!('displayName' in d) || (d.displayName is string && d.displayName.size() <= 100))
+        && (!('avatar' in d) || d.avatar == null
+            || (d.avatar is string && d.avatar.size() <= 22000 && d.avatar.matches('^data:image/.*')));
     }
 
     function validPack(d) {
@@ -114,7 +135,7 @@ service cloud.firestore {
         && d.keys().hasAll(['uid', 'albumId', 'displayName', 'haves', 'owned', 'updatedAt'])
         && d.albumId is string && d.albumId.size() > 0
         && d.displayName is string && d.displayName.size() <= 100
-        && (!('photoURL' in d) || d.photoURL == null || (d.photoURL is string && d.photoURL.size() <= 1000))
+        && (!('photoURL' in d) || d.photoURL == null || (d.photoURL is string && d.photoURL.size() <= 24000))
         && d.haves is list && d.haves.size() <= 5000
         && d.owned is list && d.owned.size() <= 5000
         && d.updatedAt == request.time;

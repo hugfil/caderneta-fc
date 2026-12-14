@@ -1,15 +1,19 @@
-import { doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore'
+import { doc, getDoc, serverTimestamp, writeBatch } from 'firebase/firestore'
 import { AlertTriangle, CircleAlert } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useBlocker, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { Segmented } from '../../components/Segmented'
 import { Sheet } from '../../components/Sheet'
-import { Banner, Field, TopBar } from '../../components/ui'
+import { ImageSheet } from '../../components/ImageSheet'
+import { Banner, ClubBadge, Field, TopBar } from '../../components/ui'
+import { LOGO_SPEC } from '../../lib/image'
 import {
+  albumBadge,
   emptyAlbum,
   finalizeAlbum,
   newAlbumId,
+  splitLogos,
   STATUS_LABEL,
   toAlbum,
   validateAlbum,
@@ -17,6 +21,7 @@ import {
   type AlbumStatus,
 } from '../../lib/album'
 import { db } from '../../lib/firebase'
+import { logosRef, readLogos } from '../../data/logos'
 import { EditorCromos } from './EditorCromos'
 import { EditorEspeciais } from './EditorEspeciais'
 import { EditorSeccoes } from './EditorSeccoes'
@@ -43,10 +48,18 @@ export function EditorCaderneta() {
 
   useEffect(() => {
     if (isNew) return
-    getDoc(doc(db, 'albums', routeId!))
-      .then((snap) => {
+    Promise.all([
+      getDoc(doc(db, 'albums', routeId!)),
+      // Os logos vivem num documento à parte (pode ainda não existir).
+      getDoc(logosRef(routeId!)).catch((err) => {
+        reportError('Logos', err)
+        return null
+      }),
+    ])
+      .then(([snap, logosSnap]) => {
         if (!snap.exists()) return setLoadError(true)
-        const { id: _id, ...data } = toAlbum(snap.id, snap.data() as AlbumData)
+        const { id: _id, ...rest } = toAlbum(snap.id, snap.data() as AlbumData)
+        const data = { ...rest, logos: readLogos(logosSnap?.data()) }
         setAlbum(data)
         setSavedJson(JSON.stringify(data))
       })
@@ -84,13 +97,20 @@ export function EditorCaderneta() {
     setBusy(true)
     setMessage(null)
     const id = albumId ?? newAlbumId(`${album.name} ${album.season}`)
-    const data = finalizeAlbum({
+    const final = finalizeAlbum({
       ...album,
       status: status ?? album.status,
       version: album.version + 1,
     })
+    const { data: albumDoc, logos } = splitLogos(final)
+    const data = { ...albumDoc, logos }
+    const savedLogos = savedJson ? JSON.stringify(JSON.parse(savedJson).logos ?? {}) : '{}'
     try {
-      await setDoc(doc(db, 'albums', id), { ...data, updatedAt: serverTimestamp() })
+      // Caderneta e logos gravam juntos; os logos só se escrevem quando mudaram.
+      const batch = writeBatch(db)
+      batch.set(doc(db, 'albums', id), { ...albumDoc, updatedAt: serverTimestamp() })
+      if (JSON.stringify(logos) !== savedLogos) batch.set(logosRef(id), logos)
+      await batch.commit()
       setAlbum(data)
       setSavedJson(JSON.stringify(data))
       setMessage({
@@ -291,8 +311,53 @@ export function EditorCaderneta() {
 
 function InfoTab({ album, update }: { album: AlbumData; update: Update }) {
   const specials = album.stickers.filter((s) => s.type).length
+  const [imageOpen, setImageOpen] = useState(false)
   return (
     <div className="flex flex-col gap-4">
+      <div>
+        <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">Imagem</span>
+        <button
+          type="button"
+          onClick={() => setImageOpen(true)}
+          className="mt-1.5 flex h-16 w-full items-center gap-3 rounded border border-line bg-s1 px-3 text-left focus:border-pri"
+        >
+          <ClubBadge
+            label={albumBadge(album)}
+            image={album.icon}
+            accent
+            className="size-11 text-[15px]"
+          />
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">
+              {album.icon ? 'Imagem da caderneta' : `Texto automático “${albumBadge(album)}”`}
+            </span>
+            <span className="block text-[12px] text-tx2">
+              Aparece no topo da app e nas listas de cadernetas
+            </span>
+          </span>
+          <span className="text-[13px] font-bold text-pri">
+            {album.icon ? 'Mudar' : 'Escolher'}
+          </span>
+        </button>
+        {imageOpen && (
+          <ImageSheet
+            title="Imagem da caderneta"
+            spec={LOGO_SPEC}
+            value={album.icon ?? null}
+            preview={(img) => (
+              <ClubBadge
+                label={albumBadge(album)}
+                image={img}
+                accent
+                className="size-16 shrink-0 text-[20px]"
+              />
+            )}
+            hint="Ideal: PNG quadrado de 512×512 px com fundo transparente e 8% de margem. A app reduz para 128 px (até 12 KB)."
+            onApply={(img) => update(({ icon: _old, ...a }) => (img ? { ...a, icon: img } : a))}
+            onClose={() => setImageOpen(false)}
+          />
+        )}
+      </div>
       <Field
         label="Nome"
         value={album.name}

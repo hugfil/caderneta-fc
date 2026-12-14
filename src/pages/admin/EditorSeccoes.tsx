@@ -2,6 +2,7 @@ import { ArrowDown, ArrowUp, Hash, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '../../components/Button'
 import { ColorSheet } from '../../components/ColorSheet'
+import { ImageSheet } from '../../components/ImageSheet'
 import { Sheet } from '../../components/Sheet'
 import { Banner, ClubBadge, Field } from '../../components/ui'
 import {
@@ -11,6 +12,7 @@ import {
   type Section,
   type SectionPattern,
 } from '../../lib/album'
+import { LOGO_SPEC } from '../../lib/image'
 import type { Update } from './EditorCaderneta'
 
 interface Editing {
@@ -20,6 +22,7 @@ interface Editing {
   color: string
   color2?: string
   pattern?: SectionPattern
+  logo: string | null
   from: string
   to: string
   generate: boolean // criar já os cromos do intervalo ao guardar
@@ -30,6 +33,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [confirmGenerate, setConfirmGenerate] = useState(false)
   const [colorOpen, setColorOpen] = useState(false)
+  const [logoOpen, setLogoOpen] = useState(false)
   const pendingStickers = stickersFromRanges(album)
   const toGenerate = pendingStickers.length
   // Resumo por secção do que "Criar em falta" vai criar (ex.: SCB 100–121: 22 novos).
@@ -48,6 +52,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       id: '',
       name: '',
       color: SECTION_COLORS[album.sections.length % SECTION_COLORS.length],
+      logo: null,
       from: last ? String(last[1] + 1) : '',
       to: '',
       generate: true,
@@ -63,6 +68,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
       color: s.color,
       color2: s.color2,
       pattern: s.pattern,
+      logo: album.logos?.[s.id] ?? null,
       from: s.range ? String(s.range[0]) : '',
       to: s.range ? String(s.range[1]) : '',
       generate: true,
@@ -126,7 +132,15 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
             ],
           }
         : a
-    update((a) => {
+    const oldKey = e.index === null ? null : album.sections[e.index].id
+    const withLogo = (a: AlbumData): AlbumData => {
+      const logos = { ...a.logos }
+      if (oldKey) delete logos[oldKey]
+      if (e.logo) logos[section.id] = e.logo
+      return { ...a, logos }
+    }
+    update((a0) => {
+      const a = withLogo(a0)
       if (e.index === null) return withGenerated({ ...a, sections: [...a.sections, section] })
       const oldId = a.sections[e.index].id
       return withGenerated({
@@ -145,8 +159,9 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
   function deleteSection() {
     if (!e || e.index === null) return
     const oldId = album.sections[e.index].id
-    update((a) => ({
+    update(({ logos: { [oldId]: _gone, ...logos } = {}, ...a }) => ({
       ...a,
+      logos,
       sections: a.sections.filter((_, i) => i !== e.index),
       stickers: a.stickers.filter((s) => s.section !== oldId),
     }))
@@ -205,6 +220,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
                     color={s.color}
                     color2={s.color2}
                     pattern={s.pattern}
+                    image={album.logos?.[s.id]}
                     className="h-9 min-w-9 px-1 text-[12px]"
                   />
                   <span className="min-w-0">
@@ -269,6 +285,7 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
                 color={sec.color}
                 color2={sec.color2}
                 pattern={sec.pattern}
+                image={album.logos?.[sec.id]}
                 className="h-8 min-w-8 px-1 text-[11px]"
               />
               <span className="min-w-0 flex-1 truncate font-semibold">{sec.name}</span>
@@ -351,6 +368,54 @@ export function EditorSeccoes({ album, update }: { album: AlbumData; update: Upd
                   value={{ color: e.color, color2: e.color2, pattern: e.pattern }}
                   onApply={(v) => setEditing({ ...e, ...v })}
                   onClose={() => setColorOpen(false)}
+                />
+              )}
+            </div>
+            <div>
+              <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">
+                Logo (opcional)
+              </span>
+              <button
+                type="button"
+                onClick={() => setLogoOpen(true)}
+                className="mt-1.5 flex h-14 w-full items-center gap-3 rounded border border-line bg-s1 px-3 text-left focus:border-pri"
+              >
+                <ClubBadge
+                  label={id || 'ABC'}
+                  color={e.color}
+                  color2={e.color2}
+                  pattern={e.pattern}
+                  image={e.logo}
+                  className="h-9 min-w-11 px-1 text-[12px]"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold">{e.logo ? 'Com logo' : 'Sem logo'}</span>
+                  <span className="block text-[12px] text-tx2">
+                    {e.logo ? 'Por cima da cor da secção' : 'Mostra a sigla sobre a cor'}
+                  </span>
+                </span>
+                <span className="text-[13px] font-bold text-pri">
+                  {e.logo ? 'Mudar' : 'Escolher'}
+                </span>
+              </button>
+              {logoOpen && (
+                <ImageSheet
+                  title="Logo do clube"
+                  spec={LOGO_SPEC}
+                  value={e.logo}
+                  preview={(img) => (
+                    <ClubBadge
+                      label={id || 'ABC'}
+                      color={e.color}
+                      color2={e.color2}
+                      pattern={e.pattern}
+                      image={img}
+                      className="size-16 shrink-0 text-[18px]"
+                    />
+                  )}
+                  hint="Ideal: PNG de 512×512 px com fundo transparente e 8% de margem. A app reduz para 128 px (até 12 KB)."
+                  onApply={(img) => setEditing({ ...e, logo: img })}
+                  onClose={() => setLogoOpen(false)}
                 />
               )}
             </div>

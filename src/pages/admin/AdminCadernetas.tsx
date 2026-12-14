@@ -2,9 +2,10 @@ import {
   collection,
   deleteDoc,
   doc,
+  getDoc,
   getDocs,
   serverTimestamp,
-  setDoc,
+  writeBatch,
   updateDoc,
 } from 'firebase/firestore'
 import {
@@ -22,6 +23,7 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Segmented } from '../../components/Segmented'
 import { Sheet } from '../../components/Sheet'
+import { logosRef } from '../../data/logos'
 import { Badge, Banner, ClubBadge, EmptyState, Field, TopBar } from '../../components/ui'
 import {
   albumBadge,
@@ -83,6 +85,8 @@ export function AdminCadernetas() {
   async function remove(a: Album) {
     setDel(null)
     try {
+      // Primeiro os logos (as regras só deixam um admin apagá-los), depois a caderneta.
+      await deleteDoc(logosRef(a.id))
       await deleteDoc(doc(db, 'albums', a.id))
       load()
     } catch (err) {
@@ -132,6 +136,7 @@ export function AdminCadernetas() {
               <div className="flex items-center gap-3">
                 <ClubBadge
                   label={albumBadge(a)}
+                  image={a.icon}
                   accent={a.status === 'published'}
                   className="h-[52px] w-11 text-[15px]"
                 />
@@ -307,9 +312,15 @@ function DuplicateSheet({
       stickers: withStickers ? source.stickers : [],
       totalStickers: 0,
       version: 0,
+      ...(source.icon ? { icon: source.icon } : {}),
     })
     try {
-      await setDoc(doc(db, 'albums', id), { ...data, updatedAt: serverTimestamp() })
+      // Os clubes repetem-se de época para época: os logos também passam para a cópia.
+      const logos = await getDoc(logosRef(source.id)).catch(() => null)
+      const batch = writeBatch(db)
+      batch.set(doc(db, 'albums', id), { ...data, updatedAt: serverTimestamp() })
+      if (logos?.exists()) batch.set(logosRef(id), logos.data())
+      await batch.commit()
       onDone(id)
     } catch (err) {
       reportError(err)

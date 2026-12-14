@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   Library,
   LogOut,
+  Pencil,
   Trophy,
   Users,
   type LucideIcon,
@@ -16,7 +17,8 @@ import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
-import { Badge, Bar, ClubBadge } from '../components/ui'
+import { ImageSheet } from '../components/ImageSheet'
+import { Badge, Bar, ClubBadge, Field } from '../components/ui'
 import { useUserData } from '../data/context'
 import { useTrades } from '../data/tradesContext'
 import { useOnline } from '../components/useOnline'
@@ -26,42 +28,40 @@ import { useInstall } from '../lib/install'
 import { achievements } from '../lib/stats'
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { reportError } from '../lib/status'
+import { AVATAR_SPEC } from '../lib/image'
 
 export function Perfil() {
   const { user, isAdmin, signOut } = useAuth()
-  const { album, collection } = useUserData()
+  const { album, collection, profile } = useUserData()
   const ach = album ? achievements(album, collection?.counts ?? {}) : []
   const achDone = ach.filter((a) => a.done).length
-  const initials = (user?.displayName ?? user?.email ?? '?')
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
+  const [editOpen, setEditOpen] = useState(false)
 
   return (
     <section className="flex flex-col gap-6 md:max-w-2xl">
       <div className="flex items-center gap-4 pt-2">
-        {user?.photoURL ? (
-          <img
-            src={user.photoURL}
-            alt=""
-            referrerPolicy="no-referrer"
-            className="size-14 rounded-full object-cover"
-          />
-        ) : (
-          <span className="grid size-14 place-items-center rounded-full bg-s3 font-d text-[22px] font-bold">
-            {initials}
-          </span>
-        )}
+        <ProfilePhoto
+          name={profile.displayName}
+          photo={profile.photo}
+          className="size-14 text-[22px]"
+        />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-d text-[24px] leading-tight font-bold uppercase">
-            {user?.displayName ?? 'Colecionador'}
+            {profile.displayName}
           </h1>
           <p className="truncate text-[12px] text-tx2">{user?.email}</p>
+          <button
+            type="button"
+            onClick={() => setEditOpen(true)}
+            className="-ml-1 mt-0.5 flex h-8 items-center gap-1 rounded px-1 text-[13px] font-bold text-pri"
+          >
+            <Pencil size={14} aria-hidden /> Editar perfil
+          </button>
         </div>
         {isAdmin && <Badge>Admin</Badge>}
       </div>
+
+      {editOpen && <EditarPerfil onClose={() => setEditOpen(false)} />}
 
       <MinhasCadernetas />
 
@@ -288,7 +288,7 @@ function MinhasCadernetas() {
             onClick={() => setOpen(r)}
             className="flex min-h-14 w-full items-center gap-3 border-t border-line px-3.5 py-3 text-left first:border-t-0"
           >
-            <ClubBadge label={albumBadge(r.a)} accent={r.active} />
+            <ClubBadge label={albumBadge(r.a)} image={r.a.icon} accent={r.active} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{r.a.name}</p>
               {r.p.pct === 100 ? (
@@ -409,5 +409,121 @@ function InstalarApp() {
         </p>
       </Sheet>
     </>
+  )
+}
+
+/** Foto de perfil, ou as iniciais do nome quando não há foto. */
+function ProfilePhoto({
+  name,
+  photo,
+  className,
+}: {
+  name: string
+  photo: string | null
+  className: string
+}) {
+  const initials = name
+    .split(/\s+/)
+    .map((p) => p[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase()
+  return photo ? (
+    <img
+      src={photo}
+      alt=""
+      referrerPolicy="no-referrer"
+      className={`shrink-0 rounded-full object-cover ${className}`}
+    />
+  ) : (
+    <span
+      className={`grid shrink-0 place-items-center rounded-full bg-s3 font-d font-bold ${className}`}
+    >
+      {initials || '?'}
+    </span>
+  )
+}
+
+/** Editar nome e foto (contas Google e de email). A foto fica no perfil, em data URL. */
+function EditarPerfil({ onClose }: { onClose: () => void }) {
+  const { user } = useAuth()
+  const { profile, saveProfile } = useUserData()
+  const [name, setName] = useState(profile.displayName.slice(0, 40))
+  const [photo, setPhoto] = useState(profile.photo)
+  const [photoOpen, setPhotoOpen] = useState(false)
+  const accountPhoto = user?.photoURL ?? null
+  const trimmed = name.trim()
+
+  return (
+    <Sheet open onClose={onClose} title="Editar perfil">
+      <div className="flex flex-col gap-4">
+        <div>
+          <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">Foto</span>
+          <button
+            type="button"
+            onClick={() => setPhotoOpen(true)}
+            className="mt-1.5 flex h-16 w-full items-center gap-3 rounded border border-line bg-s1 px-3 text-left focus:border-pri"
+          >
+            <ProfilePhoto name={trimmed || '?'} photo={photo} className="size-11 text-[17px]" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">
+                {!photo
+                  ? 'Sem foto (iniciais)'
+                  : photo === accountPhoto
+                    ? 'Foto da conta Google'
+                    : 'Foto escolhida'}
+              </span>
+              <span className="block text-[12px] text-tx2">
+                Aparece no Perfil e nas sugestões de troca
+              </span>
+            </span>
+            <span className="text-[13px] font-bold text-pri">Mudar</span>
+          </button>
+        </div>
+        <Field
+          label="Nome"
+          value={name}
+          maxLength={40}
+          autoComplete="name"
+          onChange={(e) => setName(e.target.value)}
+        />
+        <p className="-mt-2 text-[12px] text-tx3">
+          É o nome que os outros convidados veem nas trocas.
+        </p>
+        <div className="flex gap-2">
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button
+            variant="pri"
+            disabled={!trimmed}
+            onClick={() => {
+              saveProfile({ displayName: trimmed, photo })
+              onClose()
+            }}
+          >
+            Guardar
+          </Button>
+        </div>
+      </div>
+      {photoOpen && (
+        <ImageSheet
+          title="Foto de perfil"
+          spec={AVATAR_SPEC}
+          value={photo}
+          preview={(img) => (
+            <ProfilePhoto name={trimmed || '?'} photo={img} className="size-16 text-[22px]" />
+          )}
+          hint="Qualquer foto serve: a app recorta ao centro e reduz para 160 px (até 16 KB)."
+          extra={(set, img) =>
+            accountPhoto && img !== accountPhoto ? (
+              <Button variant="ghost" onClick={() => set(accountPhoto)}>
+                Usar a foto da conta Google
+              </Button>
+            ) : null
+          }
+          onApply={setPhoto}
+          onClose={() => setPhotoOpen(false)}
+        />
+      )}
+    </Sheet>
   )
 }

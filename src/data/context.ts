@@ -16,7 +16,19 @@ export interface Pack extends PackSummary {
   pending: boolean
 }
 
+/** Perfil visível (Perfil, Início e trocas): editável, para contas Google e de email. */
+export interface Profile {
+  displayName: string
+  /** Foto a mostrar: a escolhida na app (data URL), senão a da conta Google, senão null. */
+  photo: string | null
+  /** Foto escolhida na app (data URL), se houver. */
+  avatar: string | null
+}
+
 export interface UserDataState {
+  profile: Profile
+  /** Grava o nome e a foto. photo: data URL, o URL da foto Google, ou null (iniciais). */
+  saveProfile: (p: { displayName: string; photo: string | null }) => void
   /** Ainda a carregar o perfil, a caderneta ativa ou a coleção. */
   loading: boolean
   activeAlbumId: string | null

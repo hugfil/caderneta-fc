@@ -8,6 +8,8 @@ export interface SectionStat extends Progress {
   color: string
   color2?: string
   pattern?: 'v' | 'h'
+  /** Logo do clube (data URL), quando a caderneta o tem. */
+  logo?: string
   /** Secção só de especiais (ex.: "Estrelas"): já aparece nos especiais, não é um clube. */
   special: boolean
 }
@@ -22,6 +24,7 @@ export function sectionStats(album: Album, counts: Counts): SectionStat[] {
       color: g.section.color,
       color2: g.section.color2,
       pattern: g.section.pattern,
+      logo: album.logos?.[g.section.id],
       special: g.stickers.every((s) => s.type),
       ...progress(g.stickers, counts),
     }))

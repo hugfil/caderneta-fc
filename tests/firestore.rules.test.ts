@@ -137,6 +137,28 @@ describe('convidado', () => {
     await assertFails(setDoc(doc(db, `users/${ADMIN.uid}/collections/liga-26-27`), { counts: {} }))
   })
 
+  it('edita o nome e a foto do perfil, com limites', async () => {
+    const db = as(GUEST)
+    const ref = doc(db, `users/${GUEST.uid}`)
+    const avatar = 'data:image/webp;base64,' + 'A'.repeat(21000)
+    await assertSucceeds(setDoc(ref, { displayName: 'Amigo', avatar }))
+    await assertSucceeds(updateDoc(ref, { avatar: null }))
+    await assertFails(updateDoc(ref, { avatar: 'data:image/webp;base64,' + 'A'.repeat(23000) }))
+    await assertFails(updateDoc(ref, { avatar: 'https://exemplo.com/foto.png' }))
+    await assertFails(updateDoc(ref, { displayName: 'x'.repeat(101) }))
+  })
+
+  it('lê os logos das cadernetas publicadas, mas não os grava', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'albums/liga-26-27/assets/logos'), { SLB: 'data:x' })
+      await setDoc(doc(ctx.firestore(), 'albums/rascunho/assets/logos'), { SLB: 'data:x' })
+    })
+    const db = as(GUEST)
+    await assertSucceeds(getDoc(doc(db, 'albums/liga-26-27/assets/logos')))
+    await assertFails(getDoc(doc(db, 'albums/rascunho/assets/logos')))
+    await assertFails(setDoc(doc(db, 'albums/liga-26-27/assets/logos'), { SLB: 'data:y' }))
+  })
+
   it('não vê a lista de convidados', async () => {
     await assertFails(getDoc(doc(as(GUEST), 'config/access')))
   })
@@ -171,6 +193,20 @@ describe('admin', () => {
     await assertFails(setDoc(doc(db, 'albums/x'), { name: 'Sem cromos', status: 'draft' }))
     await assertFails(setDoc(doc(db, 'albums/x'), album('qualquer')))
     await assertFails(setDoc(doc(db, 'albums/x'), album('draft', '')))
+  })
+
+  it('grava logos e a imagem da caderneta, com limites', async () => {
+    const db = as(ADMIN)
+    await assertSucceeds(setDoc(doc(db, 'albums/rascunho/assets/logos'), { SLB: 'data:x' }))
+    await assertSucceeds(getDoc(doc(db, 'albums/rascunho/assets/logos')))
+    await assertFails(setDoc(doc(db, 'albums/rascunho/assets/outro'), { a: 1 }))
+    await assertSucceeds(deleteDoc(doc(db, 'albums/rascunho/assets/logos')))
+    const icon = 'data:image/webp;base64,' + 'A'.repeat(16000)
+    await assertSucceeds(setDoc(doc(db, 'albums/x'), { ...album('draft'), icon }))
+    await assertFails(
+      setDoc(doc(db, 'albums/x'), { ...album('draft'), icon: icon + 'A'.repeat(600) }),
+    )
+    await assertFails(setDoc(doc(db, 'albums/x'), { ...album('draft'), logos: {} }))
   })
 
   it('só elimina rascunhos', async () => {

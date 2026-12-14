@@ -91,6 +91,7 @@ export function EscolherCaderneta() {
             >
               <ClubBadge
                 label={albumBadge(a)}
+                image={a.icon}
                 accent={on}
                 className="h-16 w-[52px] rounded-[12px] text-[20px]"
               />
