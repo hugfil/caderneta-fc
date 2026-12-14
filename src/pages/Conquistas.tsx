@@ -22,7 +22,7 @@ export function Conquistas() {
   const done = list.filter((a) => a.done).length
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-16">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-16">
       <TopBar
         title="Conquistas"
         subtitle={album ? <span className="text-tx2">{album.name}</span> : undefined}
@@ -51,7 +51,7 @@ export function Conquistas() {
               return (
                 <li key={a.id} className="flex items-center gap-3 px-3.5 py-3">
                   <span
-                    className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${a.done ? 'bg-gold text-[#231500]' : 'border border-line bg-s2 text-tx3'}`}
+                    className={`grid size-10 shrink-0 place-items-center rounded-[12px] ${a.done ? 'bg-gold text-on-gold' : 'border border-line bg-s2 text-tx3'}`}
                   >
                     <Icon size={20} />
                   </span>
@@ -78,6 +78,6 @@ export function Conquistas() {
           </ul>
         </>
       )}
-    </div>
+    </main>
   )
 }

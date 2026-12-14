@@ -123,22 +123,22 @@ export function EditorCaderneta() {
 
   if (loadError) {
     return (
-      <div className="mx-auto max-w-xl px-4">
+      <main className="mx-auto max-w-xl px-4">
         <TopBar title="Editor" back="/admin/cadernetas" />
         <div className="mt-4">
           <Banner tone="error">Esta caderneta não existe ou não foi possível carregá-la.</Banner>
         </div>
-      </div>
+      </main>
     )
   }
 
   if (!album) {
     return (
-      <div className="mx-auto max-w-xl animate-pulse px-4">
+      <main className="mx-auto max-w-xl animate-pulse px-4">
         <TopBar title="Editor" back="/admin/cadernetas" />
         <div className="mt-4 h-11 rounded bg-s1" />
         <div className="mt-4 h-64 rounded-lg bg-s1" />
-      </div>
+      </main>
     )
   }
 
@@ -148,7 +148,7 @@ export function EditorCaderneta() {
     : `${STATUS_LABEL[album.status]}${album.version ? ` · v${album.version}` : ''}`
 
   return (
-    <div className="mx-auto min-h-dvh max-w-xl px-4 pb-32">
+    <main className="mx-auto min-h-dvh max-w-xl px-4 pb-32">
       <TopBar
         title={album.name || 'Nova caderneta'}
         subtitle={<span className={dirty ? 'text-amber' : 'text-tx2'}>{statusLine}</span>}
@@ -285,7 +285,7 @@ export function EditorCaderneta() {
           </Button>
         </div>
       </Sheet>
-    </div>
+    </main>
   )
 }
 

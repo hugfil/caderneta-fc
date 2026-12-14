@@ -39,7 +39,7 @@ export function EscolherCaderneta() {
   }
 
   return (
-    <div className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-28">
+    <main className="mx-auto flex min-h-dvh max-w-xl flex-col px-4 pb-28">
       <TopBar title="Cadernetas" back="/" />
       <p className="mt-2 text-tx2">
         Escolhe a caderneta que estás a fazer. Podes mudar quando quiseres: o que já registaste fica
@@ -70,11 +70,11 @@ export function EscolherCaderneta() {
               type="button"
               onClick={() => setSelected(a.id)}
               aria-pressed={on}
-              className={`flex w-full items-center gap-3 rounded-lg border p-4 text-left ${on ? 'border-pri bg-[linear-gradient(120deg,rgba(0,245,155,.12),var(--color-s1)_60%)]' : 'border-line bg-s1'}`}
+              className={`flex w-full items-center gap-3 rounded-lg border p-4 text-left ${on ? 'border-pri bg-[linear-gradient(120deg,color-mix(in_srgb,var(--color-pri)_12%,transparent),var(--color-s1)_60%)]' : 'border-line bg-s1'}`}
             >
               <ClubBadge
                 label={albumBadge(a)}
-                color={on ? '#00F59B' : undefined}
+                accent={on}
                 className="h-16 w-[52px] rounded-[12px] text-[20px]"
               />
               <div className="min-w-0 flex-1">
@@ -123,6 +123,6 @@ export function EscolherCaderneta() {
           </Button>
         </div>
       )}
-    </div>
+    </main>
   )
 }

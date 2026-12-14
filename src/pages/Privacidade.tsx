@@ -77,7 +77,8 @@ export function Privacidade() {
         <Bloco titulo="Neste aparelho">
           <p className="text-tx2">
             Para funcionar sem rede, a app guarda uma cópia dos teus dados neste browser. Terminar
-            sessão não a apaga; eliminar a conta apaga os dados na nuvem.
+            sessão não a apaga; eliminar a conta apaga os dados na nuvem. Também guarda aqui a tua
+            escolha de tema.
           </p>
         </Bloco>
 

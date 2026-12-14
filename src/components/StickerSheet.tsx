@@ -44,7 +44,7 @@ export function StickerSheet({
         : `1 colado + ${count - 1} repetido${count > 2 ? 's' : ''}`
 
   return (
-    <Sheet open onClose={onClose}>
+    <Sheet open onClose={onClose} label={`Cromo ${sticker.n}`}>
       <div className="flex items-start gap-3">
         <div className="pointer-events-none">
           <Tile sticker={sticker} count={count} size="lg" />

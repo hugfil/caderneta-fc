@@ -5,7 +5,12 @@
 @import '@fontsource/plus-jakarta-sans/latin-700.css';
 @import 'tailwindcss';
 
-/* Sistema de design (docs/design/DESIGN_REFINADO.md §3): 12 tokens de cor. */
+/*
+ * Sistema de design (docs/design/DESIGN_REFINADO.md §3): 12 tokens de cor, mais alguns de apoio.
+ * Os valores abaixo são os do tema escuro (por omissão). O tema claro troca-os em
+ * :root[data-theme='light'], mais abaixo; as classes do Tailwind usam as variáveis, por isso
+ * mudam sozinhas. Não usar cores fixas nos componentes: acrescentar um token aqui.
+ */
 @theme {
   --color-*: initial;
   --color-bg: #0b0f19;
@@ -22,6 +27,19 @@
   --color-gold: #fbbf24;
   --color-red: #f87171;
   --color-amber: #fb923c;
+  /* Apoio: texto sobre pastilhas, contorno dos cromos em falta, gradientes e brilhos. */
+  --color-on-cyan: #04232a;
+  --color-on-gold: #231500;
+  --color-miss: #56657c; /* 3,2:1 sobre bg: o tracejado é a informação, tem de se ver */
+  --color-pri2: #2ee6c8;
+  --color-gold2: #f59e0b;
+  --color-glow: rgb(0 245 155 / 0.5);
+  --color-code: #cbd5e1;
+  --color-scrim: rgb(3 5 10 / 0.6);
+  --color-toast: #e2e8f0;
+  --color-on-toast: #0b0f19;
+  --color-toast2: #334155;
+  --color-toast-ok: #046c4e;
   --color-white: #ffffff;
   --color-transparent: transparent;
 
@@ -34,7 +52,41 @@
   --radius-xl: 24px;
 }
 
+/* Tema claro (Perfil > Aspeto). Contrastes AA verificados sobre s1, s3 e as pastilhas a 15%. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #f3f5f8;
+  --color-s1: #ffffff;
+  --color-s2: #eef1f5;
+  --color-s3: #e1e6ed;
+  --color-line: rgb(15 23 42 / 0.1);
+  --color-tx: #0f172a;
+  --color-tx2: #475569;
+  --color-tx3: #526072;
+  --color-pri: #046b46; /* o neon dá 1,4:1 em branco; este dá 6,6:1 com texto branco */
+  --color-on-pri: #ffffff;
+  --color-cyan: #0c6780;
+  --color-gold: #885309;
+  --color-red: #b51b1b;
+  --color-amber: #994708;
+  --color-on-cyan: #ffffff;
+  --color-on-gold: #ffffff;
+  --color-miss: #8391a7;
+  --color-pri2: #0e9f6e;
+  --color-gold2: #d97706;
+  --color-glow: rgb(4 122 79 / 0.35);
+  --color-code: #334155;
+  --color-scrim: rgb(15 23 42 / 0.4);
+  --color-toast: #1e293b;
+  --color-on-toast: #f1f5f9;
+  --color-toast2: #cbd5e1;
+  --color-toast-ok: #34d399;
+}
+
 @layer base {
+  :root {
+    color-scheme: dark;
+  }
   html,
   body,
   #root {

@@ -83,7 +83,7 @@ function Shell({
   children: ReactNode
 }) {
   return (
-    <div className="mx-auto flex h-dvh max-w-xl flex-col px-4 pt-[env(safe-area-inset-top)] pb-[max(env(safe-area-inset-bottom),12px)]">
+    <main className="mx-auto flex h-dvh max-w-xl flex-col px-4 pt-[env(safe-area-inset-top)] pb-[max(env(safe-area-inset-bottom),12px)]">
       <header className="flex h-14 shrink-0 items-center justify-between gap-2">
         <Link
           to="/"
@@ -101,7 +101,7 @@ function Shell({
         <div className="flex size-11 shrink-0 justify-end">{right}</div>
       </header>
       {children}
-    </div>
+    </main>
   )
 }
 
@@ -307,15 +307,15 @@ function PackEditor({
         </div>
 
         {last && (
-          <div className="mt-3 flex items-center gap-3 rounded-lg border border-pri/35 bg-[linear-gradient(90deg,rgba(0,245,155,.10),var(--color-s1)_70%)] p-2.5">
+          <div className="mt-3 flex items-center gap-3 rounded-lg border border-pri/35 bg-[linear-gradient(90deg,color-mix(in_srgb,var(--color-pri)_10%,transparent),var(--color-s1)_70%)] p-2.5">
             <span
-              className={`grid h-[52px] w-11 shrink-0 place-items-center rounded-[10px] border bg-s2 font-d text-[18px] font-bold ${last.special ? 'border-gold text-gold' : 'border-white/12'}`}
+              className={`grid h-[52px] w-11 shrink-0 place-items-center rounded-[10px] border bg-s2 font-d text-[18px] font-bold ${last.special ? 'border-gold text-gold' : 'border-tx/12'}`}
             >
               {last.sticker.n}
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate font-bold">{last.sticker.name || `Cromo ${last.sticker.n}`}</p>
-              <p className="truncate text-[12px] text-tx2">
+              <p className="line-clamp-2 text-[12px] text-tx2">
                 {[last.sticker.section, last.sticker.pos].filter(Boolean).join(' · ')}
                 {' · '}
                 {last.kind === 'new' ? (
@@ -441,7 +441,7 @@ function PackEditor({
             type="button"
             onClick={save}
             disabled={items.length === 0}
-            className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded border border-pri/40 bg-s2 text-[15px] font-bold text-pri transition-transform active:scale-[.98] disabled:opacity-40"
+            className="mt-3 flex h-[52px] w-full items-center justify-center gap-2 rounded border border-pri/40 bg-s2 text-[15px] font-bold text-pri transition-transform active:scale-[.98] disabled:border-line disabled:text-tx3"
           >
             <Check size={20} />
             Guardar saqueta
@@ -489,13 +489,15 @@ function Chip({ item, onRemove }: { item: Classified; onRemove: () => void }) {
     <button
       type="button"
       onClick={onRemove}
-      aria-label={`${sticker.n}, ${kind === 'dup' ? `repetido, ficas com ${after}` : label}. Tocar para remover`}
       className={`inline-flex h-[34px] items-center gap-1.5 rounded-full border pr-2.5 pl-1 text-[11px] font-bold uppercase ${tone}`}
     >
       <span className="grid h-[26px] min-w-[26px] place-items-center rounded-full bg-bg/60 px-1.5 font-d text-[16px] text-tx">
         {sticker.n}
-      </span>
+      </span>{' '}
       {label}
+      <span className="sr-only">
+        {kind === 'dup' ? `: repetido, ficas com ${after}` : ''}. Tocar para remover
+      </span>
     </button>
   )
 }
@@ -548,7 +550,7 @@ function Keypad({
       <button
         type="button"
         aria-label="Adicionar à saqueta"
-        className={`${key} bg-pri text-on-pri disabled:opacity-35`}
+        className={`${key} border border-transparent bg-pri text-on-pri disabled:border-line disabled:bg-transparent disabled:text-tx3`}
         onClick={onAdd}
         disabled={!canAdd}
       >

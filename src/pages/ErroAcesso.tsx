@@ -8,7 +8,7 @@ export function ErroAcesso() {
   const { retry, signOut } = useAuth()
   const { quota } = useAppStatus()
   return (
-    <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-6">
+    <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-6">
       <span className="grid size-16 place-items-center rounded-full bg-red/15 text-red">
         {quota ? <Hourglass size={30} /> : <WifiOff size={30} />}
       </span>
@@ -30,6 +30,6 @@ export function ErroAcesso() {
           Sair
         </Button>
       </div>
-    </div>
+    </main>
   )
 }

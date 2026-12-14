@@ -1,4 +1,4 @@
-import { BookOpen, Search, SearchX, Star, X } from 'lucide-react'
+import { BookOpen, CircleCheck, Search, SearchX, Star, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Segmented } from '../components/Segmented'
@@ -170,7 +170,7 @@ export function Caderneta() {
         ]}
       />
 
-      <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none]">
+      <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none]">
         {groups.map((g) => {
           const p = progress(g.stickers, counts)
           return (
@@ -178,7 +178,7 @@ export function Caderneta() {
               key={g.section.id}
               type="button"
               onClick={() => jumpTo(g.section.id)}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-white/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-tx/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
             >
               <span className="size-2 rounded-full" style={{ background: g.section.color }} />
               <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.section.id}</b>
@@ -236,17 +236,16 @@ export function Caderneta() {
                 {g.progress.missing === 0 ? 'completa' : `${g.progress.missing} em falta`}
               </p>
             </div>
-            <span
-              className={`font-d text-[30px] leading-none font-bold ${g.progress.pct === 100 ? 'text-gold' : 'text-pri'}`}
-            >
+            <span className="flex items-center gap-1 font-d text-[30px] leading-none font-bold text-pri">
+              {g.progress.pct === 100 && <CircleCheck size={22} strokeWidth={2.4} aria-hidden />}
               {g.progress.pct}%
             </span>
           </div>
-          <Bar pct={g.progress.pct} tone={g.progress.pct === 100 ? 'gold' : 'pri'} />
+          <Bar pct={g.progress.pct} />
           {g.stickers.length === 0 ? (
             <p className="mt-3 text-[12px] text-tx3">Esta secção ainda não tem cromos.</p>
           ) : (
-            <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
+            <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-12">
               {g.shown.map((s) => (
                 <Tile key={s.n} sticker={s} count={counts[s.n] ?? 0} onClick={() => open(s)} />
               ))}
@@ -278,7 +277,7 @@ function Legend() {
         Tenho
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-3.5 w-3 rounded-[3px] border-[1.5px] border-dashed border-[#334155]" />
+        <i className="h-3.5 w-3 rounded-[3px] border-[1.5px] border-dashed border-miss" />
         Falta
       </span>
       <span className="flex items-center gap-1.5">
@@ -298,7 +297,7 @@ function Skeleton() {
     <div className="animate-pulse" aria-busy="true" aria-label="A carregar a caderneta">
       <div className="h-7 w-48 rounded bg-s1" />
       <div className="mt-3 h-11 rounded bg-s1" />
-      <div className="mt-6 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-10">
+      <div className="mt-6 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-12">
         {Array.from({ length: 20 }, (_, i) => (
           <div key={i} className="aspect-[5/6] rounded-[10px] bg-s1" />
         ))}

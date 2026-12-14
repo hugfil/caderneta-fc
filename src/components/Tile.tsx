@@ -20,13 +20,14 @@ export function Tile({
   let box: string
   if (special && have)
     box =
-      'border-[1.5px] border-gold bg-[linear-gradient(160deg,rgba(251,191,36,.2),var(--color-s2)_65%)]'
+      'border-[1.5px] border-gold bg-[linear-gradient(160deg,color-mix(in_srgb,var(--color-gold)_20%,transparent),var(--color-s2)_65%)]'
   else if (special) box = 'border-[1.5px] border-dashed border-gold/45 bg-transparent'
-  else if (have) box = 'border border-white/12 bg-s2'
-  else box = 'border-[1.5px] border-dashed border-[#334155] bg-transparent'
+  else if (have) box = 'border border-tx/12 bg-s2'
+  else box = 'border-[1.5px] border-dashed border-miss bg-transparent'
 
-  const numColor = special ? (have ? 'text-gold' : 'text-gold/50') : have ? 'text-tx' : 'text-tx3'
-  const label = `${sticker.n}${sticker.name ? `, ${sticker.name}` : ''}: ${
+  const numColor = special ? 'text-gold' : have ? 'text-tx' : 'text-tx3'
+  // O nome acessível começa pelo texto visível (número e posição) e acrescenta o resto.
+  const details = `${sticker.name ? `, ${sticker.name}` : ''}: ${
     have ? (count > 1 ? `tens ${count}, ${count - 1} repetidos` : 'tens') : 'em falta'
   }${special ? ', especial' : ''}`
 
@@ -34,7 +35,6 @@ export function Tile({
     <button
       type="button"
       onClick={onClick}
-      aria-label={label}
       className={`relative flex aspect-[5/6] flex-col items-center justify-center rounded-[10px] transition-transform active:scale-95 ${box} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
     >
       {have && (
@@ -46,16 +46,20 @@ export function Tile({
         className={`font-d leading-none font-bold ${numColor} ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : 'text-[22px]'}`}
       >
         {sticker.n}
-      </span>
+      </span>{' '}
       {sticker.pos && (
         <span
-          className={`mt-[3px] text-[9px] font-bold tracking-[.06em] ${have ? 'text-tx2' : 'text-tx3'}`}
+          className={`mt-[3px] text-[11px] leading-none font-bold tracking-[.04em] ${have ? 'text-tx2' : 'text-tx3'}`}
         >
           {sticker.pos}
         </span>
       )}
+      <span className="sr-only">{details}</span>
       {count > 1 && (
-        <span className="absolute -top-1.5 -right-1.5 h-[18px] min-w-[22px] rounded-full bg-cyan px-[5px] text-center text-[11px] leading-[18px] font-bold text-[#04232a] shadow-[0_0_0_2px_var(--color-bg)]">
+        <span
+          aria-hidden
+          className="absolute -top-1.5 -right-1.5 h-[18px] min-w-[22px] rounded-full bg-cyan px-[5px] text-center text-[11px] leading-[18px] font-bold text-on-cyan shadow-[0_0_0_2px_var(--color-bg)]"
+        >
           +{count - 1}
         </span>
       )}

@@ -219,7 +219,7 @@ function Format({ onDownload }: { onDownload: () => void }) {
       <p className="mb-1.5 text-[11px] font-bold tracking-wider text-tx3 uppercase">
         Formato esperado
       </p>
-      <pre className="overflow-x-auto rounded border border-line bg-bg p-3 font-mono text-[12px] leading-relaxed text-[#cbd5e1]">
+      <pre className="overflow-x-auto rounded border border-line bg-bg p-3 font-mono text-[12px] leading-relaxed text-code">
         {CSV_TEMPLATE.trim()}
       </pre>
       <ul className="mt-2 flex flex-col gap-1 text-[12px] text-tx3">

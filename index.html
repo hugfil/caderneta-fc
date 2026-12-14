@@ -6,6 +6,19 @@
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0B0F19" />
+    <script>
+      // Tema guardado (src/lib/theme.ts), aplicado antes de tudo para não piscar.
+      try {
+        var p = localStorage.getItem('cfc:theme')
+        if (
+          p === 'light' ||
+          (p === 'system' && matchMedia('(prefers-color-scheme: light)').matches)
+        ) {
+          document.documentElement.dataset.theme = 'light'
+          document.querySelector('meta[name="theme-color"]').content = '#F3F5F8'
+        }
+      } catch (e) {}
+    </script>
     <meta name="description" content="Regista as tuas cadernetas de cromos de futebol." />
     <title>Caderneta FC</title>
   </head>

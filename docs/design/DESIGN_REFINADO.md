@@ -101,3 +101,12 @@ theme: { extend: {
 2. **Scanner QR retirado.**
 3. **Ranking e nível PRO** substituídos por conquistas simples (clube ou caderneta completa).
 4. **Distância nas trocas cortada no MVP.** O interruptor "Partilhar a minha zona" no Perfil sai.
+
+## 5. Tema claro (dezembro de 2026)
+
+O escuro continua a ser o tema por omissão. Em Perfil > Aspeto há "Escuro · Claro · Sistema"; a escolha fica só no aparelho (`localStorage`, chave `cfc:theme`) e o `index.html` aplica-a antes de o React arrancar.
+
+- Os tokens vivem em `src/index.css`: valores escuros no `@theme` e valores claros em `:root[data-theme='light']`. Não usar cores fixas nos componentes; se faltar uma, criar um token com os dois valores.
+- No claro a cor de ação é `#047A4F` com texto branco (5,4:1), porque o neon `#00F59B` em branco dá 1,4:1. O significado não muda: verde = ação, tenho, progresso.
+- Tokens de apoio: `on-cyan`, `on-gold` (texto sobre pastilhas), `miss` (tracejado dos cromos em falta, ≥ 3:1), `pri2`/`gold2` (gradientes), `glow`, `scrim`, `code` e os do toast.
+- Dourado só para especiais e conquistas: um clube completo mostra-se em verde com ✓, e o selo Admin é neutro.

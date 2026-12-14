@@ -11,11 +11,14 @@ export function Sheet({
   open,
   onClose,
   title,
+  label,
   children,
 }: {
   open: boolean
   onClose: () => void
   title?: ReactNode
+  /** Nome para leitores de ecrã quando não há título visível. */
+  label?: string
   children: ReactNode
 }) {
   const [drag, setDrag] = useState(0)
@@ -88,7 +91,7 @@ export function Sheet({
         type="button"
         aria-label="Fechar"
         tabIndex={-1}
-        className="absolute inset-0 animate-[fade_.2s_ease-out] bg-[rgba(3,5,10,.6)]"
+        className="absolute inset-0 animate-[fade_.2s_ease-out] bg-scrim"
         onClick={onClose}
       />
       <div
@@ -96,6 +99,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : label}
         tabIndex={-1}
         style={drag ? { transform: `translateY(${drag}px)` } : undefined}
         className="relative max-h-[90dvh] w-full max-w-xl animate-[sheet-up_.22s_cubic-bezier(.2,.8,.2,1)] overflow-y-auto rounded-t-xl border-t border-line bg-s2 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),20px)] outline-none sm:rounded-xl sm:border sm:pb-5"

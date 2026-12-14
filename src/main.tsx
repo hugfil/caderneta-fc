@@ -6,6 +6,9 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import './index.css'
 import './lib/install'
 import './lib/pwa'
+import { initTheme } from './lib/theme'
+
+initTheme()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

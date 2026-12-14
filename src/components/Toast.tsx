@@ -37,11 +37,11 @@ export function Toast({
       aria-live="polite"
       className={`fixed inset-x-0 z-40 mx-auto w-[calc(100%-24px)] max-w-[552px] ${position}`}
     >
-      <div className="flex items-center gap-2.5 rounded-[14px] bg-[#e2e8f0] px-3.5 py-3 font-semibold text-bg shadow-[0_12px_30px_-8px_rgba(0,0,0,.6)]">
-        <Check size={20} className="shrink-0 text-[#047857]" />
+      <div className="flex items-center gap-2.5 rounded-[14px] bg-toast px-3.5 py-3 font-semibold text-on-toast shadow-[0_12px_30px_-8px_rgb(0_0_0/.45)]">
+        <Check size={20} className="shrink-0 text-toast-ok" />
         <div className="min-w-0 flex-1">
           {title}
-          {detail && <div className="text-[12px] font-normal text-[#334155]">{detail}</div>}
+          {detail && <div className="text-[12px] font-normal text-toast2">{detail}</div>}
         </div>
         {action && (
           <button
@@ -50,7 +50,7 @@ export function Toast({
               onAction?.()
               onClose()
             }}
-            className="-my-2 -mr-1 h-11 shrink-0 rounded px-2 font-bold text-[#047857]"
+            className="-my-2 -mr-1 h-11 shrink-0 rounded px-2 font-bold text-toast-ok"
           >
             {action}
           </button>

@@ -14,6 +14,7 @@ import { useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
+import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
 import { Badge, Bar, ClubBadge } from '../components/ui'
 import { useUserData } from '../data/context'
@@ -23,6 +24,7 @@ import { useAlbums } from '../data/useAlbums'
 import { albumBadge, progress, type Album, type Progress } from '../lib/album'
 import { useInstall } from '../lib/install'
 import { achievements } from '../lib/stats'
+import { useThemePref, type ThemePref } from '../lib/theme'
 import { reportError } from '../lib/status'
 
 export function Perfil() {
@@ -53,12 +55,12 @@ export function Perfil() {
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-d text-[24px] leading-tight font-bold uppercase">
+          <h1 className="truncate font-d text-[24px] leading-tight font-bold uppercase">
             {user?.displayName ?? 'Colecionador'}
-          </p>
+          </h1>
           <p className="truncate text-[12px] text-tx2">{user?.email}</p>
         </div>
-        {isAdmin && <Badge tone="gold">Admin</Badge>}
+        {isAdmin && <Badge>Admin</Badge>}
       </div>
 
       <MinhasCadernetas />
@@ -97,6 +99,8 @@ export function Perfil() {
 
       <TrocasPrivacidade />
 
+      <Aspeto />
+
       <div>
         <SectionTitle>App e dados</SectionTitle>
         <div className="rounded-lg border border-line bg-s1">
@@ -114,6 +118,35 @@ export function Perfil() {
         <LogOut size={18} /> Terminar sessão
       </Button>
     </section>
+  )
+}
+
+/** Tema claro ou escuro, só neste aparelho. */
+function Aspeto() {
+  const [pref, setPref] = useThemePref()
+  return (
+    <div>
+      <SectionTitle>Aspeto</SectionTitle>
+      <div className="rounded-lg border border-line bg-s1 p-4">
+        <p id="tema-label" className="mb-2.5 font-semibold">
+          Tema
+        </p>
+        <Segmented<ThemePref>
+          value={pref}
+          onChange={setPref}
+          options={[
+            { value: 'dark', label: 'Escuro' },
+            { value: 'light', label: 'Claro' },
+            { value: 'system', label: 'Sistema' },
+          ]}
+        />
+        <p className="mt-2 text-[12px] text-tx2">
+          {pref === 'system'
+            ? 'Segue o modo claro ou escuro do aparelho.'
+            : 'Fica guardado só neste aparelho.'}
+        </p>
+      </div>
+    </div>
   )
 }
 
@@ -237,7 +270,7 @@ function MinhasCadernetas() {
       <SectionTitle
         action={
           <Link to="/cadernetas" className="text-[13px] font-bold text-pri">
-            + Juntar
+            + Adicionar
           </Link>
         }
       >
@@ -255,7 +288,7 @@ function MinhasCadernetas() {
             onClick={() => setOpen(r)}
             className="flex min-h-14 w-full items-center gap-3 border-t border-line px-3.5 py-3 text-left first:border-t-0"
           >
-            <ClubBadge label={albumBadge(r.a)} color={r.active ? '#00F59B' : undefined} />
+            <ClubBadge label={albumBadge(r.a)} accent={r.active} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{r.a.name}</p>
               {r.p.pct === 100 ? (

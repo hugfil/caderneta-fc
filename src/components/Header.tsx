@@ -10,10 +10,9 @@ export function Header() {
   const { album, loading } = useUserData()
   const { pending } = useAppStatus()
   return (
-    <header className="sticky top-0 z-10 flex h-14 sm:px-6 items-center justify-between gap-3 bg-bg/95 px-4 pt-[env(safe-area-inset-top)]">
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] before:absolute before:inset-y-0 before:-inset-x-[100vw] before:-z-10 before:bg-bg/95 before:content-[''] sm:px-6">
       <Link
         to="/cadernetas"
-        aria-label="Escolher caderneta"
         className="flex h-9 min-w-0 items-center gap-2 rounded-full border border-line bg-s1 pr-3 pl-1.5 font-d text-[17px] font-semibold uppercase"
       >
         {album && (
@@ -24,6 +23,7 @@ export function Header() {
         <span className={`truncate ${album ? '' : 'pl-2.5'}`}>
           {album ? album.name : loading ? '…' : 'Escolher caderneta'}
         </span>
+        {album && <span className="sr-only">, mudar de caderneta</span>}
         <ChevronDown size={16} className="shrink-0 text-tx2" />
       </Link>
       <span
