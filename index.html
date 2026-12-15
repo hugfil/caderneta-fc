@@ -133,6 +133,10 @@
           transform: translateY(0);
         }
       }
+      /* Depois da primeira vez: ícone já no lugar (a bola continua a girar). */
+      .splash-still img {
+        animation: none;
+      }
       @media (prefers-reduced-motion: reduce) {
         .splash-card,
         .splash-ball,

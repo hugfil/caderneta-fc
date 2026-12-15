@@ -2,6 +2,9 @@
 // um <Splash> montado, para a animação não recomeçar quando o React arranca.
 
 let mounted = 0
+
+/** A entrada só se vê uma vez por abertura da app (ex.: depois do login já não se repete). */
+export const introPlayed = typeof document !== 'undefined' && !!document.getElementById('boot')
 let removal: ReturnType<typeof setTimeout> | undefined
 
 export function bootEl() {
@@ -26,8 +29,9 @@ export function holdBoot() {
   }
 }
 
-/** A entrada (cromo, queda e saltos da bola) dura cerca de 3,3 s: deixa-a acabar. */
-const INTRO_MS = 3400
+/** A entrada (cromo, queda e saltos da bola) dura cerca de 3,3 s: deixa-a acabar e fica
+ * mais um instante parada, com a bola a girar. */
+const INTRO_MS = 4300
 
 /** Tira o ecrã de arranque (com um fade curto), mas só depois de a entrada acabar. */
 export function releaseBoot() {
