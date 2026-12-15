@@ -9,6 +9,7 @@ import { typeMarked, typeStyle } from '../lib/typeStyle'
 import { Bar, ClubBadge, EmptyState, SectionDot } from '../components/ui'
 import { useUserData } from '../data/context'
 import {
+  emblemLogo,
   albumGroups,
   isSpecial,
   norm,
@@ -288,55 +289,62 @@ export function Caderneta() {
         ]}
       />
 
-      <div
-        ref={chipsRef}
-        onPointerDown={(e) => delete e.currentTarget.dataset.slide}
-        className="sticky top-14 z-[9] -mx-4 mt-2.5 flex gap-2 overflow-x-auto bg-bg py-1.5 pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none] sm:-mx-6 sm:pl-6"
-      >
-        {groups.map((g) => {
-          if (g.kind === 'type' && g.stickers.length === 0) return null
-          const p = progress(g.stickers, counts)
-          const on = current === g.key
-          return (
-            <button
-              key={g.key}
-              type="button"
-              data-sec={g.key}
-              aria-current={on ? 'location' : undefined}
-              onClick={() => jumpTo(g.key)}
-              style={g.kind === 'type' ? typeStyle(g.type) : undefined}
-              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors ${g.kind === 'type' ? 'cfc-type' : ''} ${on ? 'border-pri bg-pri/12 text-tx ring-1 ring-pri' : 'border-tx/12 bg-s1 text-tx2'}`}
-            >
-              {g.kind === 'type' ? (
-                <>
-                  <TypeIcon
-                    icon={g.type.icon}
-                    size={15}
-                    strokeWidth={2.4}
-                    className="text-[var(--type-ink)]"
-                  />
-                  <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.name}</b>
-                </>
-              ) : (
-                <>
-                  {album?.logos?.[g.key] ? (
-                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plate ring-1 ring-line">
-                      <img src={album.logos[g.key]} alt="" className="size-[21px] object-contain" />
-                    </span>
-                  ) : (
-                    <SectionDot
-                      color={g.section.color}
-                      color2={g.section.color2}
-                      pattern={g.section.pattern}
+      {/* O fundo fica fora da máscara do esbatido, para o conteúdo não se ver por trás das fichas. */}
+      <div className="sticky top-14 z-[9] -mx-4 mt-2.5 bg-bg sm:-mx-6">
+        <div
+          ref={chipsRef}
+          onPointerDown={(e) => delete e.currentTarget.dataset.slide}
+          className="flex gap-2 overflow-x-auto py-1.5 pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none] sm:pl-6"
+        >
+          {groups.map((g) => {
+            if (g.kind === 'type' && g.stickers.length === 0) return null
+            const p = progress(g.stickers, counts)
+            const on = current === g.key
+            return (
+              <button
+                key={g.key}
+                type="button"
+                data-sec={g.key}
+                aria-current={on ? 'location' : undefined}
+                onClick={() => jumpTo(g.key)}
+                style={g.kind === 'type' ? typeStyle(g.type) : undefined}
+                className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors ${g.kind === 'type' ? 'cfc-type' : ''} ${on ? 'border-pri bg-pri/12 text-tx ring-1 ring-pri' : 'border-tx/12 bg-s1 text-tx2'}`}
+              >
+                {g.kind === 'type' ? (
+                  <>
+                    <TypeIcon
+                      icon={g.type.icon}
+                      size={15}
+                      strokeWidth={2.4}
+                      className="text-[var(--type-ink)]"
                     />
-                  )}
-                  <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.key}</b>
-                </>
-              )}
-              {p.have}/{p.total}
-            </button>
-          )
-        })}
+                    <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.name}</b>
+                  </>
+                ) : (
+                  <>
+                    {album?.logos?.[g.key] ? (
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plate ring-1 ring-line">
+                        <img
+                          src={album.logos[g.key]}
+                          alt=""
+                          className="size-[21px] object-contain"
+                        />
+                      </span>
+                    ) : (
+                      <SectionDot
+                        color={g.section.color}
+                        color2={g.section.color2}
+                        pattern={g.section.pattern}
+                      />
+                    )}
+                    <b className="font-d text-[15px] tracking-[.03em] text-tx">{g.key}</b>
+                  </>
+                )}
+                {p.have}/{p.total}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {visible.length === 0 && (
@@ -399,42 +407,53 @@ export function Caderneta() {
                   {g.name}
                 </h2>
                 <p className="text-[12px] text-tx2">
-                  {rangeLabel(g.stickers)}
-                  {g.progress.dups > 0 && (
+                  {g.stickers.length === 0 ? (
+                    'ainda sem cromos'
+                  ) : (
                     <>
+                      {rangeLabel(g.stickers)}
+                      {g.progress.dups > 0 && (
+                        <>
+                          {' · '}
+                          <span className="text-cyan">
+                            {g.progress.dups} repetido{g.progress.dups > 1 ? 's' : ''}
+                          </span>
+                        </>
+                      )}
                       {' · '}
-                      <span className="text-cyan">
-                        {g.progress.dups} repetido{g.progress.dups > 1 ? 's' : ''}
-                      </span>
+                      {g.progress.missing === 0 ? 'completa' : `${g.progress.missing} em falta`}
                     </>
                   )}
-                  {' · '}
-                  {g.progress.missing === 0 ? 'completa' : `${g.progress.missing} em falta`}
                 </p>
               </div>
-              <span
-                className={`flex items-center gap-1 font-d text-[30px] leading-none font-bold ${own ? 'text-[var(--type-ink)]' : 'text-pri'}`}
-              >
-                {g.progress.pct === 100 && <CircleCheck size={22} strokeWidth={2.4} aria-hidden />}
-                {g.progress.pct}%
-              </span>
+              {g.stickers.length > 0 && (
+                <span
+                  className={`flex items-center gap-1 font-d text-[30px] leading-none font-bold ${own ? 'text-[var(--type-ink)]' : 'text-pri'}`}
+                >
+                  {g.progress.pct === 100 && (
+                    <CircleCheck size={22} strokeWidth={2.4} aria-hidden />
+                  )}
+                  {g.progress.pct}%
+                </span>
+              )}
             </div>
-            <Bar pct={g.progress.pct} tone={own ? 'type' : 'pri'} />
-            {g.stickers.length === 0 ? (
-              <p className="mt-3 text-[12px] text-tx3">Esta secção ainda não tem cromos.</p>
-            ) : (
-              <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-12">
-                {g.shown.map((s) => (
-                  <Tile
-                    key={s.n}
-                    sticker={s}
-                    type={types.get(s.type)}
-                    club={own ? clubs.get(s.section) : undefined}
-                    count={counts[s.n] ?? 0}
-                    onClick={() => open(s)}
-                  />
-                ))}
-              </div>
+            {g.stickers.length > 0 && (
+              <>
+                <Bar pct={g.progress.pct} tone={own ? 'type' : 'pri'} />
+                <div className="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-8 lg:grid-cols-12">
+                  {g.shown.map((s) => (
+                    <Tile
+                      key={s.n}
+                      sticker={s}
+                      type={types.get(s.type)}
+                      club={own ? clubs.get(s.section) : undefined}
+                      logo={emblemLogo(album, s)}
+                      count={counts[s.n] ?? 0}
+                      onClick={() => open(s)}
+                    />
+                  ))}
+                </div>
+              </>
             )}
           </div>
         )

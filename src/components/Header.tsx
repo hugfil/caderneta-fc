@@ -10,7 +10,7 @@ export function Header() {
   const { album, loading } = useUserData()
   const { pending } = useAppStatus()
   return (
-    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] before:absolute before:inset-y-0 before:-inset-x-[100vw] before:-z-10 before:bg-bg/95 before:content-[''] sm:px-6">
+    <header className="sticky top-0 z-10 flex h-14 items-center justify-between gap-3 px-4 pt-[env(safe-area-inset-top)] before:absolute before:inset-y-0 before:-inset-x-[100vw] before:-z-10 before:bg-bg before:content-[''] sm:px-6">
       <Link
         to="/cadernetas"
         className="flex h-9 min-w-0 items-center gap-2 rounded-full border border-line bg-s1 pr-3 pl-1.5 font-d text-[17px] font-semibold uppercase"

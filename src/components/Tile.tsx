@@ -101,7 +101,11 @@ export function Tile({
       {stacked && (
         <span className="flex min-h-0 w-full flex-1 items-center justify-center">
           {logo ? (
-            <img src={logo} alt="" className="max-h-full w-full scale-110 object-contain" />
+            <img
+              src={logo}
+              alt=""
+              className={`max-h-full w-full scale-110 object-contain ${have ? '' : 'opacity-40 grayscale'}`}
+            />
           ) : (
             <span
               className={`line-clamp-2 w-full text-center leading-[1.15] font-semibold [overflow-wrap:anywhere] hyphens-auto ${nameSize(name)}`}

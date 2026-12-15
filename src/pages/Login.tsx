@@ -218,6 +218,11 @@ export function Login() {
             {mode === 'start' && <p className="mt-0.5">Pede o convite a quem gere a app.</p>}
           </div>
         </div>
+
+        <footer className="mt-8 text-center text-[11px] leading-snug text-tx3">
+          <p>© 2026 Hugo Gonçalves</p>
+          <p>Todos os direitos reservados.</p>
+        </footer>
       </div>
     </main>
   )
