@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { toAlbum, type Sticker } from './album'
 import {
   achievements,
+  allOf,
+  countRare,
+  cromos,
   exportText,
   newlyDone,
   nextAchievement,
@@ -115,5 +118,17 @@ describe('conquistas', () => {
 
   it('caderneta vazia não tem conquistas', () => {
     expect(achievements(toAlbum('x', { name: 'X' }), {})).toEqual([])
+  })
+})
+
+describe('concordância', () => {
+  it('singular e plural', () => {
+    expect(cromos(1)).toBe('1 cromo')
+    expect(cromos(0)).toBe('0 cromos')
+    expect(cromos(12)).toBe('12 cromos')
+    expect(allOf(1, 'Emblemas')).toBe('O único cromo de Emblemas')
+    expect(allOf(18, 'SL Benfica')).toBe('Todos os 18 cromos de SL Benfica')
+    expect(countRare(1)).toBe('O único raro')
+    expect(countRare(12)).toBe('Os 12 raros')
   })
 })

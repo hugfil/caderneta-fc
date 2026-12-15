@@ -86,6 +86,12 @@
   --color-toast-ok: #34d399;
 }
 
+/* Altura máxima dos painéis: vh para browsers sem dvh (o painel nunca passa do ecrã). */
+@utility sheet-max {
+  max-height: 90vh;
+  max-height: 90dvh;
+}
+
 @layer base {
   :root {
     color-scheme: dark;

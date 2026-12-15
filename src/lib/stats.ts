@@ -50,7 +50,7 @@ export interface SpecialStat extends Progress {
 
 /**
  * Progresso das séries e dos especiais: cada tipo com secção própria ou que conta como especial
- * (ex.: Emblema, Megacraques, Mercado de Inverno) e, se houver, dos raros (foil).
+ * (ex.: Emblema, Megacraques, Mercado de Inverno) e, se houver, dos raros (raro e muito raro).
  */
 export function specialStats(album: Album, counts: Counts): SpecialStat[] {
   const out: SpecialStat[] = []
@@ -60,7 +60,7 @@ export function specialStats(album: Album, counts: Counts): SpecialStat[] {
     if (list.length) out.push({ id: t.id, name: t.name, type: t, ...progress(list, counts) })
   }
   const rare = album.stickers.filter((s) => s.rarity > 0)
-  if (rare.length) out.push({ id: '_rare', name: 'Raros e foil', ...progress(rare, counts) })
+  if (rare.length) out.push({ id: '_rare', name: 'Raros', ...progress(rare, counts) })
   return out
 }
 
@@ -133,6 +133,21 @@ const MILESTONES: [string, number, string][] = [
   ['p75', 75, 'Reta final'],
 ]
 
+/** "1 cromo" / "12 cromos". */
+export function cromos(n: number) {
+  return n === 1 ? '1 cromo' : `${n} cromos`
+}
+
+/** "O único cromo de X" / "Todos os 12 cromos de X" (concordância em número). */
+export function allOf(n: number, of: string) {
+  return n === 1 ? `O único cromo de ${of}` : `Todos os ${n} cromos de ${of}`
+}
+
+/** "O único raro" / "Os 12 raros". */
+export function countRare(n: number) {
+  return n === 1 ? 'O único raro' : `Os ${n} raros`
+}
+
 export function achievements(album: Album, counts: Counts): Achievement[] {
   const p = progress(album.stickers, counts)
   const out: Achievement[] = []
@@ -156,7 +171,7 @@ export function achievements(album: Album, counts: Counts): Achievement[] {
       id: `sec:${s.id}`,
       kind: 'section',
       title: `${s.name} completo`,
-      detail: `Todos os ${s.total} cromos de ${s.name}`,
+      detail: allOf(s.total, s.name),
       have: s.have,
       total: s.total,
       done: s.missing === 0,
@@ -167,7 +182,7 @@ export function achievements(album: Album, counts: Counts): Achievement[] {
       id: `cat:${c.id}`,
       kind: 'category',
       title: `${c.name}: coleção completa`,
-      detail: `${c.total} cromos · ${c.name}`,
+      detail: c.id === '_rare' ? countRare(c.total) : allOf(c.total, c.name),
       have: c.have,
       total: c.total,
       done: c.missing === 0,
@@ -177,7 +192,7 @@ export function achievements(album: Album, counts: Counts): Achievement[] {
     id: 'album',
     kind: 'album',
     title: 'Caderneta completa',
-    detail: `Os ${p.total} cromos de ${album.name}`,
+    detail: allOf(p.total, album.name),
     have: p.have,
     total: p.total,
     done: p.missing === 0,

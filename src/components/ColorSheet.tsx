@@ -44,25 +44,53 @@ export function ColorSheet({
   const preview = { color, color2: dual ? color2 : undefined, pattern: dual ? pattern : undefined }
 
   return (
-    <Sheet open onClose={onClose} title="Cor da secção">
-      {/* Escolhida à esquerda, Personalizar à direita e em destaque. */}
-      <div className="flex items-center gap-3 rounded-lg border border-line bg-s1 p-3">
-        <ClubBadge label={label || 'ABC'} {...preview} className="h-12 min-w-14 px-2 text-[16px]" />
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold tracking-wider text-tx3 uppercase">Escolhida</p>
-          <p className="truncate font-semibold uppercase">
-            {dual ? `${color} · ${color2}` : color}
-          </p>
+    <Sheet
+      open
+      onClose={onClose}
+      title="Cor da secção"
+      footer={
+        <div className="flex gap-2">
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button
+            variant="pri"
+            onClick={() => {
+              onApply(
+                dual
+                  ? { color, color2, pattern }
+                  : { color, color2: undefined, pattern: undefined },
+              )
+              onClose()
+            }}
+          >
+            {dual ? 'Usar estas cores' : 'Usar esta cor'}
+          </Button>
         </div>
-        <button
-          type="button"
-          aria-pressed={custom}
-          onClick={() => setCustom(!custom)}
-          className="flex h-10 shrink-0 items-center gap-1.5 rounded border border-pri bg-pri/10 px-3 text-[13px] font-bold text-pri"
-        >
-          {custom ? <Palette size={16} aria-hidden /> : <Pipette size={16} aria-hidden />}
-          {custom ? 'Paleta' : 'Personalizar'}
-        </button>
+      }
+    >
+      {/* Escolhida à esquerda, Personalizar à direita e em destaque. Fica sempre à vista. */}
+      <div className="sticky top-0 z-10 bg-s2 pt-1">
+        <div className="flex items-center gap-3 rounded-lg border border-line bg-s1 p-3 shadow-[0_10px_12px_-4px_var(--color-s2)]">
+          <ClubBadge
+            label={label || 'ABC'}
+            {...preview}
+            className="h-12 min-w-14 px-2 text-[16px]"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] font-bold tracking-wider text-tx3 uppercase">Escolhida</p>
+            <p className="truncate font-semibold uppercase">
+              {dual ? `${color} · ${color2}` : color}
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-pressed={custom}
+            onClick={() => setCustom(!custom)}
+            className="flex h-10 shrink-0 items-center gap-1.5 rounded border border-pri bg-pri/10 px-3 text-[13px] font-bold text-pri"
+          >
+            {custom ? <Palette size={16} aria-hidden /> : <Pipette size={16} aria-hidden />}
+            {custom ? 'Paleta' : 'Personalizar'}
+          </button>
+        </div>
       </div>
 
       <label className="mt-3 flex min-h-12 items-center gap-3 rounded-lg border border-line bg-s1 px-3 py-2">
@@ -138,21 +166,6 @@ export function ColorSheet({
             })}
           </div>
         )}
-      </div>
-
-      <div className="mt-5 flex gap-2">
-        <Button onClick={onClose}>Cancelar</Button>
-        <Button
-          variant="pri"
-          onClick={() => {
-            onApply(
-              dual ? { color, color2, pattern } : { color, color2: undefined, pattern: undefined },
-            )
-            onClose()
-          }}
-        >
-          {dual ? 'Usar estas cores' : 'Usar esta cor'}
-        </Button>
       </div>
     </Sheet>
   )

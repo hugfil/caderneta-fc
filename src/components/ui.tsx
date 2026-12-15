@@ -1,5 +1,11 @@
 import { ChevronDown, ChevronLeft } from 'lucide-react'
-import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react'
+import {
+  useEffect,
+  useState,
+  type InputHTMLAttributes,
+  type ReactNode,
+  type SelectHTMLAttributes,
+} from 'react'
 import { useNavigate } from 'react-router'
 import { sectionColors, textOutline } from '../lib/color'
 
@@ -61,8 +67,12 @@ export function TopBar({
   right?: ReactNode
 }) {
   const navigate = useNavigate()
+  const scrolled = useScrolled()
+  // Fundo opaco a toda a largura (o texto não se vê por baixo) e uma linha só depois de descer.
   return (
-    <header className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-bg/95 pt-[env(safe-area-inset-top)]">
+    <header
+      className={`sticky top-0 z-10 mb-2 flex min-h-14 items-center gap-2 pt-[env(safe-area-inset-top)] before:absolute before:inset-y-0 before:-inset-x-4 before:-z-10 before:bg-bg before:content-[''] after:absolute after:-inset-x-4 after:bottom-0 after:h-px after:bg-line after:transition-opacity after:content-[''] ${scrolled ? 'after:opacity-100' : 'after:opacity-0'}`}
+    >
       <button
         type="button"
         aria-label="Voltar"
@@ -80,6 +90,18 @@ export function TopBar({
       <div className="flex min-w-10 shrink-0 justify-end">{right}</div>
     </header>
   )
+}
+
+/** true quando a página já desceu (para a linha por baixo das barras fixas). */
+function useScrolled() {
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const on = () => setScrolled(window.scrollY > 4)
+    on()
+    window.addEventListener('scroll', on, { passive: true })
+    return () => window.removeEventListener('scroll', on)
+  }, [])
+  return scrolled
 }
 
 export function Field({
