@@ -1,5 +1,5 @@
 import { BookOpen, CircleCheck, Search, SearchX, Star, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Segmented } from '../components/Segmented'
 import { StickerSheet } from '../components/StickerSheet'
@@ -10,6 +10,45 @@ import { groupBySection, norm, progress, rangeLabel, type Sticker } from '../lib
 
 type Filter = 'all' | 'missing' | 'dups'
 const FILTERS: Filter[] = ['all', 'missing', 'dups']
+
+/**
+ * Acerta a fila de chips para o chip do clube atual ficar à vista. Só se chama quando o scroll
+ * da página para (a meio, mexer a fila dava saltos para os lados no telemóvel) ou ao tocar num chip.
+ * Só mexe quando o chip não está todo à vista, e só o necessário.
+ */
+function alignChips(row: HTMLElement | null, id: string | null) {
+  const chip = id ? row?.querySelector<HTMLElement>(`[data-sec="${CSS.escape(id)}"]`) : null
+  if (!row || !chip) return
+  const left = chip.offsetLeft - 16
+  const right = chip.offsetLeft + chip.offsetWidth + 32 - row.clientWidth
+  let target: number | null = null
+  if (row.scrollLeft > left) target = left
+  else if (row.scrollLeft < right) target = right
+  if (target === null) return
+  slideRow(row, target)
+}
+
+/** Desliza a fila até `to` com uma animação própria (o scroll suave do browser falhava no Android). */
+function slideRow(row: HTMLElement, to: number) {
+  const from = row.scrollLeft
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if (reduce || Math.abs(to - from) < 2) {
+    row.scrollLeft = to
+    return
+  }
+  const id = String(Math.random())
+  row.dataset.slide = id
+  const start = performance.now()
+  const duration = 350
+  const step = (now: number) => {
+    if (row.dataset.slide !== id) return // outra animação tomou conta
+    const t = Math.min(1, (now - start) / duration)
+    const ease = 1 - (1 - t) ** 3
+    row.scrollLeft = from + (to - from) * ease
+    if (t < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
 
 export function Caderneta() {
   const { loading, album, collection, setCount, activeAlbumId } = useUserData()
@@ -34,6 +73,14 @@ export function Caderneta() {
   const [query, setQuery] = useState('')
   // A ficha navega numa cópia da lista feita ao abrir: assim o cromo não "foge" ao mudar o filtro.
   const [sheet, setSheet] = useState<{ list: Sticker[]; index: number } | null>(null)
+
+  // Clube à vista: o chip dele fica marcado e a fila de chips acompanha.
+  const [current, setCurrent] = useState<string | null>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
+  // Chip tocado: fica marcado mesmo que a página não consiga levar a secção ao topo (as últimas).
+  // Solta-se quando a pessoa volta a fazer scroll ela própria.
+  const pinned = useRef<string | null>(null)
+  const currentRef = useRef<string | null>(null)
 
   const counts = useMemo(() => collection?.counts ?? {}, [collection])
   const groups = useMemo(() => (album ? groupBySection(album) : []), [album])
@@ -72,6 +119,55 @@ export function Caderneta() {
     )
   }, [jumpSection, loading, album, setParams])
 
+  const sectionIds = visible.map((g) => g.section.id).join('|')
+  useEffect(() => {
+    const ids = sectionIds ? sectionIds.split('|') : []
+    let frame = 0
+    function update() {
+      frame = 0
+      if (pinned.current) {
+        setCurrent(pinned.current)
+        return
+      }
+      // A secção atual é a última cujo topo já passou por baixo do cabeçalho e dos chips.
+      const line = (chipsRef.current?.getBoundingClientRect().bottom ?? 0) + 24
+      let id: string | null = ids[0] ?? null
+      for (const sid of ids) {
+        const el = document.getElementById(`sec-${sid}`)
+        if (el && el.getBoundingClientRect().top <= line) id = sid
+      }
+      setCurrent(id)
+    }
+    let idle = 0
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+      clearTimeout(idle)
+      idle = window.setTimeout(() => alignChips(chipsRef.current, currentRef.current), 200)
+    }
+    const unpin = () => {
+      pinned.current = null
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    window.addEventListener('wheel', unpin, { passive: true })
+    window.addEventListener('touchmove', unpin, { passive: true })
+    window.addEventListener('keydown', unpin)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      window.removeEventListener('wheel', unpin)
+      window.removeEventListener('touchmove', unpin)
+      window.removeEventListener('keydown', unpin)
+      if (frame) cancelAnimationFrame(frame)
+      clearTimeout(idle)
+    }
+  }, [sectionIds])
+
+  useEffect(() => {
+    currentRef.current = current
+  }, [current])
+
   if (loading) return <Skeleton />
 
   if (!activeAlbumId || !album) {
@@ -99,6 +195,10 @@ export function Caderneta() {
   }
 
   function jumpTo(id: string) {
+    pinned.current = id
+    currentRef.current = id
+    setCurrent(id)
+    alignChips(chipsRef.current, id)
     document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -170,15 +270,22 @@ export function Caderneta() {
         ]}
       />
 
-      <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none]">
+      <div
+        ref={chipsRef}
+        onPointerDown={(e) => delete e.currentTarget.dataset.slide}
+        className="sticky top-14 z-[9] -mx-4 mt-2.5 flex gap-2 overflow-x-auto bg-bg py-1.5 pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none] sm:-mx-6 sm:pl-6"
+      >
         {groups.map((g) => {
           const p = progress(g.stickers, counts)
+          const on = current === g.section.id
           return (
             <button
               key={g.section.id}
               type="button"
+              data-sec={g.section.id}
+              aria-current={on ? 'location' : undefined}
               onClick={() => jumpTo(g.section.id)}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-tx/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-pri bg-pri/12 text-tx ring-1 ring-pri' : 'border-tx/12 bg-s1 text-tx2'}`}
             >
               {album?.logos?.[g.section.id] ? (
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plate ring-1 ring-line">
@@ -230,7 +337,7 @@ export function Caderneta() {
       )}
 
       {visible.map((g) => (
-        <div key={g.section.id} id={`sec-${g.section.id}`} className="scroll-mt-16">
+        <div key={g.section.id} id={`sec-${g.section.id}`} className="scroll-mt-28">
           <div className="mt-5 mb-2 flex items-end justify-between gap-3">
             {album?.logos?.[g.section.id] && (
               <ClubBadge
@@ -297,7 +404,7 @@ function Legend() {
   return (
     <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-tx2">
       <span className="flex items-center gap-1.5">
-        <i className="h-3.5 w-3 rounded-[3px] border-t-[3px] border-pri bg-s2" />
+        <i className="cfc-have h-3.5 w-3 rounded-[3px]" />
         Tenho
       </span>
       <span className="flex items-center gap-1.5">
@@ -309,7 +416,7 @@ function Legend() {
         Repetidos
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-3.5 w-3 rounded-[3px] border-[1.5px] border-gold" />
+        <i className="cfc-have cfc-have-gold h-3.5 w-3 rounded-[3px]" />
         Especial
       </span>
     </div>

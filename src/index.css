@@ -177,3 +177,72 @@
   background: var(--color-white);
   border: 3px solid var(--color-tx);
 }
+
+/* Cromo que tenho: gradiente do canto de baixo à esquerda (mais leve) para o de cima à direita
+   (cor do tipo), com contorno na mesma cor. Verde nos normais, dourado nos especiais. */
+.cfc-have {
+  --tile-tone: var(--color-pri);
+  --tile-from: var(--color-s2);
+  --tile-mix: 28%;
+  --tile-bg: linear-gradient(
+    to top right,
+    var(--tile-from) 30%,
+    color-mix(in srgb, var(--tile-tone) var(--tile-mix), var(--tile-from))
+  );
+  border: 1.5px solid color-mix(in srgb, var(--tile-tone) 70%, transparent);
+  background-image: var(--tile-bg);
+}
+/* No tema claro o cinzento quase não se distingue do fundo: parte do branco e leva mais cor. */
+:root[data-theme='light'] .cfc-have {
+  --tile-from: color-mix(in srgb, var(--tile-tone) 10%, var(--color-s1));
+  --tile-mix: 50%;
+  border-width: 2px;
+  border-color: var(--tile-tone);
+  box-shadow: 0 1px 3px color-mix(in srgb, var(--tile-tone) 25%, transparent);
+}
+.cfc-have-gold {
+  --tile-tone: var(--color-gold);
+  border-color: var(--color-gold);
+}
+/* Cromo que acabou de entrar: uma cortina com a cor do fundo recua na diagonal, no mesmo
+   sentido do gradiente, e o cromo dá um pequeno salto. */
+.cfc-fill {
+  background-image:
+    linear-gradient(to top right, transparent 50%, var(--color-bg) 50%), var(--tile-bg);
+  background-size:
+    200% 200%,
+    100% 100%;
+  animation:
+    cfc-fill 0.5s ease-out both,
+    cfc-pop 0.65s ease-out;
+}
+@keyframes cfc-fill {
+  from {
+    background-position:
+      100% 0,
+      0 0;
+  }
+  to {
+    background-position:
+      0 100%,
+      0 0;
+  }
+}
+@keyframes cfc-pop {
+  0%,
+  60% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfc-fill {
+    animation: none;
+    background-image: var(--tile-bg);
+  }
+}
