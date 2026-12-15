@@ -179,6 +179,7 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
                   color={sec?.color}
                   color2={sec?.color2}
                   pattern={sec?.pattern}
+                  image={album.logos?.[s.section]}
                   className={`h-6 min-w-9 px-1 text-[11px] ${sec ? '' : 'border-red text-red'}`}
                 />
               </button>
