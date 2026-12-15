@@ -21,8 +21,61 @@
     </script>
     <meta name="description" content="Regista as tuas cadernetas de cromos de futebol." />
     <title>Caderneta FC</title>
+    <style>
+      /* Ecrã de arranque (src/lib/boot.ts): visível antes de a app carregar. */
+      html {
+        background: #0b0f19;
+      }
+      html[data-theme='light'] {
+        background: #f3f5f8;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        background: #0b0f19;
+        color: #f1f5f9;
+        font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+        transition: opacity 0.2s;
+      }
+      [data-theme='light'] #boot {
+        background: #f3f5f8;
+        color: #0f172a;
+      }
+      #boot b {
+        font-size: 26px;
+        letter-spacing: 0.025em;
+        text-transform: uppercase;
+      }
+      #boot b span {
+        color: #00f59b;
+      }
+      [data-theme='light'] #boot b span {
+        color: #046b46;
+      }
+      #boot small {
+        font:
+          12px 'Plus Jakarta Sans',
+          system-ui,
+          sans-serif;
+        color: #7c8aa0;
+      }
+      [data-theme='light'] #boot small {
+        color: #526072;
+      }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status" aria-live="polite">
+      <img src="/splash.svg" alt="" width="136" height="136" />
+      <b>Caderneta <span>FC</span></b>
+      <small>A carregar…</small>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

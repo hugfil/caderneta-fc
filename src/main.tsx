@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary.tsx'
 import './index.css'
 import './lib/install'
 import './lib/pwa'
+import { releaseBootIfUnused } from './lib/boot'
 import { initTheme } from './lib/theme'
 
 initTheme()
@@ -19,3 +20,5 @@ createRoot(document.getElementById('root')!).render(
     </ErrorBoundary>
   </StrictMode>,
 )
+
+releaseBootIfUnused()
