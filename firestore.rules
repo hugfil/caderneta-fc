@@ -190,6 +190,27 @@ service cloud.firestore {
       allow update: if isInvited()
         && request.auth.uid in resource.data.participants
         && (respondTrade() || cancelTrade() || confirmReceived() || shareContact());
+
+      // WhatsApp de cada participante ({uid}: { whatsapp }), à parte da proposta para o outro só
+      // o poder ler depois de aceite. Quem propõe grava-o logo ao enviar (na mesma escrita), por
+      // isso quem aceita vê-o de imediato. Cada um lê sempre o seu; só grava o número do seu
+      // perfil (com a declaração de 16+) e só enquanto a troca está pendente ou combinada.
+      match /contacts/{uid} {
+        allow get: if isInvited()
+          && request.auth.uid in get(/databases/$(database)/documents/trades/$(tradeId)).data.participants
+          && (isMe(uid)
+              || get(/databases/$(database)/documents/trades/$(tradeId)).data.status == 'accepted');
+        allow list: if isInvited()
+          && request.auth.uid in get(/databases/$(database)/documents/trades/$(tradeId)).data.participants
+          && get(/databases/$(database)/documents/trades/$(tradeId)).data.status == 'accepted';
+        allow create, update: if isInvited() && isMe(uid)
+          && request.auth.uid in getAfter(/databases/$(database)/documents/trades/$(tradeId)).data.participants
+          && getAfter(/databases/$(database)/documents/trades/$(tradeId)).data.status in ['pending', 'accepted']
+          && request.resource.data.keys().hasOnly(['whatsapp'])
+          && request.resource.data.whatsapp == get(/databases/$(database)/documents/users/$(uid)).data.get('whatsapp', null)
+          && get(/databases/$(database)/documents/users/$(uid)).data.get('whatsappAdultAt', null) is timestamp;
+        allow delete: if isInvited() && isMe(uid);
+      }
     }
 
     function validNewTrade(d) {
@@ -248,6 +269,8 @@ service cloud.firestore {
         && request.resource.data.status == (other in before ? 'completed' : 'accepted');
     }
 
+    // (Antigo: o WhatsApp ia num mapa "contacts" na proposta. A app agora usa trades/{id}/contacts
+    // e só tira o seu do mapa; a regra fica para as trocas que ainda o tenham.)
     // Numa troca aceite, cada um partilha o seu WhatsApp com o outro: só o próprio número, igual
     // ao do seu perfil, e só com a declaração de 16+ feita. Tirá-lo pode-se sempre (também depois
     // de concluída ou cancelada, e sem mexer na data, para não mudar a ordem do histórico).

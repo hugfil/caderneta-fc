@@ -298,7 +298,7 @@ function Combinada(p: ItemProps) {
   const nobody = !s.iReceived && !s.otherReceived
 
   const step = (done: boolean, label: string) => (
-    <span className={`flex flex-1 items-center gap-1.5 text-[12px] ${done ? '' : 'text-tx2'}`}>
+    <span className={`flex items-center gap-2 text-[13px] ${done ? '' : 'text-tx2'}`}>
       {done ? <Check size={16} className="text-pri" /> : <Circle size={16} className="text-s3" />}
       {label}
     </span>
@@ -312,9 +312,21 @@ function Combinada(p: ItemProps) {
       </div>
       <Combinar {...p} />
 
-      <div className="mt-3 flex gap-2">
-        {step(s.otherReceived, s.otherReceived ? `${name} já recebeu` : `${name} ainda não`)}
-        {step(s.iReceived, s.iReceived ? 'Tu já recebeste' : 'Tu ainda não')}
+      <h3 className="mt-4 text-[11px] font-bold tracking-wider text-tx3 uppercase">
+        Depois de trocarem em mão
+      </h3>
+      <p className="mt-1 text-[12px] text-tx2">
+        Cada um carrega em "Recebi os cromos". A troca fica concluída quando os dois confirmarem.
+      </p>
+      <div className="mt-2 flex flex-col gap-1.5 rounded border border-line p-2.5">
+        {step(
+          s.iReceived,
+          s.iReceived ? 'Tu já confirmaste que recebeste' : 'Tu ainda não confirmaste',
+        )}
+        {step(
+          s.otherReceived,
+          s.otherReceived ? `${name} já confirmou que recebeu` : `${name} ainda não confirmou`,
+        )}
       </div>
 
       {!s.iReceived && !confirming && (
@@ -410,7 +422,7 @@ function Combinar(p: ItemProps) {
         </a>
       ) : (
         <p className="text-[13px] text-tx2">
-          Se {name} tiver o WhatsApp ligado, o botão para falar aparece aqui quando abrir a app.
+          {name} não tem o WhatsApp ligado. Combinem a troca de outra forma.
         </p>
       )}
 
@@ -418,8 +430,8 @@ function Combinar(p: ItemProps) {
         <p className="flex items-center gap-1.5 text-[12px] text-tx2">
           <Phone size={14} className="shrink-0" aria-hidden />
           <span>
-            {s.myContact ? `${name} vê o teu WhatsApp` : 'O teu WhatsApp vai ser partilhado'} (
-            {formatPhone(profile.whatsapp)}). Para deixar de partilhar, tira-o no{' '}
+            {name} vê o teu WhatsApp ({formatPhone(profile.whatsapp)}). Para deixar de partilhar,
+            tira-o no{' '}
             <Link to="/perfil" className="font-bold text-tx underline">
               Perfil
             </Link>

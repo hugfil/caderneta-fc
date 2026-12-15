@@ -14,6 +14,7 @@ import {
   Timestamp,
   updateDoc,
   where,
+  writeBatch,
   type DocumentData,
 } from 'firebase/firestore'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
@@ -42,6 +43,11 @@ const SYNC_DELAY = 3000
 
 /** Último anúncio publicado neste telemóvel, para não escrever o mesmo outra vez. */
 const syncedKey = (uid: string, albumId: string) => `cfc:listing:${uid}:${albumId}`
+
+/** WhatsApp que já gravei numa troca, neste aparelho. */
+const waKey = (uid: string, tradeId: string) => `cfc:wa:${uid}:${tradeId}`
+/** Marca de "já apagado" nessa chave. */
+const NONE = '-'
 
 const toDate = (v: unknown) => (v instanceof Timestamp ? v.toDate() : null)
 
@@ -94,6 +100,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
   // --- Propostas em tempo real --------------------------------------------
   const [trades, setTrades] = useState<Trade[] | null>(null)
   const [tradesError, setTradesError] = useState(false)
+  const [pendingIds, setPendingIds] = useState('')
   useEffect(
     () =>
       onSnapshot(
@@ -103,8 +110,17 @@ export function TradesProvider({ children }: { children: ReactNode }) {
           orderBy('updatedAt', 'desc'),
           limit(TRADES_LIMIT),
         ),
+        // Também avisa quando o servidor confirma as minhas escritas (para os contactos).
+        { includeMetadataChanges: true },
         (snap) => {
           setTrades(snap.docs.map((d) => toTrade(d.id, d.data({ serverTimestamps: 'estimate' }))))
+          // Propostas com alterações minhas ainda por confirmar no servidor (ex.: acabei de aceitar).
+          setPendingIds(
+            snap.docs
+              .filter((d) => d.metadata.hasPendingWrites)
+              .map((d) => d.id)
+              .join(','),
+          )
           setTradesError(false)
         },
         (err) => {
@@ -200,7 +216,9 @@ export function TradesProvider({ children }: { children: ReactNode }) {
   const propose = useCallback(
     async (to: Listing, get: string[], give: string[]) => {
       if (!album || album.id !== to.albumId) throw new Error('Caderneta diferente')
-      await setDoc(doc(collection(db, 'trades')), {
+      const ref = doc(collection(db, 'trades'))
+      const batch = writeBatch(db)
+      batch.set(ref, {
         albumId: album.id,
         albumName: album.name.slice(0, 100),
         fromUid: uid,
@@ -215,8 +233,15 @@ export function TradesProvider({ children }: { children: ReactNode }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
+      // O meu WhatsApp vai já com a proposta: quem a aceitar vê-o logo (as regras só lho mostram
+      // depois de aceite).
+      if (whatsapp) {
+        batch.set(doc(db, 'trades', ref.id, 'contacts', uid), { whatsapp })
+        localStorage.setItem(waKey(uid, ref.id), whatsapp)
+      }
+      await batch.commit()
     },
-    [album, uid, displayName],
+    [album, uid, displayName, whatsapp],
   )
 
   const respond = useCallback(async (t: Trade, accept: boolean) => {
@@ -226,24 +251,65 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  // Com o WhatsApp ligado no Perfil, ele é partilhado sozinho em todas as trocas combinadas (as
-  // regras só deixam depois de aceite). Fica sempre o do Perfil: se o mudei, acerta-o; se o apaguei,
-  // ou a troca já acabou (concluída ou cancelada), tira-o (sem mexer na data). Quem propôs partilha
-  // quando a app vê a proposta aceite (em tempo real, ou na próxima vez que a abre).
+  // Com o WhatsApp ligado no Perfil, ele fica sozinho em trades/{id}/contacts/{uid} de cada troca
+  // pendente ou combinada (o outro só o lê depois de aceite) e é sempre o do Perfil: se o mudei,
+  // acerta-o; se o apaguei, ou a troca acabou (recusada, cancelada ou concluída), apaga-o. O que já
+  // escrevi (ou apaguei) fica em localStorage, para não repetir escritas a cada abertura.
   useEffect(() => {
     if (!trades) return
     for (const t of trades) {
-      const shared = t.contacts[uid] ?? null
-      const open = t.status === 'accepted'
-      if (open ? shared === whatsapp : !shared) continue
-      updateDoc(
-        doc(db, 'trades', t.id),
-        open && whatsapp
-          ? { [`contacts.${uid}`]: whatsapp, updatedAt: serverTimestamp() }
-          : { [`contacts.${uid}`]: deleteField() },
-      ).catch((err) => reportError('Contacto', err))
+      const key = waKey(uid, t.id)
+      const written = localStorage.getItem(key)
+      const open = t.status === 'accepted' || (t.status === 'pending' && t.fromUid === uid)
+      const ref = doc(db, 'trades', t.id, 'contacts', uid)
+      if (open && whatsapp && written !== whatsapp)
+        setDoc(ref, { whatsapp })
+          .then(() => localStorage.setItem(key, whatsapp))
+          .catch((err) => reportError('Contacto', err))
+      else if ((!open || !whatsapp) && written !== NONE)
+        // Apaga mesmo sem registo aqui (pode ter sido gravado noutro aparelho); depois marca.
+        deleteDoc(ref)
+          .then(() => localStorage.setItem(key, NONE))
+          .catch((err) => reportError('Contacto', err))
+      // Versão anterior: o número ia num mapa dentro da proposta. Tira-o (sem mexer na data).
+      if (t.contacts[uid])
+        updateDoc(doc(db, 'trades', t.id), { [`contacts.${uid}`]: deleteField() }).catch((err) =>
+          reportError('Contacto', err),
+        )
     }
   }, [trades, uid, whatsapp])
+
+  // WhatsApp do outro nas trocas combinadas (em tempo real, só enquanto estão combinadas). Só
+  // depois de o servidor confirmar a aceitação: antes disso as regras ainda recusam a leitura.
+  const acceptedIds = useMemo(
+    () =>
+      (trades ?? [])
+        .filter((t) => t.status === 'accepted' && !pendingIds.split(',').includes(t.id))
+        .map((t) => t.id)
+        .sort()
+        .join(','),
+    [trades, pendingIds],
+  )
+  const [contacts, setContacts] = useState<Record<string, Record<string, string>>>({})
+  useEffect(() => {
+    if (!acceptedIds) return
+    const unsubs = acceptedIds.split(',').map((id) =>
+      onSnapshot(
+        collection(db, 'trades', id, 'contacts'),
+        (snap) =>
+          setContacts((c) => ({
+            ...c,
+            [id]: Object.fromEntries(
+              snap.docs
+                .filter((d) => typeof d.get('whatsapp') === 'string')
+                .map((d) => [d.id, d.get('whatsapp') as string]),
+            ),
+          })),
+        (err) => reportError('Contactos', err),
+      ),
+    )
+    return () => unsubs.forEach((u) => u())
+  }, [acceptedIds])
 
   const cancel = useCallback(async (t: Trade) => {
     await updateDoc(doc(db, 'trades', t.id), { status: 'cancelled', updatedAt: serverTimestamp() })
@@ -279,7 +345,10 @@ export function TradesProvider({ children }: { children: ReactNode }) {
   )
 
   const value = useMemo<TradesState>(() => {
-    const list = trades ?? []
+    // Junta à proposta os contactos lidos à parte (e os do mapa antigo, se ainda lá estiverem).
+    const list = (trades ?? []).map((t) =>
+      contacts[t.id] ? { ...t, contacts: { ...t.contacts, ...contacts[t.id] } } : t,
+    )
     return {
       trades: list,
       tradesLoading: trades === null,
@@ -295,6 +364,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     }
   }, [
     trades,
+    contacts,
     tradesError,
     uid,
     setTradingEnabled,
