@@ -251,13 +251,17 @@ export function shortName(name: string) {
   return `${parts[0]} ${parts[parts.length - 1][0]}.`
 }
 
+/**
+ * Iniciais para o avatar: primeira letra do primeiro e do último nome ("Hugo Gonçalves" → "HG").
+ * Se só houver um email, usa a parte antes do @ ("ana.silva@x.pt" → "AS", "hugfil@x.pt" → "H").
+ */
 export function initials(name: string) {
+  const base = name.includes('@') ? name.split('@')[0] : name
+  const parts = base.split(/[\s._+-]+/).filter(Boolean)
+  const picked = parts.length > 1 ? [parts[0], parts[parts.length - 1]] : parts
   return (
-    name
-      .split(/[\s@.]+/)
-      .filter(Boolean)
-      .map((p) => p[0])
-      .slice(0, 2)
+    picked
+      .map((p) => [...p][0])
       .join('')
       .toUpperCase() || '?'
   )

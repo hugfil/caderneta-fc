@@ -12,6 +12,7 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { sectionColors, textOutline } from '../lib/color'
+import { initials } from '../lib/trades'
 
 /**
  * "Recebes ⇄ dás" numa troca: o ícone de troca (o mesmo do separador Trocas) fica centrado na
@@ -596,6 +597,39 @@ export function Select({
           </ul>,
           document.body,
         )}
+    </span>
+  )
+}
+
+/**
+ * Avatar de uma pessoa em toda a app: a foto quando existe (data URL ou foto Google), senão as
+ * iniciais do nome (ou do email, se ainda não há nome). Se a foto falhar a carregar, mostra as
+ * iniciais. O tamanho e a letra vêm de className (ex.: "size-10 text-[16px]").
+ */
+export function Avatar({
+  name,
+  photo,
+  className = 'size-10 text-[16px]',
+}: {
+  name: string
+  photo?: string | null
+  className?: string
+}) {
+  const [broken, setBroken] = useState<string | null>(null)
+  return photo && broken !== photo ? (
+    <img
+      src={photo}
+      alt=""
+      referrerPolicy="no-referrer"
+      onError={() => setBroken(photo)}
+      className={`shrink-0 rounded-full bg-s3 object-cover ${className}`}
+    />
+  ) : (
+    <span
+      aria-hidden
+      className={`grid shrink-0 place-items-center rounded-full bg-s3 font-d font-bold text-tx ${className}`}
+    >
+      {initials(name)}
     </span>
   )
 }

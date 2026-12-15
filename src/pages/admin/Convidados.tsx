@@ -16,7 +16,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
-import { Badge, Banner, TopBar } from '../../components/ui'
+import { Avatar, Badge, Banner, TopBar } from '../../components/ui'
 import { db } from '../../lib/firebase'
 import { requestRef, sourceLabel, type AccessRequest } from '../../lib/requests'
 import { reportError } from '../../lib/status'
@@ -36,8 +36,8 @@ export function Convidados() {
   const [notice, setNotice] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
   const [requests, setRequests] = useState<(AccessRequest & { id: string })[]>([])
-  // Quem já entrou na app (tem perfil), por email: o nome com que aparece.
-  const [joined, setJoined] = useState<Map<string, string>>(new Map())
+  // Quem já entrou na app (tem perfil), por email: o nome e a foto com que aparece.
+  const [joined, setJoined] = useState<Map<string, Person>>(new Map())
 
   useEffect(
     () =>
@@ -75,10 +75,19 @@ export function Convidados() {
       onSnapshot(
         collection(db, 'users'),
         (snap) => {
-          const m = new Map<string, string>()
+          const m = new Map<string, Person>()
           for (const d of snap.docs) {
             const mail = (d.get('email') as string | undefined)?.toLowerCase()
-            if (mail) m.set(mail, (d.get('displayName') as string | undefined) ?? '')
+            if (!mail) continue
+            const name = ((d.get('displayName') as string | undefined) ?? '').trim()
+            // A foto escolhida na app (avatar) ganha à da conta Google (photoURL).
+            const avatar = d.get('avatar') as string | null | undefined
+            const photoURL = d.get('photoURL') as string | null | undefined
+            m.set(mail, {
+              // Contas de email entram com o email como nome até o mudarem no Perfil.
+              name: name.toLowerCase() === mail ? '' : name,
+              photo: (typeof avatar === 'string' && avatar) || photoURL || null,
+            })
           }
           setJoined(m)
         },
@@ -200,7 +209,7 @@ export function Convidados() {
           Convidar
         </Button>
       </div>
-      <p className="mt-1.5 text-[12px] text-tx3">
+      <p className="mt-3 text-[12px] text-tx3">
         Usa o email com que a pessoa vai entrar, seja conta Google ou email e palavra-passe. Depois
         envia-lhe o link da app.
       </p>
@@ -273,7 +282,7 @@ export function Convidados() {
               <GroupTitle>Admins</GroupTitle>
               <div className="rounded-lg border border-line bg-s1">
                 {adminList.map((e) => (
-                  <Row key={e} email={e}>
+                  <Row key={e} email={e} person={joined.get(e)}>
                     <Badge>Admin</Badge>
                     {e === me && <span className="text-[12px] text-tx3">Tu</span>}
                   </Row>
@@ -287,9 +296,10 @@ export function Convidados() {
               <Row
                 key={e}
                 email={e}
+                person={joined.get(e)}
                 sub={
                   joined.has(e)
-                    ? `Já entrou${joined.get(e) ? ` · ${joined.get(e)}` : ''}`
+                    ? `Já entrou${joined.get(e)?.name ? ` · ${joined.get(e)?.name}` : ''}`
                     : 'Ainda não entrou'
                 }
               >
@@ -354,12 +364,26 @@ function GroupTitle({ children }: { children: ReactNode }) {
   )
 }
 
-function Row({ email, sub, children }: { email: string; sub?: string; children: ReactNode }) {
+interface Person {
+  /** Nome no perfil ('' se ainda é só o email). */
+  name: string
+  photo: string | null
+}
+
+function Row({
+  email,
+  person,
+  sub,
+  children,
+}: {
+  email: string
+  person?: Person
+  sub?: string
+  children: ReactNode
+}) {
   return (
     <div className="flex min-h-14 items-center gap-3 border-t border-line px-3 first:border-t-0">
-      <span className="grid size-9 shrink-0 place-items-center rounded-full bg-s2 font-d text-[14px] font-bold text-tx2 uppercase">
-        {email.slice(0, 2)}
-      </span>
+      <Avatar name={person?.name || email} photo={person?.photo} className="size-9 text-[14px]" />
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{email}</span>
         {sub && <span className="block truncate text-[12px] text-tx3">{sub}</span>}

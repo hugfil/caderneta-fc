@@ -83,7 +83,7 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
         className={`rounded-lg border bg-s1 p-3.5 ${highlight ? 'border-pri/35' : 'border-line'}`}
       >
         <div className="flex items-center gap-3">
-          <Avatar name={m.listing.displayName} photoURL={m.listing.photoURL} />
+          <Avatar name={m.listing.displayName} photo={m.listing.photoURL} />
           <div className="min-w-0 flex-1">
             <p className="truncate font-bold">{shortName(m.listing.displayName)}</p>
             <p className="text-[12px] text-tx2">Lista atualizada {timeAgo(m.listing.updatedAt)}</p>
@@ -158,7 +158,7 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
                 onClick={() => setOpen(m)}
                 className="flex min-h-14 w-full items-center gap-3 border-t border-line px-3.5 py-2.5 text-left first:border-t-0"
               >
-                <Avatar name={m.listing.displayName} photoURL={m.listing.photoURL} />
+                <Avatar name={m.listing.displayName} photo={m.listing.photoURL} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">
                     {shortName(m.listing.displayName)}

@@ -151,7 +151,7 @@ export function PropostaSheet({
         <Button variant="pri" disabled={empty || tooMany || sending} onClick={send}>
           <Send size={18} /> {sending ? 'A enviar…' : 'Enviar proposta'}
         </Button>
-        <p className="-mt-3 text-center text-[12px] text-tx3">
+        <p className="-mt-2 text-center text-[12px] text-tx3">
           {name} vê a proposta em Trocas › Propostas e pode aceitar ou recusar.
         </p>
       </div>
