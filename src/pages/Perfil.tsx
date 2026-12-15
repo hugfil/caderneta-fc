@@ -219,7 +219,7 @@ function TrocasPrivacidade() {
             <span className="block font-semibold">WhatsApp para combinar trocas</span>
             <span className="block text-[12px] text-tx2">
               {profile.whatsapp
-                ? `${formatPhone(profile.whatsapp)} · só o partilhas quando quiseres`
+                ? `${formatPhone(profile.whatsapp)} · partilhado nas trocas combinadas`
                 : 'Opcional, para maiores de 16 anos'}
             </span>
           </span>
@@ -268,8 +268,9 @@ function WhatsappSheet({ onClose }: { onClose: () => void }) {
     <Sheet open onClose={onClose} title="WhatsApp para combinar trocas">
       <div className="flex flex-col gap-4">
         <p className="text-[13px] text-tx2">
-          Quando uma troca é aceite, podes partilhar o teu WhatsApp com essa pessoa para combinarem
-          onde e quando trocam. O número nunca aparece nas sugestões nem a mais ninguém.
+          Com o WhatsApp ligado, ele é partilhado sozinho com quem tem uma troca combinada contigo
+          (depois de aceite), para combinarem onde e quando trocam. O número nunca aparece nas
+          sugestões nem a mais ninguém, e sai da troca quando ela acaba.
         </p>
         <label className="flex flex-col gap-1.5">
           <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">Telemóvel</span>

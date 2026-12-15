@@ -69,8 +69,8 @@ export function Privacidade() {
             </li>
             <li>
               <b className="text-tx">WhatsApp (só se o puseres, e só para maiores de 16):</b> fica
-              no teu perfil. Só o vê quem tem uma troca combinada contigo e só depois de o
-              partilhares nessa troca. Sai da troca quando ela acaba e quando o apagas.
+              no teu perfil. Só o vê quem tem uma troca combinada contigo, depois de a proposta ser
+              aceite. Sai da troca quando ela acaba e quando o apagas.
             </li>
           </ul>
         </Bloco>

@@ -210,7 +210,7 @@ function Responder(p: ItemProps) {
             run(
               () => respond(t, true),
               'Proposta aceite',
-              'Partilhem o WhatsApp para combinar. Depois de trocarem, carrega em "Recebi os cromos".',
+              'Combinem pelo WhatsApp. Depois de trocarem, carrega em "Recebi os cromos".',
             )
           }
         >
@@ -320,11 +320,8 @@ function Combinada(p: ItemProps) {
  * contacto abre a conversa já com a lista dos cromos escrita.
  */
 function Combinar(p: ItemProps) {
-  const { t, uid, say } = p
-  const { shareContact } = useTrades()
+  const { t, uid } = p
   const { profile } = useUserData()
-  const online = useOnline()
-  const { busy, run } = useAction(say)
   const s = mySide(t, uid)
   const name = shortName(s.otherName)
   const text = tradeMessage({
@@ -346,37 +343,26 @@ function Combinar(p: ItemProps) {
           <MessageCircle size={18} aria-hidden /> Falar com {name} no WhatsApp
         </a>
       ) : (
-        <p className="text-[13px] text-tx2">{name} ainda não partilhou o WhatsApp nesta troca.</p>
+        <p className="text-[13px] text-tx2">
+          Se {name} tiver o WhatsApp ligado, o botão para falar aparece aqui quando abrir a app.
+        </p>
       )}
 
-      {s.myContact ? (
-        <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-tx2">
+      {profile.whatsapp ? (
+        <p className="flex items-center gap-1.5 text-[12px] text-tx2">
+          <Phone size={14} className="shrink-0" aria-hidden />
           <span>
-            Partilhaste o teu WhatsApp ({formatPhone(s.myContact)}) com {name}
+            {s.myContact ? `${name} vê o teu WhatsApp` : 'O teu WhatsApp vai ser partilhado'} (
+            {formatPhone(profile.whatsapp)}). Para deixar de partilhar, tira-o no{' '}
+            <Link to="/perfil" className="font-bold text-tx underline">
+              Perfil
+            </Link>
+            .
           </span>
-          <button
-            type="button"
-            disabled={busy || !online}
-            onClick={() => run(() => shareContact(t, false), 'Deixaste de partilhar')}
-            className="h-8 font-bold text-tx underline disabled:opacity-50"
-          >
-            Deixar de partilhar
-          </button>
         </p>
-      ) : profile.whatsapp ? (
-        <Button
-          variant={s.otherContact ? 'ghost' : 'sec'}
-          className={s.otherContact ? 'h-10 text-[13px]' : ''}
-          disabled={busy || !online}
-          onClick={() =>
-            run(() => shareContact(t, true), 'WhatsApp partilhado', `${name} já te pode contactar.`)
-          }
-        >
-          <Phone size={16} aria-hidden /> Partilhar o meu WhatsApp
-        </Button>
       ) : (
         <p className="text-[12px] text-tx2">
-          Para partilhares o teu contacto, põe o WhatsApp no{' '}
+          Para {name} te poder contactar, liga o WhatsApp no{' '}
           <Link to="/perfil" className="font-bold text-tx underline">
             Perfil
           </Link>{' '}
