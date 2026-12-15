@@ -38,6 +38,9 @@ export function Caderneta() {
   // Clube à vista: o chip dele fica marcado e a fila de chips acompanha.
   const [current, setCurrent] = useState<string | null>(null)
   const chipsRef = useRef<HTMLDivElement>(null)
+  // Chip tocado: fica marcado mesmo que a página não consiga levar a secção ao topo (as últimas).
+  // Solta-se quando a pessoa volta a fazer scroll ela própria.
+  const pinned = useRef<string | null>(null)
 
   const counts = useMemo(() => collection?.counts ?? {}, [collection])
   const groups = useMemo(() => (album ? groupBySection(album) : []), [album])
@@ -82,6 +85,10 @@ export function Caderneta() {
     let frame = 0
     function update() {
       frame = 0
+      if (pinned.current) {
+        setCurrent(pinned.current)
+        return
+      }
       // A secção atual é a última cujo topo já passou por baixo do cabeçalho e dos chips.
       const line = (chipsRef.current?.getBoundingClientRect().bottom ?? 0) + 24
       let id: string | null = ids[0] ?? null
@@ -94,12 +101,21 @@ export function Caderneta() {
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
     }
+    const unpin = () => {
+      pinned.current = null
+    }
     update()
     window.addEventListener('scroll', onScroll, { passive: true })
     window.addEventListener('resize', onScroll)
+    window.addEventListener('wheel', unpin, { passive: true })
+    window.addEventListener('touchmove', unpin, { passive: true })
+    window.addEventListener('keydown', unpin)
     return () => {
       window.removeEventListener('scroll', onScroll)
       window.removeEventListener('resize', onScroll)
+      window.removeEventListener('wheel', unpin)
+      window.removeEventListener('touchmove', unpin)
+      window.removeEventListener('keydown', unpin)
       if (frame) cancelAnimationFrame(frame)
     }
   }, [sectionIds])
@@ -110,8 +126,16 @@ export function Caderneta() {
       ? row?.querySelector<HTMLElement>(`[data-sec="${CSS.escape(current)}"]`)
       : null
     if (!row || !chip) return
+    // Só mexe na fila quando o chip não está todo à vista, e só o necessário (sem saltos).
+    const pad = 16
+    const left = chip.offsetLeft - pad
+    const right = chip.offsetLeft + chip.offsetWidth + 32 - row.clientWidth
+    let target: number | null = null
+    if (row.scrollLeft > left) target = left
+    else if (row.scrollLeft < right) target = right
+    if (target === null) return
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    row.scrollTo({ left: chip.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' })
+    row.scrollTo({ left: target, behavior: reduce ? 'auto' : 'smooth' })
   }, [current])
 
   if (loading) return <Skeleton />
@@ -141,6 +165,8 @@ export function Caderneta() {
   }
 
   function jumpTo(id: string) {
+    pinned.current = id
+    setCurrent(id)
     document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
