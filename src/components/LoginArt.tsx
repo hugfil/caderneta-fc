@@ -16,8 +16,15 @@ const BRAGA: Section = {
   range: null,
 }
 
-/** A mesma risca, sem cor, para o cromo em falta. */
-const NEUTRAL: Section = { id: 'SCB', name: 'SC Braga', color: 'var(--color-miss)', range: null }
+/** A mesma risca de duas cores, em cinzentos, para o cromo em falta. */
+const NEUTRAL: Section = {
+  id: 'SCB',
+  name: 'SC Braga',
+  color: '#64748b',
+  color2: '#cbd5e1',
+  pattern: 'v',
+  range: null,
+}
 
 const sticker = (n: string, name: string, pos: string, t: string): Sticker => ({
   n,
@@ -56,7 +63,7 @@ export function LoginArt({ className = '' }: { className?: string }) {
           count={2}
           type={type('megacraques')}
           club={BRAGA}
-          icon="crown"
+          icon="star"
           tall
         />
       </Card>
