@@ -11,6 +11,24 @@ import { groupBySection, norm, progress, rangeLabel, type Sticker } from '../lib
 type Filter = 'all' | 'missing' | 'dups'
 const FILTERS: Filter[] = ['all', 'missing', 'dups']
 
+/**
+ * Acerta a fila de chips para o chip do clube atual ficar à vista. Só se chama quando o scroll
+ * da página para (a meio, mexer a fila dava saltos para os lados no telemóvel) ou ao tocar num chip.
+ * Só mexe quando o chip não está todo à vista, e só o necessário.
+ */
+function alignChips(row: HTMLElement | null, id: string | null) {
+  const chip = id ? row?.querySelector<HTMLElement>(`[data-sec="${CSS.escape(id)}"]`) : null
+  if (!row || !chip) return
+  const left = chip.offsetLeft - 16
+  const right = chip.offsetLeft + chip.offsetWidth + 32 - row.clientWidth
+  let target: number | null = null
+  if (row.scrollLeft > left) target = left
+  else if (row.scrollLeft < right) target = right
+  if (target === null) return
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  row.scrollTo({ left: target, behavior: reduce ? 'auto' : 'smooth' })
+}
+
 export function Caderneta() {
   const { loading, album, collection, setCount, activeAlbumId } = useUserData()
   // Filtros no endereço (?f=missing|dups, ?esp=1, ?sec=SLB): o Início abre a caderneta já filtrada.
@@ -41,6 +59,7 @@ export function Caderneta() {
   // Chip tocado: fica marcado mesmo que a página não consiga levar a secção ao topo (as últimas).
   // Solta-se quando a pessoa volta a fazer scroll ela própria.
   const pinned = useRef<string | null>(null)
+  const currentRef = useRef<string | null>(null)
 
   const counts = useMemo(() => collection?.counts ?? {}, [collection])
   const groups = useMemo(() => (album ? groupBySection(album) : []), [album])
@@ -98,8 +117,11 @@ export function Caderneta() {
       }
       setCurrent(id)
     }
+    let idle = 0
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update)
+      clearTimeout(idle)
+      idle = window.setTimeout(() => alignChips(chipsRef.current, currentRef.current), 200)
     }
     const unpin = () => {
       pinned.current = null
@@ -117,25 +139,12 @@ export function Caderneta() {
       window.removeEventListener('touchmove', unpin)
       window.removeEventListener('keydown', unpin)
       if (frame) cancelAnimationFrame(frame)
+      clearTimeout(idle)
     }
   }, [sectionIds])
 
   useEffect(() => {
-    const row = chipsRef.current
-    const chip = current
-      ? row?.querySelector<HTMLElement>(`[data-sec="${CSS.escape(current)}"]`)
-      : null
-    if (!row || !chip) return
-    // Só mexe na fila quando o chip não está todo à vista, e só o necessário (sem saltos).
-    const pad = 16
-    const left = chip.offsetLeft - pad
-    const right = chip.offsetLeft + chip.offsetWidth + 32 - row.clientWidth
-    let target: number | null = null
-    if (row.scrollLeft > left) target = left
-    else if (row.scrollLeft < right) target = right
-    if (target === null) return
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    row.scrollTo({ left: target, behavior: reduce ? 'auto' : 'smooth' })
+    currentRef.current = current
   }, [current])
 
   if (loading) return <Skeleton />
@@ -166,7 +175,9 @@ export function Caderneta() {
 
   function jumpTo(id: string) {
     pinned.current = id
+    currentRef.current = id
     setCurrent(id)
+    alignChips(chipsRef.current, id)
     document.getElementById(`sec-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
