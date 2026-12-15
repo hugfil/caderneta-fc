@@ -2,7 +2,7 @@ import { Send } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTrades } from '../../data/tradesContext'
 import { cmpN, type Album, type Counts, type Sticker } from '../../lib/album'
-import { balanceText, MAX_PER_SIDE, shortName, type Match } from '../../lib/trades'
+import { balanceText, MAX_PER_SIDE, shortName, tradeIndex, type Match } from '../../lib/trades'
 import { Button } from '../Button'
 import { Sheet } from '../Sheet'
 import { Banner } from '../ui'
@@ -32,6 +32,7 @@ export function PropostaSheet({
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const name = shortName(match.listing.displayName)
+  const index = useMemo(() => tradeIndex(album), [album])
 
   // Os meus outros repetidos (que o outro já tem): também se podem oferecer.
   const otherDups = useMemo(() => {
@@ -75,7 +76,7 @@ export function PropostaSheet({
           key={s.n}
           n={s.n}
           tone={tone}
-          sticker={s}
+          sticker={index.get(s.n)}
           faded={faded}
           on={set.has(s.n)}
           onClick={() => (tone === 'get' ? toggle(get, setGet, s.n) : toggle(give, setGive, s.n))}

@@ -200,6 +200,18 @@
   border-color: var(--tile-tone);
   box-shadow: 0 1px 3px color-mix(in srgb, var(--tile-tone) 25%, transparent);
 }
+/* Cor de um tipo de cromo (components/TypeIcon.tsx, typeStyle): --type-c é a cor escolhida, pensada
+   para o tema escuro; no claro escurece para manter o contraste do texto sobre branco. */
+.cfc-type {
+  --type-ink: var(--type-c);
+}
+:root[data-theme='light'] .cfc-type {
+  --type-ink: color-mix(in srgb, var(--type-c) 55%, #000);
+}
+.cfc-have-type {
+  --tile-tone: var(--type-ink);
+  border-color: var(--type-ink);
+}
 .cfc-have-gold {
   --tile-tone: var(--color-gold);
   border-color: var(--color-gold);

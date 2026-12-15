@@ -2,7 +2,7 @@
 // Modelo no Firestore (docs/PLANO_DESENVOLVIMENTO.md §4.3):
 //   tradeListings/{albumId}_{uid}  anúncio de cada convidado: repetidos (haves) e o que já tem (owned)
 //   trades/{id}                    proposta entre dois convidados; cada um só mexe na sua caderneta
-import { cmpN, type Album, type Counts, type Sticker } from './album'
+import { cmpN, isSpecial, typeMap, type Album, type Counts, type Sticker } from './album'
 
 /** Máximo de cromos de cada lado numa proposta (as regras aceitam até 100). */
 export const MAX_PER_SIDE = 50
@@ -73,11 +73,21 @@ export interface Match {
   suggestion: { get: string[]; give: string[] }
 }
 
-const isSpecial = (s: Sticker) => s.rarity > 0 || s.type !== ''
+/** Cromo com a marca de "valioso" (raro ou de um tipo especial), para as trocas. */
+export type TradeSticker = Sticker & { valuable: boolean }
+
+/** Cromos da caderneta por número, já com a marca de valioso. */
+export function tradeIndex(album: Album): Map<string, TradeSticker> {
+  const types = typeMap(album)
+  return new Map(
+    album.stickers.map((s) => [s.n, { ...s, valuable: s.rarity > 0 || isSpecial(types, s) }]),
+  )
+}
 
 /** Os mais valiosos primeiro (muito raros, raros, especiais), depois pela ordem da caderneta. */
-function byValue(a: Sticker, b: Sticker) {
-  return b.rarity - a.rarity || Number(isSpecial(b)) - Number(isSpecial(a)) || cmpN(a.n, b.n)
+function byValue(index: Map<string, TradeSticker>) {
+  const v = (s: Sticker) => Number(index.get(s.n)?.valuable ?? false)
+  return (a: Sticker, b: Sticker) => b.rarity - a.rarity || v(b) - v(a) || cmpN(a.n, b.n)
 }
 
 /** Cruza os meus repetidos e faltas com o anúncio de outro convidado. */
@@ -91,8 +101,9 @@ export function matchWith(album: Album, myCounts: Counts, listing: Listing): Mat
     if (mine === 0 && theirHaves.has(s.n)) canGet.push(s)
     if (mine >= 2 && !theirOwned.has(s.n)) canGive.push(s)
   }
-  canGet.sort(byValue)
-  canGive.sort(byValue)
+  const order = byValue(tradeIndex(album))
+  canGet.sort(order)
+  canGive.sort(order)
   const k = Math.min(canGet.length, canGive.length, MAX_PER_SIDE)
   return {
     listing,
@@ -135,8 +146,8 @@ export function suggestions(album: Album, myCounts: Counts, listings: Listing[],
 
 /** Frase simples de equilíbrio, contando especiais (raros, foil, emblemas…) de cada lado. */
 export function balanceText(album: Album, get: string[], give: string[]) {
-  const byN = new Map(album.stickers.map((s) => [s.n, s]))
-  const sp = (list: string[]) => list.filter((n) => byN.get(n) && isSpecial(byN.get(n)!)).length
+  const byN = tradeIndex(album)
+  const sp = (list: string[]) => list.filter((n) => byN.get(n)?.valuable).length
   const a = sp(get)
   const b = sp(give)
   if (get.length !== give.length)

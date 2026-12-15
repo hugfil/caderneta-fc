@@ -64,11 +64,15 @@ service cloud.firestore {
     }
 
     function validAlbum(d) {
-      return d.keys().hasAll(['name', 'status', 'sections', 'categories', 'stickers'])
+      return d.keys().hasAll(['name', 'status', 'sections', 'stickers'])
         && d.name is string && d.name.size() > 0 && d.name.size() <= 100
         && d.status in ['draft', 'published', 'archived']
         && d.sections is list && d.sections.size() <= 200
-        && d.categories is list && d.categories.size() <= 50
+        // Tipos de cromo (Emblema, Jogador, Megacraques…). As cadernetas antigas têm, em vez
+        // deles, as categorias de especiais; a app grava "categories" vazio por compatibilidade.
+        && ('types' in d || 'categories' in d)
+        && (!('types' in d) || (d.types is list && d.types.size() <= 50))
+        && (!('categories' in d) || (d.categories is list && d.categories.size() <= 50))
         && d.stickers is list && d.stickers.size() <= 5000
         && !('logos' in d)
         // Imagem da caderneta: data URL de até 12 KB.

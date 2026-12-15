@@ -17,7 +17,7 @@ const st = (n: string, extra: Partial<Sticker> = {}): Sticker => ({
   name: `Jogador ${n}`,
   pos: '',
   section: 'SLB',
-  type: '',
+  type: 'jogador',
   rarity: 0,
   ...extra,
 })
@@ -51,9 +51,11 @@ describe('procurar cromos', () => {
 describe('classificar a saqueta', () => {
   it('novo, repetido e repetido dentro da mesma saqueta', () => {
     const by = (n: string) => index.byKey.get(n)!
-    const items = classifyPack([by('204'), by('112'), by('45'), by('45'), by('E2')], {
-      '112': 3,
-    })
+    const items = classifyPack(
+      [by('204'), by('112'), by('45'), by('45'), by('E2')],
+      { '112': 3 },
+      new Set(['especial']),
+    )
     expect(items.map((i) => [i.sticker.n, i.kind, i.after])).toEqual([
       ['204', 'new', 1],
       ['112', 'dup', 4],

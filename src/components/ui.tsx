@@ -3,14 +3,22 @@ import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react
 import { useNavigate } from 'react-router'
 import { sectionColors, textOutline } from '../lib/color'
 
-/** Barra de progresso. */
-export function Bar({ pct, tone = 'pri' }: { pct: number; tone?: 'pri' | 'gold' | 'amber' }) {
+/** Barra de progresso. `type` usa a cor do tipo de cromo à volta (classe cfc-type). */
+export function Bar({
+  pct,
+  tone = 'pri',
+}: {
+  pct: number
+  tone?: 'pri' | 'gold' | 'amber' | 'type'
+}) {
   const fill =
-    tone === 'gold'
-      ? 'bg-[linear-gradient(90deg,var(--color-gold2),var(--color-gold))]'
-      : tone === 'amber'
-        ? 'bg-amber'
-        : 'bg-[linear-gradient(90deg,var(--color-pri),var(--color-pri2))]'
+    tone === 'type'
+      ? 'bg-[var(--type-ink)]'
+      : tone === 'gold'
+        ? 'bg-[linear-gradient(90deg,var(--color-gold2),var(--color-gold))]'
+        : tone === 'amber'
+          ? 'bg-amber'
+          : 'bg-[linear-gradient(90deg,var(--color-pri),var(--color-pri2))]'
   return (
     <div className="h-1.5 overflow-hidden rounded-full bg-s3">
       <i className={`block h-full rounded-full ${fill}`} style={{ width: `${pct}%` }} />

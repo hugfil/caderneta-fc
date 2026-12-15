@@ -2,6 +2,8 @@ import { ChevronLeft, ChevronRight, Minus, Plus, X } from 'lucide-react'
 import type { Album, Counts, Sticker } from '../lib/album'
 import { Sheet } from './Sheet'
 import { Tile } from './Tile'
+import { TypeIcon } from './TypeIcon'
+import { typeMarked, typeStyle } from '../lib/typeStyle'
 import { Badge } from './ui'
 
 const RARITY = ['', 'Raro', 'Muito raro']
@@ -34,7 +36,7 @@ export function StickerSheet({
 
   const count = counts[sticker.n] ?? 0
   const section = album.sections.find((s) => s.id === sticker.section)
-  const category = album.categories.find((c) => c.id === sticker.type)
+  const type = album.types.find((t) => t.id === sticker.type)
   const sub = [sticker.pos, section?.name].filter(Boolean).join(' · ')
   const summary =
     count === 0
@@ -47,7 +49,13 @@ export function StickerSheet({
     <Sheet open onClose={onClose} label={`Cromo ${sticker.n}`}>
       <div className="flex items-start gap-3">
         <div className="pointer-events-none">
-          <Tile sticker={sticker} count={count} size="lg" />
+          <Tile
+            sticker={sticker}
+            count={count}
+            size="lg"
+            type={type}
+            club={type?.place === 'own' ? section : undefined}
+          />
         </div>
         <div className="min-w-0 flex-1">
           <p className="font-d text-[24px] leading-[1.05] font-bold uppercase">
@@ -61,7 +69,15 @@ export function StickerSheet({
               </Badge>
             )}
             {count === 0 && <Badge>Em falta</Badge>}
-            {category && <Badge tone="gold">{category.name}</Badge>}
+            {type && typeMarked(type) && (
+              <span
+                style={typeStyle(type)}
+                className="cfc-type inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--type-ink)_14%,transparent)] px-2 py-0.5 text-[12px] font-semibold text-[var(--type-ink)]"
+              >
+                <TypeIcon icon={type.icon} size={12} strokeWidth={2.4} />
+                {type.name}
+              </span>
+            )}
             {sticker.rarity > 0 && <Badge tone="gold">{RARITY[sticker.rarity]}</Badge>}
           </div>
         </div>

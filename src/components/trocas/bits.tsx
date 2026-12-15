@@ -1,6 +1,5 @@
 import { Star } from 'lucide-react'
-import type { Sticker } from '../../lib/album'
-import { initials } from '../../lib/trades'
+import { initials, type TradeSticker } from '../../lib/trades'
 
 export function Avatar({ name, photoURL }: { name: string; photoURL?: string | null }) {
   return photoURL ? (
@@ -35,12 +34,12 @@ export function NumChip({
 }: {
   n: string
   tone: ChipTone
-  sticker?: Sticker
+  sticker?: TradeSticker
   on?: boolean
   faded?: boolean
   onClick?: () => void
 }) {
-  const special = !!sticker && (sticker.rarity > 0 || sticker.type !== '')
+  const special = !!sticker?.valuable
   const cls = `inline-flex h-9 min-w-11 items-center justify-center gap-1 rounded-[10px] border px-2 font-d text-[16px] font-bold ${
     on ? toneOn[tone] : 'border-line bg-s1 text-tx2'
   } ${faded ? 'opacity-55' : ''}`
@@ -70,7 +69,7 @@ export function NumRow({
 }: {
   numbers: string[]
   tone: ChipTone
-  byN?: Map<string, Sticker>
+  byN?: Map<string, TradeSticker>
   max?: number
 }) {
   const shown = numbers.slice(0, max)
@@ -98,7 +97,7 @@ export function GiveGet({
 }: {
   receive: string[]
   give: string[]
-  byN?: Map<string, Sticker>
+  byN?: Map<string, TradeSticker>
   max?: number
 }) {
   return (

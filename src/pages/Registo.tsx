@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router'
 import { Toast } from '../components/Toast'
 import { Banner } from '../components/ui'
 import { useUserData, type Pack } from '../data/context'
-import type { Sticker } from '../lib/album'
+import { specialTypeIds, type Sticker, type StickerType } from '../lib/album'
 import {
   buildIndex,
   classifyPack,
@@ -64,6 +64,7 @@ export function Registo() {
       albumName={album.name}
       stickers={album.stickers}
       sections={album.sections}
+      types={album.types}
       counts={collection?.counts ?? {}}
       savePack={savePack}
       undoPack={undoPack}
@@ -110,6 +111,7 @@ function PackEditor({
   albumName,
   stickers,
   sections,
+  types,
   counts,
   savePack,
   undoPack,
@@ -118,6 +120,7 @@ function PackEditor({
   albumName: string
   stickers: Sticker[]
   sections: { id: string; name: string }[]
+  types: StickerType[]
   counts: Record<string, number>
   savePack: (numbers: string[], summary: ReturnType<typeof summarize>) => Pack | null
   undoPack: (pack: Pick<Pack, 'id' | 'numbers'>) => void
@@ -155,7 +158,11 @@ function PackEditor({
     () => numbers.map((n) => index.byKey.get(n.toUpperCase())).filter((s): s is Sticker => !!s),
     [numbers, index],
   )
-  const items = useMemo(() => classifyPack(packStickers, counts), [packStickers, counts])
+  const specialTypes = useMemo(() => specialTypeIds({ types }), [types])
+  const items = useMemo(
+    () => classifyPack(packStickers, counts, specialTypes),
+    [packStickers, counts, specialTypes],
+  )
   const found = lookup(input, index)
 
   // Quantos já tenho do cromo que estou a escrever (caderneta + esta saqueta).

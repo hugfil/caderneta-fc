@@ -22,7 +22,16 @@ import { useWide } from '../components/useWide'
 import { Badge, Bar, ClubBadge, ProgressRing } from '../components/ui'
 import { useUserData, type Pack } from '../data/context'
 import { useAlbums } from '../data/useAlbums'
-import { albumBadge, progress, type Album, type Counts } from '../lib/album'
+import {
+  albumBadge,
+  progress,
+  specialTypeIds,
+  typeGroupKey,
+  type Album,
+  type Counts,
+} from '../lib/album'
+import { TypeIcon } from '../components/TypeIcon'
+import { typeStyle } from '../lib/typeStyle'
 import { achievements, nextAchievement, sectionStats, specialStats } from '../lib/stats'
 import { packWhen } from '../lib/pack'
 
@@ -64,18 +73,14 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
   const [sharing, setSharing] = useState(false)
   const [allClubs, setAllClubs] = useState(false)
   const p = useMemo(() => progress(album.stickers, counts), [album, counts])
-  const specials = useMemo(
-    () =>
-      progress(
-        album.stickers.filter((s) => s.type),
-        counts,
-      ),
-    [album, counts],
-  )
-  const clubs = useMemo(
-    () => sectionStats(album, counts).filter((c) => !c.special),
-    [album, counts],
-  )
+  const specials = useMemo(() => {
+    const ids = specialTypeIds(album)
+    return progress(
+      album.stickers.filter((s) => ids.has(s.type)),
+      counts,
+    )
+  }, [album, counts])
+  const clubs = useMemo(() => sectionStats(album, counts), [album, counts])
   const special = useMemo(() => specialStats(album, counts), [album, counts])
   const ach = useMemo(() => achievements(album, counts), [album, counts])
   const achDone = ach.filter((a) => a.done).length
@@ -241,28 +246,44 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
 
           {special.length > 0 && (
             <div>
-              <SectionHead>Especiais</SectionHead>
-              <Link
-                to="/caderneta?esp=1"
-                className="flex flex-col gap-3 rounded-lg border border-line bg-s1 px-3.5 py-3"
-              >
+              <SectionHead>Séries e especiais</SectionHead>
+              <div className="flex flex-col rounded-lg border border-line bg-s1 px-3.5 py-1">
                 {special.map((c) => (
-                  <div key={c.id}>
+                  <Link
+                    key={c.id}
+                    to={
+                      c.type?.place === 'own'
+                        ? `/caderneta?sec=${typeGroupKey(c.id)}`
+                        : '/caderneta?esp=1'
+                    }
+                    style={c.type ? typeStyle(c.type) : undefined}
+                    className={`block py-2 ${c.type ? 'cfc-type' : ''}`}
+                  >
                     <div className="flex items-baseline justify-between gap-2">
                       <p className="flex min-w-0 items-center gap-1.5 truncate font-semibold">
-                        <Star size={14} className="shrink-0 text-gold" />
+                        {c.type ? (
+                          <TypeIcon
+                            icon={c.type.icon}
+                            size={14}
+                            className="shrink-0 text-[var(--type-ink)]"
+                          />
+                        ) : (
+                          <Star size={14} className="shrink-0 text-gold" />
+                        )}
                         {c.name}
                       </p>
-                      <span className="shrink-0 font-d text-[15px] font-bold text-gold">
+                      <span
+                        className={`shrink-0 font-d text-[15px] font-bold ${c.type ? 'text-[var(--type-ink)]' : 'text-gold'}`}
+                      >
                         {c.have}/{c.total}
                       </span>
                     </div>
                     <div className="mt-1.5">
-                      <Bar pct={c.pct} tone="gold" />
+                      <Bar pct={c.pct} tone={c.type ? 'type' : 'gold'} />
                     </div>
-                  </div>
+                  </Link>
                 ))}
-              </Link>
+              </div>
             </div>
           )}
           {!wide && <UltimasSaquetas />}

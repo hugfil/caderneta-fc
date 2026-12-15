@@ -43,7 +43,7 @@ export function Conquistas() {
         <>
           <p className="mt-2 text-tx2">
             <b className="font-d text-[22px] text-gold">{done}</b> de {list.length} feitas. Fecha
-            clubes, coleções de especiais e a caderneta para ganhar mais.
+            clubes, séries e a caderneta para ganhar mais.
           </p>
           <ul className="mt-4 flex flex-col divide-y divide-line rounded-lg border border-line bg-s1">
             {list.map((a) => {

@@ -46,19 +46,19 @@ const album = toAlbum('liga', {
 const counts = { '1': 1, '2': 3, '3': 2, '5': 1, E2: 2 }
 
 describe('estatísticas', () => {
-  it('progresso por secção ignora secções vazias', () => {
+  it('progresso por clube ignora secções vazias e as séries com secção própria', () => {
     const s = sectionStats(album, counts)
-    expect(s.map((x) => x.id)).toEqual(['SLB', 'FCP', 'EST'])
+    // A secção EST (só especiais) passou a série "Estrelas" com secção própria.
+    expect(s.map((x) => x.id)).toEqual(['SLB', 'FCP'])
     expect(s[0]).toMatchObject({ have: 3, total: 3, missing: 0, dups: 3, pct: 100 })
-    expect(s[1]).toMatchObject({ have: 1, total: 3, missing: 2, special: false })
-    expect(s[2].special).toBe(true)
+    expect(s[1]).toMatchObject({ have: 1, total: 3, missing: 2 })
   })
 
-  it('especiais por categoria e raros', () => {
+  it('séries e especiais por tipo, e raros', () => {
     const s = specialStats(album, counts)
     expect(s.map((x) => [x.id, x.have, x.total])).toEqual([
-      ['estrela', 1, 2],
       ['emblema', 1, 2],
+      ['estrela', 1, 2],
       ['_rare', 1, 2],
     ])
   })
@@ -81,11 +81,11 @@ describe('lista para partilhar', () => {
         '',
         '🔁 *TENHO REPETIDOS (4)*',
         'SLB: 2(x2) 3',
-        '⭐ EST: E2',
+        '⭐ Estrelas: E2',
         '',
         '📋 *FALTAM-ME (3)*',
         'FCP: 4 6',
-        '⭐ EST: E1',
+        '⭐ Estrelas: E1',
       ].join('\n'),
     )
   })

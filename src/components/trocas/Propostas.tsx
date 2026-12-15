@@ -3,15 +3,16 @@ import { useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
 import { useUserData } from '../../data/context'
 import { useTrades } from '../../data/tradesContext'
-import type { Sticker } from '../../lib/album'
 import {
   mySide,
   noLongerDup,
   shortName,
   timeAgo,
+  tradeIndex,
   tradeGroup,
   type Trade,
   type TradeGroup,
+  type TradeSticker,
 } from '../../lib/trades'
 import { Button } from '../Button'
 import { Toast } from '../Toast'
@@ -41,7 +42,7 @@ export function Propostas() {
   const online = useOnline()
   const [toast, setToast] = useState<{ key: number; title: string; detail?: string } | null>(null)
 
-  const byN = useMemo(() => new Map(album?.stickers.map((s) => [s.n, s]) ?? []), [album])
+  const byN = useMemo(() => (album ? tradeIndex(album) : new Map()), [album])
   const groups = useMemo(() => {
     const g: Record<TradeGroup, Trade[]> = { respond: [], meet: [], sent: [], done: [] }
     for (const t of trades) g[tradeGroup(t, uid)].push(t)
@@ -97,7 +98,7 @@ export function Propostas() {
 interface ItemProps {
   t: Trade
   uid: string
-  byN?: Map<string, Sticker>
+  byN?: Map<string, TradeSticker>
   activeAlbumId: string | null
   say: (title: string, detail?: string) => void
 }

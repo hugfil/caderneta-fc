@@ -31,8 +31,9 @@ const album = (status: string, name = 'Liga 26/27') => ({
   name,
   status,
   sections: [{ id: 'SLB', name: 'SL Benfica', color: '#e30613', range: [1, 2] }],
+  types: [{ id: 'jogador', name: 'Jogador', place: 'club', special: false }],
   categories: [],
-  stickers: [{ n: '1', name: 'A', pos: '', section: 'SLB', type: '', rarity: 0 }],
+  stickers: [{ n: '1', name: 'A', pos: '', section: 'SLB', type: 'jogador', rarity: 0 }],
 })
 
 function as(user: { uid: string; email: string }, emailVerified = true) {
@@ -207,6 +208,14 @@ describe('admin', () => {
       setDoc(doc(db, 'albums/x'), { ...album('draft'), icon: icon + 'A'.repeat(600) }),
     )
     await assertFails(setDoc(doc(db, 'albums/x'), { ...album('draft'), logos: {} }))
+    // Tipos de cromo: basta um dos dois campos (tipos, ou categorias das cadernetas antigas).
+    const { categories: _c, ...onlyTypes } = album('draft')
+    await assertSucceeds(setDoc(doc(db, 'albums/x'), onlyTypes))
+    const { types: _t, ...onlyCategories } = album('draft')
+    await assertSucceeds(setDoc(doc(db, 'albums/x'), onlyCategories))
+    const { types: _t2, categories: _c2, ...neither } = album('draft')
+    await assertFails(setDoc(doc(db, 'albums/x'), neither))
+    await assertFails(setDoc(doc(db, 'albums/x'), { ...album('draft'), types: 'x' }))
     await assertSucceeds(setDoc(doc(db, 'albums/x'), { ...album('draft'), badge: '26/27' }))
     await assertFails(setDoc(doc(db, 'albums/x'), { ...album('draft'), badge: '2026/27' }))
   })
