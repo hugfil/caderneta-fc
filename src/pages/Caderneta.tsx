@@ -181,11 +181,13 @@ export function Caderneta() {
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-tx/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
             >
               {album?.logos?.[g.section.id] ? (
-                <img
-                  src={album.logos[g.section.id]}
-                  alt=""
-                  className="size-5 shrink-0 object-contain"
-                />
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plate ring-1 ring-line">
+                  <img
+                    src={album.logos[g.section.id]}
+                    alt=""
+                    className="size-[18px] object-contain"
+                  />
+                </span>
               ) : (
                 <SectionDot
                   color={g.section.color}

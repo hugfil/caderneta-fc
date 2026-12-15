@@ -72,7 +72,9 @@ service cloud.firestore {
         && d.stickers is list && d.stickers.size() <= 5000
         && !('logos' in d)
         // Imagem da caderneta: data URL de até 12 KB.
-        && (!('icon' in d) || (d.icon is string && d.icon.size() <= 16500));
+        && (!('icon' in d) || (d.icon is string && d.icon.size() <= 16500))
+        // Texto do emblema escrito à mão (ex.: "26/27").
+        && (!('badge' in d) || (d.badge is string && d.badge.size() <= 5));
     }
 
     // Perfil: só o próprio (e só se for convidado).

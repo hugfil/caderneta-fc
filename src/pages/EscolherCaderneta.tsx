@@ -90,6 +90,7 @@ export function EscolherCaderneta() {
               className={`flex w-full items-center gap-3 rounded-lg border p-4 text-left ${on ? 'border-pri bg-[linear-gradient(120deg,color-mix(in_srgb,var(--color-pri)_12%,transparent),var(--color-s1)_60%)]' : 'border-line bg-s1'}`}
             >
               <ClubBadge
+                fit
                 label={albumBadge(a)}
                 image={a.icon}
                 accent={on}

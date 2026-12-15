@@ -17,9 +17,13 @@ export function Header() {
       >
         {album &&
           (album.icon ? (
-            <img src={album.icon} alt="" className="size-6 shrink-0 rounded-full object-contain" />
+            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plate ring-1 ring-line">
+              <img src={album.icon} alt="" className="size-[18px] object-contain" />
+            </span>
           ) : (
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-pri text-[12px] font-bold text-on-pri">
+            <span
+              className={`grid h-6 min-w-6 shrink-0 place-items-center rounded-full bg-pri px-1 font-bold whitespace-nowrap text-on-pri ${albumBadge(album).length > 3 ? 'text-[11px]' : 'text-[12px]'}`}
+            >
               {albumBadge(album)}
             </span>
           ))}

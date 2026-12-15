@@ -135,6 +135,7 @@ export function AdminCadernetas() {
             >
               <div className="flex items-center gap-3">
                 <ClubBadge
+                  fit
                   label={albumBadge(a)}
                   image={a.icon}
                   accent={a.status === 'published'}

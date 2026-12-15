@@ -288,7 +288,7 @@ function MinhasCadernetas() {
             onClick={() => setOpen(r)}
             className="flex min-h-14 w-full items-center gap-3 border-t border-line px-3.5 py-3 text-left first:border-t-0"
           >
-            <ClubBadge label={albumBadge(r.a)} image={r.a.icon} accent={r.active} />
+            <ClubBadge fit label={albumBadge(r.a)} image={r.a.icon} accent={r.active} />
             <div className="min-w-0 flex-1">
               <p className="truncate font-semibold">{r.a.name}</p>
               {r.p.pct === 100 ? (

@@ -10,6 +10,7 @@ import { Banner, ClubBadge, Field, TopBar } from '../../components/ui'
 import { LOGO_SPEC } from '../../lib/image'
 import {
   albumBadge,
+  BADGE_MAX,
   emptyAlbum,
   finalizeAlbum,
   newAlbumId,
@@ -322,6 +323,7 @@ function InfoTab({ album, update }: { album: AlbumData; update: Update }) {
           className="mt-1.5 flex h-16 w-full items-center gap-3 rounded border border-line bg-s1 px-3 text-left focus:border-pri"
         >
           <ClubBadge
+            fit
             label={albumBadge(album)}
             image={album.icon}
             accent
@@ -329,7 +331,9 @@ function InfoTab({ album, update }: { album: AlbumData; update: Update }) {
           />
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">
-              {album.icon ? 'Imagem da caderneta' : `Texto automático “${albumBadge(album)}”`}
+              {album.icon
+                ? 'Imagem da caderneta'
+                : `${album.badge?.trim() ? 'Texto' : 'Texto automático'} “${albumBadge(album)}”`}
             </span>
             <span className="block text-[12px] text-tx2">
               Aparece no topo da app e nas listas de cadernetas
@@ -346,6 +350,7 @@ function InfoTab({ album, update }: { album: AlbumData; update: Update }) {
             value={album.icon ?? null}
             preview={(img) => (
               <ClubBadge
+                fit
                 label={albumBadge(album)}
                 image={img}
                 accent
@@ -358,6 +363,26 @@ function InfoTab({ album, update }: { album: AlbumData; update: Update }) {
           />
         )}
       </div>
+      {!album.icon && (
+        <div>
+          <Field
+            label="Texto do emblema"
+            value={album.badge ?? ''}
+            placeholder={albumBadge({ ...album, badge: '' })}
+            maxLength={BADGE_MAX}
+            aria-describedby="emblema-ajuda"
+            onChange={(e) =>
+              update(({ badge: _old, ...a }) =>
+                e.target.value.trim() ? { ...a, badge: e.target.value } : a,
+              )
+            }
+          />
+          <p id="emblema-ajuda" className="mt-1 text-[12px] text-tx3">
+            Vazio, usa a época do nome (ex.: 26/27). Até {BADGE_MAX} caracteres. Com imagem, o texto
+            não aparece.
+          </p>
+        </div>
+      )}
       <Field
         label="Nome"
         value={album.name}

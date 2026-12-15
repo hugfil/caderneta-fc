@@ -312,7 +312,7 @@ function MinhasCadernetas() {
               onClick={() => startAlbum(a.id)}
               className="flex w-full items-center gap-3 px-3.5 py-2.5 text-left"
             >
-              <ClubBadge label={albumBadge(a)} image={a.icon} />
+              <ClubBadge fit label={albumBadge(a)} image={a.icon} />
               <div className="min-w-0 flex-1">
                 <p className="truncate font-semibold">{a.name}</p>
                 <div className="mt-1.5 flex items-center gap-2">

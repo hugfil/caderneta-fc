@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  albumBadge,
   splitLogos,
   emptyAlbum,
   nextStickerDefaults,
@@ -154,5 +155,22 @@ describe('splitLogos', () => {
     expect(splitLogos({ ...a, icon: 'data:image/webp;base64,CC' }).data.icon).toBe(
       'data:image/webp;base64,CC',
     )
+  })
+})
+
+describe('albumBadge (texto da caderneta)', () => {
+  const b = (name: string, season = '', badge?: string) => albumBadge({ name, season, badge })
+  it('lê a época em vários formatos', () => {
+    expect(b('Liga Portugal 2026/2027')).toBe('26/27')
+    expect(b('Liga Portugal', '2026/27')).toBe('26/27')
+    expect(b('Liga 2026-27')).toBe('26/27')
+    expect(b('Liga 26/27')).toBe('26/27')
+    expect(b('Liga 2026 – 2027')).toBe('26/27')
+  })
+  it('ano solto, iniciais e texto à mão', () => {
+    expect(b('Mundial 2026')).toBe('26')
+    expect(b('Taça da Liga')).toBe('TDL')
+    expect(b('Liga Portugal 2026/2027', '', 'LP')).toBe('LP')
+    expect(b('Liga Portugal 2026/2027', '', '  ')).toBe('26/27')
   })
 })
