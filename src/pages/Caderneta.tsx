@@ -25,8 +25,29 @@ function alignChips(row: HTMLElement | null, id: string | null) {
   if (row.scrollLeft > left) target = left
   else if (row.scrollLeft < right) target = right
   if (target === null) return
+  slideRow(row, target)
+}
+
+/** Desliza a fila até `to` com uma animação própria (o scroll suave do browser falhava no Android). */
+function slideRow(row: HTMLElement, to: number) {
+  const from = row.scrollLeft
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  row.scrollTo({ left: target, behavior: reduce ? 'auto' : 'smooth' })
+  if (reduce || Math.abs(to - from) < 2) {
+    row.scrollLeft = to
+    return
+  }
+  const id = String(Math.random())
+  row.dataset.slide = id
+  const start = performance.now()
+  const duration = 350
+  const step = (now: number) => {
+    if (row.dataset.slide !== id) return // outra animação tomou conta
+    const t = Math.min(1, (now - start) / duration)
+    const ease = 1 - (1 - t) ** 3
+    row.scrollLeft = from + (to - from) * ease
+    if (t < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
 }
 
 export function Caderneta() {
@@ -251,6 +272,7 @@ export function Caderneta() {
 
       <div
         ref={chipsRef}
+        onPointerDown={(e) => delete e.currentTarget.dataset.slide}
         className="sticky top-14 z-[9] -mx-4 mt-2.5 flex gap-2 overflow-x-auto bg-bg py-1.5 pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none] sm:-mx-6 sm:pl-6"
       >
         {groups.map((g) => {
