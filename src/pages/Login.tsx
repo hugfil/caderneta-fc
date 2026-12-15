@@ -22,7 +22,7 @@ function GoogleIcon() {
 
 const FEATURES = [
   { icon: PackageOpen, text: 'Regista as saquetas em segundos' },
-  { icon: ListChecks, text: 'Vê o que falta, clube a clube' },
+  { icon: ListChecks, text: 'Vê os cromos em falta, equipa a equipa' },
   { icon: ArrowLeftRight, text: 'Troca os repetidos com amigos' },
 ]
 

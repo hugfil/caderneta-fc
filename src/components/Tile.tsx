@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Section, Sticker, StickerType } from '../lib/album'
+import type { Section, Sticker, StickerType, TypeIconName } from '../lib/album'
 import { TypeIcon } from './TypeIcon'
 import { typeMarked, typeStyle } from '../lib/typeStyle'
 import { SectionDot } from './ui'
@@ -28,6 +28,7 @@ export function Tile({
   club,
   tall = false,
   logo,
+  icon,
 }: {
   sticker: Sticker
   count: number
@@ -40,6 +41,8 @@ export function Tile({
   tall?: boolean
   /** Imagem (ex.: emblema do clube) no lugar do nome. */
   logo?: string
+  /** Ícone no canto mesmo sem destaque do tipo (ex.: a coroa num Megacraques em falta). */
+  icon?: TypeIconName
 }) {
   const have = count > 0
   const marked = typeMarked(type)
@@ -98,7 +101,7 @@ export function Tile({
       {stacked && (
         <span className="flex min-h-0 w-full flex-1 items-center justify-center">
           {logo ? (
-            <img src={logo} alt="" className="max-h-full w-[86%] object-contain" />
+            <img src={logo} alt="" className="max-h-full w-full scale-110 object-contain" />
           ) : (
             <span
               className={`line-clamp-2 w-full text-center leading-[1.15] font-semibold [overflow-wrap:anywhere] hyphens-auto ${nameSize(name)}`}
@@ -118,12 +121,12 @@ export function Tile({
         stacked && <span aria-hidden className="h-[8px]" />
       )}
       <span className="sr-only">{details}</span>
-      {marked && type?.place === 'club' && (
+      {((marked && type?.place === 'club') || icon) && (
         <TypeIcon
-          icon={type.icon}
+          icon={icon ?? type?.icon}
           size={size === 'lg' ? 14 : 11}
           strokeWidth={2.4}
-          className="absolute top-1 left-1 text-[var(--type-ink)]"
+          className={`absolute top-1 left-1 ${marked ? 'text-[var(--type-ink)]' : ''}`}
         />
       )}
       {club && (

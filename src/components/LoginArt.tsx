@@ -16,6 +16,9 @@ const BRAGA: Section = {
   range: null,
 }
 
+/** A mesma risca, sem cor, para o cromo em falta. */
+const NEUTRAL: Section = { id: 'SCB', name: 'SC Braga', color: 'var(--color-miss)', range: null }
+
 const sticker = (n: string, name: string, pos: string, t: string): Sticker => ({
   n,
   name,
@@ -28,7 +31,7 @@ const sticker = (n: string, name: string, pos: string, t: string): Sticker => ({
 /**
  * Ilustração da página de entrada: um leque de três cromos do SC Braga desenhados com o próprio
  * cromo da grelha (components/Tile.tsx), para ficar sempre igual ao da caderneta, todos do mesmo
- * tamanho e na proporção de um cromo real. Em falta (Moutinho), o emblema com brilho holográfico
+ * tamanho e na proporção de um cromo real. Em falta (Moutinho, com a coroa e a risca sem cor), o emblema com brilho holográfico
  * e um Megacraques dourado repetido (Ricardo Horta). Decorativa: fora da acessibilidade e do foco.
  */
 export function LoginArt({ className = '' }: { className?: string }) {
@@ -39,7 +42,13 @@ export function LoginArt({ className = '' }: { className?: string }) {
       className={`relative mx-auto h-[156px] w-full max-w-[310px] ${className}`}
     >
       <Card style={{ top: 18, left: 8, rotate: '-10deg' }}>
-        <Tile sticker={sticker('8', 'João Moutinho', 'MC', DEFAULT_TYPE)} count={0} tall />
+        <Tile
+          sticker={sticker('8', 'João Moutinho', 'MC', DEFAULT_TYPE)}
+          count={0}
+          club={NEUTRAL}
+          icon="crown"
+          tall
+        />
       </Card>
       <Card style={{ top: 18, right: 8, rotate: '10deg' }}>
         <Tile
@@ -47,6 +56,7 @@ export function LoginArt({ className = '' }: { className?: string }) {
           count={2}
           type={type('megacraques')}
           club={BRAGA}
+          icon="crown"
           tall
         />
       </Card>
