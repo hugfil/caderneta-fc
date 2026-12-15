@@ -1,11 +1,15 @@
-import { ChevronDown, ChevronLeft } from 'lucide-react'
+import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
 import {
+  useCallback,
   useEffect,
+  useId,
+  useRef,
   useState,
   type InputHTMLAttributes,
+  type KeyboardEvent,
   type ReactNode,
-  type SelectHTMLAttributes,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { sectionColors, textOutline } from '../lib/color'
 
@@ -322,30 +326,259 @@ export function ProgressRing({
   )
 }
 
+export type SelectOption = { value: string; label: string }
+
 /**
- * Menu de escolha (<select>) com a seta da app: a seta nativa sai e o chevron fica a 12 px da
- * borda direita, com espaço reservado para o texto não passar por baixo. Altura, cor e borda
- * vêm de className, como num campo de texto.
+ * Menu de escolha com o aspeto da app (em vez da lista nativa do browser), nos dois temas.
+ * Segue o padrão "select-only combobox" da WAI-ARIA: o botão mantém o foco e a opção ativa é
+ * anunciada com aria-activedescendant. Teclado: setas, Home/End, PgUp/PgDn, Enter/Espaço, Esc,
+ * Tab (escolhe e sai) e escrever as primeiras letras para saltar para uma opção.
+ * A lista abre por cima de tudo (portal, posição fixa), por baixo do botão ou por cima se não
+ * houver espaço, para não ser cortada dentro de painéis com scroll.
  */
 export function Select({
+  value,
+  onChange,
+  options,
   className = '',
   wrapperClassName = '',
-  children,
-  ...props
-}: SelectHTMLAttributes<HTMLSelectElement> & { wrapperClassName?: string }) {
+  id,
+  'aria-label': ariaLabel,
+  'aria-labelledby': labelledBy,
+}: {
+  value: string
+  onChange: (value: string) => void
+  options: SelectOption[]
+  /** Altura e tamanho de letra do botão, como num campo de texto. */
+  className?: string
+  wrapperClassName?: string
+  id?: string
+  'aria-label'?: string
+  'aria-labelledby'?: string
+}) {
+  const autoId = useId()
+  const baseId = id ?? autoId
+  const listId = `${baseId}-list`
+  const optId = (i: number) => `${baseId}-opt-${i}`
+  const [open, setOpen] = useState(false)
+  const [active, setActive] = useState(0)
+  const [pos, setPos] = useState<{
+    left?: number
+    right?: number
+    width: number
+    top?: number
+    bottom?: number
+    maxH: number
+  } | null>(null)
+  const button = useRef<HTMLButtonElement>(null)
+  const list = useRef<HTMLUListElement>(null)
+  const typed = useRef({ text: '', at: 0 })
+  const selectedIndex = options.findIndex((o) => o.value === value)
+  const current = options[selectedIndex]
+
+  const place = useCallback(() => {
+    const b = button.current?.getBoundingClientRect()
+    if (!b) return
+    const gap = 6
+    const margin = 12
+    const below = window.innerHeight - b.bottom - gap - margin
+    const above = b.top - gap - margin
+    const want = Math.min(320, options.length * 44 + 10)
+    // Botão do lado direito do ecrã: a lista alinha pela direita e cresce para a esquerda, para
+    // opções mais largas que o botão não saírem do ecrã.
+    const x =
+      b.left + b.width / 2 > window.innerWidth / 2
+        ? { right: Math.max(margin, window.innerWidth - b.right) }
+        : { left: Math.max(margin, b.left) }
+    if (below >= Math.min(want, 200) || below >= above) {
+      setPos({ ...x, width: b.width, top: b.bottom + gap, maxH: Math.min(320, below) })
+    } else {
+      setPos({
+        ...x,
+        width: b.width,
+        bottom: window.innerHeight - b.top + gap,
+        maxH: Math.min(320, above),
+      })
+    }
+  }, [options.length])
+
+  const openList = (at = selectedIndex) => {
+    setActive(Math.max(0, at))
+    place()
+    setOpen(true)
+  }
+  const close = (focus = true) => {
+    setOpen(false)
+    if (focus) button.current?.focus({ preventScroll: true })
+  }
+  const choose = (i: number) => {
+    const o = options[i]
+    if (o && o.value !== value) onChange(o.value)
+    close()
+  }
+
+  // Fecha ao tocar fora; acompanha o botão se a página ou o painel fizerem scroll.
+  useEffect(() => {
+    if (!open) return
+    const onDown = (e: PointerEvent) => {
+      const t = e.target as Node
+      if (button.current?.contains(t) || list.current?.contains(t)) return
+      close(false)
+    }
+    const onMove = (e: Event) => {
+      if (list.current?.contains(e.target as Node)) return
+      place()
+    }
+    document.addEventListener('pointerdown', onDown, true)
+    window.addEventListener('scroll', onMove, true)
+    window.addEventListener('resize', onMove)
+    return () => {
+      document.removeEventListener('pointerdown', onDown, true)
+      window.removeEventListener('scroll', onMove, true)
+      window.removeEventListener('resize', onMove)
+    }
+  }, [open, place])
+
+  // Mantém a opção ativa à vista.
+  useEffect(() => {
+    if (!open) return
+    list.current
+      ?.querySelector<HTMLElement>(`[data-i="${active}"]`)
+      ?.scrollIntoView({ block: 'nearest' })
+  }, [open, active])
+
+  const onKeyDown = (e: KeyboardEvent<HTMLButtonElement>) => {
+    const last = options.length - 1
+    const move = (i: number) => {
+      e.preventDefault()
+      if (!open) openList(i)
+      else setActive(Math.max(0, Math.min(last, i)))
+    }
+    switch (e.key) {
+      case 'ArrowDown':
+        if (e.altKey) return move(open ? active : selectedIndex)
+        return move(open ? active + 1 : selectedIndex)
+      case 'ArrowUp':
+        if (e.altKey && open) {
+          e.preventDefault()
+          return choose(active)
+        }
+        return move(open ? active - 1 : selectedIndex)
+      case 'Home':
+        return move(0)
+      case 'End':
+        return move(last)
+      case 'PageDown':
+        return move(open ? active + 10 : selectedIndex)
+      case 'PageUp':
+        return move(open ? active - 10 : selectedIndex)
+      case 'Enter':
+      case ' ':
+        e.preventDefault()
+        if (e.key === ' ' && typed.current.text && Date.now() - typed.current.at < 600) {
+          return typeAhead(' ')
+        }
+        return open ? choose(active) : openList()
+      case 'Escape':
+        if (!open) return
+        // Não deixa o Esc chegar ao painel (Sheet), que também fecharia.
+        e.preventDefault()
+        e.stopPropagation()
+        return close()
+      case 'Tab':
+        if (open) choose(active)
+        return
+    }
+    if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault()
+      typeAhead(e.key)
+    }
+  }
+
+  // Escrever salta para a primeira opção que começa pelo texto escrito.
+  const typeAhead = (ch: string) => {
+    const now = Date.now()
+    const t = typed.current
+    t.text = now - t.at > 600 ? ch : t.text + ch
+    t.at = now
+    const q = t.text.toLocaleLowerCase('pt')
+    const from = open ? active : Math.max(0, selectedIndex)
+    const order = [...options.keys()].map(
+      (k) => (from + (t.text.length === 1 ? 1 : 0) + k) % options.length,
+    )
+    const hit = order.find((i) => options[i].label.toLocaleLowerCase('pt').startsWith(q))
+    if (hit === undefined) return
+    if (open) setActive(hit)
+    else if (options[hit].value !== value) onChange(options[hit].value)
+  }
+
   return (
     <span className={`relative inline-flex min-w-0 ${wrapperClassName}`}>
-      <select
-        {...props}
-        className={`w-full min-w-0 appearance-none rounded border border-line bg-s1 pr-10 pl-3 text-tx outline-none focus:border-pri ${className}`}
+      <button
+        ref={button}
+        type="button"
+        id={baseId}
+        role="combobox"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-activedescendant={open ? optId(active) : undefined}
+        aria-label={ariaLabel}
+        aria-labelledby={labelledBy}
+        onClick={() => (open ? close() : openList())}
+        onKeyDown={onKeyDown}
+        className={`flex w-full min-w-0 items-center rounded border bg-s1 pr-10 pl-3 text-left text-tx outline-none focus-visible:border-pri ${open ? 'border-pri' : 'border-line'} ${className}`}
       >
-        {children}
-      </select>
+        <span className="truncate">{current?.label ?? '—'}</span>
+      </button>
       <ChevronDown
         size={18}
         aria-hidden
-        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-tx2"
+        className={`pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-tx2 transition-transform motion-reduce:transition-none ${open ? 'rotate-180' : ''}`}
       />
+      {open &&
+        pos &&
+        createPortal(
+          <ul
+            ref={list}
+            id={listId}
+            role="listbox"
+            aria-label={ariaLabel}
+            aria-labelledby={labelledBy}
+            tabIndex={-1}
+            style={{
+              left: pos.left,
+              right: pos.right,
+              minWidth: pos.width,
+              maxWidth: `calc(100vw - 24px)`,
+              top: pos.top,
+              bottom: pos.bottom,
+              maxHeight: pos.maxH,
+            }}
+            className="fixed z-50 animate-[fade_.12s_ease-out] overflow-y-auto overscroll-contain rounded-lg border border-line bg-s1 p-1 text-[15px] text-tx shadow-[0_12px_32px_var(--color-toast-shadow)]"
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            {options.map((o, i) => {
+              const sel = o.value === value
+              return (
+                <li
+                  key={o.value}
+                  id={optId(i)}
+                  data-i={i}
+                  role="option"
+                  aria-selected={sel}
+                  onPointerMove={() => setActive(i)}
+                  onClick={() => choose(i)}
+                  className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-[9px] px-3 py-2 ${sel ? 'font-semibold text-pri' : ''} ${i === active ? (sel ? 'bg-pri/15 ring-1 ring-pri/40 ring-inset' : 'bg-s3') : sel ? 'bg-pri/10' : ''}`}
+                >
+                  <span className="min-w-0 flex-1 truncate">{o.label}</span>
+                  {sel && <Check size={16} aria-hidden className="shrink-0" />}
+                </li>
+              )
+            })}
+          </ul>,
+          document.body,
+        )}
     </span>
   )
 }

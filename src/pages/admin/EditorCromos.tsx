@@ -1,10 +1,16 @@
 import { Plus, Search, Import } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { TypeIcon } from '../../components/TypeIcon'
 import { typeMarked, typeStyle } from '../../lib/typeStyle'
-import { Banner, ClubBadge, Field, Select as SelectBox } from '../../components/ui'
+import {
+  Banner,
+  ClubBadge,
+  Field,
+  Select as SelectBox,
+  type SelectOption,
+} from '../../components/ui'
 import {
   blockRank,
   cmpN,
@@ -163,22 +169,15 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
         </div>
         <SelectBox
           value={section}
-          onChange={(ev) => setSection(ev.target.value)}
+          onChange={setSection}
           aria-label="Filtrar por secção"
           className="h-10"
-        >
-          <option value="">Todas</option>
-          {album.sections.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.id}
-            </option>
-          ))}
-          {ownTypes.map((t) => (
-            <option key={t.id} value={`tipo:${t.id}`}>
-              {t.name}
-            </option>
-          ))}
-        </SelectBox>
+          options={[
+            { value: '', label: 'Todas' },
+            ...album.sections.map((s) => ({ value: s.id, label: s.id })),
+            ...ownTypes.map((t) => ({ value: `tipo:${t.id}`, label: t.name })),
+          ]}
+        />
       </div>
 
       <p className="mt-3 mb-1.5 text-[12px] text-tx3">
@@ -267,14 +266,15 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
               />
             </div>
             <div className="flex gap-3">
-              <Select label="Tipo" value={e.s.type} onChange={(v) => set({ type: v })}>
-                {!types.has(e.s.type) && <option value={e.s.type}>—</option>}
-                {album.types.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
-              </Select>
+              <Select
+                label="Tipo"
+                value={e.s.type}
+                onChange={(v) => set({ type: v })}
+                options={[
+                  ...(types.has(e.s.type) ? [] : [{ value: e.s.type, label: '—' }]),
+                  ...album.types.map((t) => ({ value: t.id, label: t.name })),
+                ]}
+              />
               <Field
                 label="Posição"
                 className="w-28"
@@ -289,29 +289,25 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
                 label={ownPlace ? 'Clube (opcional)' : 'Secção'}
                 value={e.s.section}
                 onChange={(v) => set({ section: v })}
-              >
-                {ownPlace ? (
-                  <option value="">Sem clube</option>
-                ) : (
-                  !sectionById.has(e.s.section) && (
-                    <option value={e.s.section}>{e.s.section || '—'}</option>
-                  )
-                )}
-                {album.sections.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.id} · {s.name}
-                  </option>
-                ))}
-              </Select>
+                options={[
+                  ...(ownPlace
+                    ? [{ value: '', label: 'Sem clube' }]
+                    : sectionById.has(e.s.section)
+                      ? []
+                      : [{ value: e.s.section, label: e.s.section || '—' }]),
+                  ...album.sections.map((s) => ({ value: s.id, label: `${s.id} · ${s.name}` })),
+                ]}
+              />
               <Select
                 label="Raridade"
                 value={String(e.s.rarity)}
                 onChange={(v) => set({ rarity: Number(v) })}
-              >
-                <option value="0">Normal</option>
-                <option value="1">Raro</option>
-                <option value="2">Muito raro</option>
-              </Select>
+                options={[
+                  { value: '0', label: 'Normal' },
+                  { value: '1', label: 'Raro' },
+                  { value: '2', label: 'Muito raro' },
+                ]}
+              />
             </div>
             {ownPlace && editType && (
               <p className="-mt-1 text-[12px] text-tx3">
@@ -352,23 +348,27 @@ function Select({
   label,
   value,
   onChange,
-  children,
+  options,
 }: {
   label: string
   value: string
   onChange: (v: string) => void
-  children: ReactNode
+  options: SelectOption[]
 }) {
+  const id = useId()
   return (
-    <label className="flex min-w-0 flex-1 flex-col gap-1.5">
-      <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">{label}</span>
+    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span id={id} className="text-[11px] font-bold tracking-wider text-tx3 uppercase">
+        {label}
+      </span>
       <SelectBox
         value={value}
-        onChange={(ev) => onChange(ev.target.value)}
+        onChange={onChange}
+        aria-labelledby={id}
         className="h-12 text-[15px]"
-      >
-        {children}
-      </SelectBox>
-    </label>
+        wrapperClassName="w-full"
+        options={options}
+      />
+    </div>
   )
 }
