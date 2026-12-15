@@ -177,3 +177,41 @@
   background: var(--color-white);
   border: 3px solid var(--color-tx);
 }
+
+/* Cromo que acabou de entrar na caderneta: enche-se de baixo para cima e dá um pequeno salto. */
+.cfc-fill {
+  background-image: linear-gradient(to top, var(--color-pri) 50%, var(--color-bg) 50%);
+  background-size: 100% 200%;
+  animation:
+    cfc-fill 0.45s ease-out both,
+    cfc-pop 0.6s ease-out;
+}
+.cfc-fill-gold {
+  background-image: linear-gradient(to top, var(--color-gold) 50%, var(--color-bg) 50%);
+}
+@keyframes cfc-fill {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 0 100%;
+  }
+}
+@keyframes cfc-pop {
+  0%,
+  60% {
+    transform: scale(1);
+  }
+  80% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfc-fill {
+    animation: none;
+    background-image: none;
+  }
+}
