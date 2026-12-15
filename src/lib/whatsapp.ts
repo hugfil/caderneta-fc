@@ -1,24 +1,37 @@
 // Contacto opcional para combinar trocas aceites (WhatsApp). Funções puras, testadas em
-// whatsapp.test.ts. O número guarda-se só com dígitos e indicativo (ex.: 351912345678).
+// whatsapp.test.ts. Só telemóveis portugueses (9 dígitos a começar por 9); o número guarda-se
+// com o indicativo, só com dígitos (ex.: 351912345678).
 
 /**
- * Normaliza o que a pessoa escreveu: aceita espaços, traços, "+351", "00351" ou só os 9 dígitos
- * de um telemóvel português (9xx xxx xxx). Devolve null se não parecer um número válido.
+ * O que a pessoa escreve no campo do telemóvel, reduzido aos 9 dígitos do número português:
+ * tira espaços e traços, e o indicativo (+351 ou 00351) se vier colado à frente.
  */
-export function normalizePhone(input: string): string | null {
-  let s = input.trim()
-  if (!/^[+\d\s().-]+$/.test(s)) return null
-  const plus = s.startsWith('+')
-  s = s.replace(/\D/g, '')
-  if (!plus && s.startsWith('00')) s = s.slice(2)
-  // Sem indicativo: só um telemóvel português de 9 dígitos (ou o número já com 351 à frente).
-  else if (!plus) s = /^9\d{8}$/.test(s) ? `351${s}` : s.startsWith('351') ? s : ''
-  // Portugal: indicativo 351 + 9 dígitos (telemóveis começam por 9).
-  if (s.startsWith('351') && !/^3519\d{8}$/.test(s)) return null
-  return /^[1-9]\d{7,14}$/.test(s) ? s : null
+export function phoneDigits(input: string) {
+  let s = input.replace(/\D/g, '')
+  if (s.length > 9) s = s.replace(/^(00)?351/, '')
+  return s.slice(0, 9)
 }
 
-/** "+351 912 345 678" (outros países: "+44 7700900123"). */
+/** Só telemóveis portugueses: 9 dígitos a começar por 9. */
+export const isMobile = (digits: string) => /^9\d{8}$/.test(digits)
+
+/** Erro a mostrar enquanto se escreve (vazio se, até agora, está tudo bem). */
+export function phoneError(digits: string) {
+  if (digits && digits[0] !== '9') return 'O número tem de começar por 9.'
+  if (digits.length === 9 && !isMobile(digits)) return 'O número tem de ter 9 dígitos.'
+  return ''
+}
+
+/** Número a guardar (com o indicativo 351), ou null se não for um telemóvel válido. */
+export function normalizePhone(input: string): string | null {
+  const d = phoneDigits(input)
+  return isMobile(d) ? `351${d}` : null
+}
+
+/** "912 345 678" enquanto se escreve. */
+export const groupPhone = (digits: string) => digits.replace(/(\d{3})(?=\d)/g, '$1 ')
+
+/** "+351 912 345 678" (números antigos de outros países: "+44 7700900123"). */
 export function formatPhone(digits: string) {
   if (/^3519\d{8}$/.test(digits))
     return `+351 ${digits.slice(3, 6)} ${digits.slice(6, 9)} ${digits.slice(9)}`

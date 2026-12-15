@@ -396,6 +396,9 @@ describe('propostas de troca', () => {
     const me = doc(as(GUEST), 'users/amigo')
     await assertFails(setDoc(me, { whatsapp: '351912345678' }))
     await assertFails(setDoc(me, { whatsapp: '+351 912', whatsappAdultAt: serverTimestamp() }))
+    // Só telemóveis portugueses (9 dígitos a começar por 9).
+    await assertFails(setDoc(me, { whatsapp: '351212345678', whatsappAdultAt: serverTimestamp() }))
+    await assertFails(setDoc(me, { whatsapp: '447700900123', whatsappAdultAt: serverTimestamp() }))
     await assertSucceeds(
       setDoc(me, { whatsapp: '351912345678', whatsappAdultAt: serverTimestamp() }),
     )
