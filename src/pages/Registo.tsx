@@ -9,7 +9,7 @@ import {
   buildIndex,
   classifyPack,
   lookup,
-  parseSpoken,
+  pickSpoken,
   summarize,
   summaryText,
   type Classified,
@@ -150,6 +150,13 @@ function PackEditor({
   const [input, setInput] = useState('')
   const [dupWarn, setDupWarn] = useState<string | null>(null)
   const [voiceMiss, setVoiceMiss] = useState<string[]>([])
+  /** O que o ditado ouviu por último (mostrado uns segundos, para se perceber um engano). */
+  const [heard, setHeard] = useState('')
+  useEffect(() => {
+    if (!heard) return
+    const t = setTimeout(() => setHeard(''), 6000)
+    return () => clearTimeout(t)
+  }, [heard])
   const [toast, setToast] = useState<
     { kind: 'saved'; pack: Pack; text: string } | { kind: 'undone' } | null
   >(null)
@@ -258,9 +265,11 @@ function PackEditor({
   // Ditado: cada número reconhecido entra logo na saqueta (repetidos incluídos).
   const speech = useSpeech(
     useCallback(
-      (text: string) => {
+      (alts: string[]) => {
         const misses: string[] = []
-        for (const said of parseSpoken(text, state.current.index.prefixes)) {
+        const best = pickSpoken(alts, state.current.index)
+        setHeard(best.text)
+        for (const said of best.numbers) {
           const r = lookup(said, state.current.index)
           if (r.state === 'exact') push(r.sticker.n)
           else misses.push(said)
@@ -416,8 +425,14 @@ function PackEditor({
             </div>
           )}
           {speech.listening && !speech.error && (
-            <p className="mb-2 text-center text-[12px] font-semibold text-pri">
-              A ouvir… diz os números um a um.
+            <p className="mb-2 text-center text-[12px] font-semibold text-pri" aria-live="polite">
+              {heard ? (
+                <>
+                  Ouvi: <span className="text-tx">«{heard}»</span>
+                </>
+              ) : (
+                'A ouvir… diz os números um a um.'
+              )}
             </p>
           )}
 

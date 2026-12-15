@@ -7,6 +7,7 @@ import {
   lookup,
   packWhen,
   parseSpoken,
+  pickSpoken,
   rangeText,
   summarize,
   summaryText,
@@ -107,5 +108,16 @@ describe('data das saquetas', () => {
     expect(packWhen(new Date(2026, 11, 13, 18, 42), now)).toBe('Hoje, 18:42')
     expect(packWhen(new Date(2026, 11, 12, 10, 5), now)).toBe('Ontem, 10:05')
     expect(packWhen(new Date(2026, 11, 1, 9, 0), now)).toMatch(/^1 dez, 09:00$/)
+  })
+})
+
+describe('escolher a leitura do ditado', () => {
+  it('fica com a primeira leitura em que todos os números existem', () => {
+    expect(pickSpoken(['1 1 2000', '112'], index)).toEqual({ text: '112', numbers: ['112'] })
+    expect(pickSpoken(['112 e 45', '112 E45'], index).numbers).toEqual(['112', '45'])
+  })
+  it('sem nenhuma leitura certa, fica a mais provável', () => {
+    expect(pickSpoken(['999', '998'], index)).toEqual({ text: '999', numbers: ['999'] })
+    expect(pickSpoken([], index)).toEqual({ text: '', numbers: [] })
   })
 })

@@ -308,6 +308,20 @@ export function parseSpoken(text: string, prefixes: string[] = []): string[] {
   return out
 }
 
+/**
+ * Entre as leituras do ditado (a mais provável primeiro), escolhe a primeira em que todos os
+ * números existem nesta caderneta; se nenhuma servir por inteiro, fica a primeira.
+ */
+export function pickSpoken(alternatives: string[], index: PackIndex) {
+  const read = alternatives.map((text) => ({ text, numbers: parseSpoken(text, index.prefixes) }))
+  return (
+    read.find(
+      (r) => r.numbers.length && r.numbers.every((n) => lookup(n, index).state === 'exact'),
+    ) ??
+    read[0] ?? { text: '', numbers: [] }
+  )
+}
+
 /** "cento" + "doze" junta-se (112); "doze" + "cinco" já são dois números. */
 function lastDigitsFree(acc: number, v: number) {
   if (v >= 100) return acc >= 1000 && acc % 1000 === 0
