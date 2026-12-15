@@ -178,20 +178,21 @@
   border: 3px solid var(--color-tx);
 }
 
-/* Cromo que acabou de entrar na caderneta: enche-se de baixo para cima e dá um pequeno salto. */
+/* Cromo que acabou de entrar na caderneta: enche-se na diagonal, do canto de baixo à esquerda
+   para o de cima à direita, e dá um pequeno salto. */
 .cfc-fill {
-  background-image: linear-gradient(to top, var(--color-pri) 50%, var(--color-bg) 50%);
-  background-size: 100% 200%;
+  background-image: linear-gradient(to top right, var(--color-pri) 50%, var(--color-bg) 50%);
+  background-size: 200% 200%;
   animation:
-    cfc-fill 0.45s ease-out both,
-    cfc-pop 0.6s ease-out;
+    cfc-fill 0.5s ease-out both,
+    cfc-pop 0.65s ease-out;
 }
 .cfc-fill-gold {
-  background-image: linear-gradient(to top, var(--color-gold) 50%, var(--color-bg) 50%);
+  background-image: linear-gradient(to top right, var(--color-gold) 50%, var(--color-bg) 50%);
 }
 @keyframes cfc-fill {
   from {
-    background-position: 0 0;
+    background-position: 100% 0;
   }
   to {
     background-position: 0 100%;

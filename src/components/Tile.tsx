@@ -32,7 +32,7 @@ export function Tile({
   useEffect(() => {
     if (prev.current === 0 && count > 0) {
       setFilling(true)
-      const t = setTimeout(() => setFilling(false), 700)
+      const t = setTimeout(() => setFilling(false), 750)
       prev.current = count
       return () => clearTimeout(t)
     }
