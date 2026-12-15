@@ -225,7 +225,11 @@ function Format({ onDownload }: { onDownload: () => void }) {
       <ul className="mt-2 flex flex-col gap-1 text-[12px] text-tx3">
         <li>• Só o número e a secção são obrigatórios. A primeira linha (cabeçalho) é opcional.</li>
         <li>• Secções e tipos que não existam são criados.</li>
-        <li>• Tipo vazio = cromo normal. Outro tipo (ex.: “especial”, “emblema”) = especial.</li>
+        <li>
+          • Tipo: o nome ou o id de um tipo da caderneta (ex.: “emblema”, “megacraques”). Vazio =
+          Jogador. Um tipo novo é criado como especial.
+        </li>
+        <li>• Nos tipos com secção própria, a secção (clube) pode ficar vazia.</li>
         <li>• Raridade: 0 normal, 1 raro, 2 muito raro.</li>
       </ul>
       <button

@@ -28,6 +28,8 @@ import { Badge, Banner, ClubBadge, EmptyState, Field, TopBar } from '../../compo
 import {
   albumBadge,
   finalizeAlbum,
+  countSpecials,
+  storedAlbum,
   newAlbumId,
   STATUS_LABEL,
   toAlbum,
@@ -127,7 +129,7 @@ export function AdminCadernetas() {
         {shown?.map((a) => {
           const issues = validateAlbum(a)
           const errors = issues.filter((i) => i.level === 'error').length
-          const specials = a.stickers.filter((s) => s.type).length
+          const specials = countSpecials(a)
           return (
             <div
               key={a.id}
@@ -309,7 +311,7 @@ function DuplicateSheet({
       publisher: source.publisher,
       status: 'draft',
       sections: source.sections,
-      categories: source.categories,
+      types: source.types,
       stickers: withStickers ? source.stickers : [],
       totalStickers: 0,
       version: 0,
@@ -319,7 +321,7 @@ function DuplicateSheet({
       // Os clubes repetem-se de época para época: os logos também passam para a cópia.
       const logos = await getDoc(logosRef(source.id)).catch(() => null)
       const batch = writeBatch(db)
-      batch.set(doc(db, 'albums', id), { ...data, updatedAt: serverTimestamp() })
+      batch.set(doc(db, 'albums', id), { ...storedAlbum(data), updatedAt: serverTimestamp() })
       if (logos?.exists()) batch.set(logosRef(id), logos.data())
       await batch.commit()
       onDone(id)
@@ -334,7 +336,7 @@ function DuplicateSheet({
   return (
     <Sheet open onClose={onClose} title="Duplicar como nova época">
       <p className="mb-4 text-[13px] text-tx2">
-        Copia as secções e os especiais para um rascunho novo. É a forma mais rápida de criar a
+        Copia as secções e os tipos de cromo para um rascunho novo. É a forma mais rápida de criar a
         época seguinte.
       </p>
       <div className="flex flex-col gap-3">

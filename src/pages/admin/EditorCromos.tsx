@@ -1,9 +1,20 @@
-import { Plus, Search, Star, Import } from 'lucide-react'
+import { Plus, Search, Import } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
+import { TypeIcon } from '../../components/TypeIcon'
+import { typeMarked, typeStyle } from '../../lib/typeStyle'
 import { Banner, ClubBadge, Field, Select as SelectBox } from '../../components/ui'
-import { cmpN, nextStickerDefaults, norm, type AlbumData, type Sticker } from '../../lib/album'
+import {
+  blockRank,
+  cmpN,
+  defaultTypeId,
+  nextStickerDefaults,
+  norm,
+  typeMap,
+  type AlbumData,
+  type Sticker,
+} from '../../lib/album'
 import type { Update } from './EditorCaderneta'
 import { ImportarCsv } from './ImportarCsv'
 
@@ -22,31 +33,45 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
   const [showAll, setShowAll] = useState(false)
 
   const sectionById = useMemo(() => new Map(album.sections.map((s) => [s.id, s])), [album.sections])
-  const sectionOrder = useMemo(
-    () => new Map(album.sections.map((s, i) => [s.id, i])),
-    [album.sections],
-  )
+  const types = useMemo(() => typeMap(album), [album])
+  const ownTypes = album.types.filter((t) => t.place === 'own')
+  // Filtro: sigla de uma secção, ou "tipo:<id>" para uma secção própria (ex.: Megacraques).
+  const typeFilter = section.startsWith('tipo:') ? section.slice(5) : null
 
   const list = useMemo(() => {
     const q = norm(query)
+    const rank = blockRank(album)
     return album.stickers
       .filter(
         (s) =>
-          (!section || s.section === section) &&
+          (!section || (typeFilter ? s.type === typeFilter : s.section === section)) &&
           (!q || norm(s.n).startsWith(q) || norm(s.name).includes(q)),
       )
-      .sort(
-        (a, b) =>
-          (sectionOrder.get(a.section) ?? 999) - (sectionOrder.get(b.section) ?? 999) ||
-          cmpN(a.n, b.n),
-      )
-  }, [album.stickers, query, section, sectionOrder])
+      .sort((a, b) => rank(a) - rank(b) || cmpN(a.n, b.n))
+  }, [album, query, section, typeFilter])
 
   function openNew() {
+    if (typeFilter) {
+      const own = album.stickers.filter((s) => s.type === typeFilter)
+      const nums = (own.length ? own : album.stickers).map((s) => Number(s.n))
+      const max = Math.max(0, ...nums.filter(Number.isInteger))
+      setEditing({
+        original: null,
+        s: { n: String(max + 1), name: '', pos: '', section: '', type: typeFilter, rarity: 0 },
+      })
+      return
+    }
     const next = nextStickerDefaults(album, section)
     setEditing({
       original: null,
-      s: { n: next.n, name: '', pos: '', section: next.section, type: '', rarity: 0 },
+      s: {
+        n: next.n,
+        name: '',
+        pos: '',
+        section: next.section,
+        type: defaultTypeId(album),
+        rarity: 0,
+      },
     })
   }
 
@@ -57,8 +82,11 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
     if (!n) error = 'O número é obrigatório'
     else if (n !== e.original && album.stickers.some((s) => s.n === n))
       error = `Já existe o cromo ${n}`
-    else if (!e.s.section) error = 'Escolhe a secção'
+    else if (!types.has(e.s.type)) error = 'Escolhe o tipo'
+    else if (!e.s.section && types.get(e.s.type)?.place !== 'own') error = 'Escolhe a secção'
   }
+  const editType = e ? types.get(e.s.type) : undefined
+  const ownPlace = editType?.place === 'own'
 
   function saveSticker(addAnother: boolean) {
     if (!e || error) return
@@ -110,7 +138,7 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
         </Button>
         <Button
           className="h-10 text-[13px]"
-          disabled={album.sections.length === 0}
+          disabled={album.sections.length === 0 && !typeFilter}
           onClick={openNew}
         >
           <Plus size={16} /> Cromo
@@ -145,6 +173,11 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
               {s.id}
             </option>
           ))}
+          {ownTypes.map((t) => (
+            <option key={t.id} value={`tipo:${t.id}`}>
+              {t.name}
+            </option>
+          ))}
         </SelectBox>
       </div>
 
@@ -155,15 +188,19 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
         <div className="rounded-lg border border-line bg-s1">
           {shown.map((s) => {
             const sec = sectionById.get(s.section)
+            const type = types.get(s.type)
+            const marked = typeMarked(type)
+            const badSection = s.section ? !sec : type?.place !== 'own'
             return (
               <button
                 key={s.n}
                 type="button"
                 onClick={() => setEditing({ original: s.n, s })}
-                className="flex min-h-12 w-full items-center gap-3 border-t border-line px-3 py-1.5 text-left first:border-t-0"
+                style={marked ? typeStyle(type) : undefined}
+                className={`flex min-h-12 w-full items-center gap-3 border-t border-line px-3 py-1.5 text-left first:border-t-0 ${marked ? 'cfc-type' : ''}`}
               >
                 <span
-                  className={`w-12 shrink-0 font-d text-[20px] font-bold ${s.type ? 'text-gold' : ''}`}
+                  className={`w-12 shrink-0 font-d text-[20px] font-bold ${marked ? 'text-[var(--type-ink)]' : ''}`}
                 >
                   {s.n}
                 </span>
@@ -171,17 +208,29 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
                   <span className={`block truncate ${s.name ? 'font-semibold' : 'text-amber'}`}>
                     {s.name || 'Sem nome'}
                   </span>
-                  {s.pos && <span className="block text-[11px] text-tx3">{s.pos}</span>}
+                  <span className="block truncate text-[11px] text-tx3">
+                    {[s.pos, type?.name ?? `Tipo "${s.type}" não existe`]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </span>
                 </span>
-                {s.type && <Star size={14} className="shrink-0 text-gold" />}
-                <ClubBadge
-                  label={s.section || '?'}
-                  color={sec?.color}
-                  color2={sec?.color2}
-                  pattern={sec?.pattern}
-                  image={album.logos?.[s.section]}
-                  className={`h-6 min-w-9 px-1 text-[11px] ${sec ? '' : 'border-red text-red'}`}
-                />
+                {marked && (
+                  <TypeIcon
+                    icon={type?.icon}
+                    size={14}
+                    className="shrink-0 text-[var(--type-ink)]"
+                  />
+                )}
+                {(s.section || badSection) && (
+                  <ClubBadge
+                    label={s.section || '?'}
+                    color={sec?.color}
+                    color2={sec?.color2}
+                    pattern={sec?.pattern}
+                    image={album.logos?.[s.section]}
+                    className={`h-6 min-w-9 px-1 text-[11px] ${badSection ? 'border-red text-red' : ''}`}
+                  />
+                )}
               </button>
             )
           })}
@@ -218,6 +267,14 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
               />
             </div>
             <div className="flex gap-3">
+              <Select label="Tipo" value={e.s.type} onChange={(v) => set({ type: v })}>
+                {!types.has(e.s.type) && <option value={e.s.type}>—</option>}
+                {album.types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </Select>
               <Field
                 label="Posição"
                 className="w-28"
@@ -226,23 +283,23 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
                 placeholder="DC"
                 onChange={(ev) => set({ pos: ev.target.value.toUpperCase() })}
               />
-              <Select label="Secção" value={e.s.section} onChange={(v) => set({ section: v })}>
-                {!sectionById.has(e.s.section) && (
-                  <option value={e.s.section}>{e.s.section || '—'}</option>
+            </div>
+            <div className="flex gap-3">
+              <Select
+                label={ownPlace ? 'Clube (opcional)' : 'Secção'}
+                value={e.s.section}
+                onChange={(v) => set({ section: v })}
+              >
+                {ownPlace ? (
+                  <option value="">Sem clube</option>
+                ) : (
+                  !sectionById.has(e.s.section) && (
+                    <option value={e.s.section}>{e.s.section || '—'}</option>
+                  )
                 )}
                 {album.sections.map((s) => (
                   <option key={s.id} value={s.id}>
                     {s.id} · {s.name}
-                  </option>
-                ))}
-              </Select>
-            </div>
-            <div className="flex gap-3">
-              <Select label="Tipo" value={e.s.type} onChange={(v) => set({ type: v })}>
-                <option value="">Normal</option>
-                {album.categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    Especial · {c.name}
                   </option>
                 ))}
               </Select>
@@ -256,6 +313,12 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
                 <option value="2">Muito raro</option>
               </Select>
             </div>
+            {ownPlace && editType && (
+              <p className="-mt-1 text-[12px] text-tx3">
+                Aparece na secção {editType.name}
+                {e.s.section ? ', com a cor do clube.' : '.'}
+              </p>
+            )}
             {error && <p className="text-[13px] text-red">{error}</p>}
             <div className="flex gap-2">
               {e.original === null && (

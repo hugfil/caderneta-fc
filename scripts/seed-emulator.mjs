@@ -91,23 +91,91 @@ clubs.forEach(([id, name, color], c) => {
       name: `${first[(i + c * 5) % 12]} ${last[(i * 7 + c) % 12]}`,
       pos: p,
       section: id,
-      type: '',
+      type: 'jogador',
       rarity: 0,
     })
   })
   sections.push({ id, name, color, range: [from, n - 1] })
 })
-sections.push({ id: 'EST', name: 'Estrelas da Liga', color: '#fbbf24', range: null })
-for (let i = 1; i <= 6; i++) {
-  stickers.push({
-    n: `E${i}`,
-    name: `Estrela ${i}`,
-    pos: 'AV',
-    section: 'EST',
-    type: 'estrela',
-    rarity: i > 4 ? 2 : 1,
+// Atualizações (ficam no clube), séries com secção própria e o Mercado de Inverno.
+clubs.slice(0, 3).forEach(([id], c) => {
+  for (let i = 1; i <= 2; i++)
+    stickers.push({
+      n: `U${c * 2 + i}`,
+      name: `Reforço ${first[(c + i) % 12]}`,
+      pos: pos[(c + i) % pos.length],
+      section: id,
+      type: 'atualizacao',
+      rarity: 0,
+    })
+})
+const series = [
+  ['megacraques', 'AV'],
+  ['simbolos', 'MC'],
+  ['rookies', 'DC'],
+]
+for (const [type, p] of series) {
+  clubs.forEach(([id], c) => {
+    stickers.push({
+      n: String(n++),
+      name: `${first[(c * 3 + type.length) % 12]} ${last[(c + type.length) % 12]}`,
+      pos: p,
+      section: id,
+      type,
+      rarity: type === 'megacraques' && c < 2 ? 1 : 0,
+    })
   })
 }
+for (let i = 0; i < 6; i++)
+  stickers.push({
+    n: String(n++),
+    name: `${first[(i * 5) % 12]} ${last[(i * 3 + 1) % 12]}`,
+    pos: pos[i % pos.length],
+    section: clubs[i % clubs.length][0],
+    type: 'mercado-inverno',
+    rarity: 0,
+  })
+
+// Tipos por omissão (iguais a defaultTypes() em src/lib/album.ts).
+const types = [
+  { id: 'emblema', name: 'Emblema', place: 'club', special: true, icon: 'shield' },
+  { id: 'jogador', name: 'Jogador', place: 'club', special: false, icon: 'user' },
+  {
+    id: 'atualizacao',
+    name: 'Atualização',
+    place: 'club',
+    special: false,
+    color: '#fb923c',
+    icon: 'refresh',
+  },
+  {
+    id: 'megacraques',
+    name: 'Megacraques',
+    place: 'own',
+    special: true,
+    color: '#fbbf24',
+    icon: 'crown',
+  },
+  { id: 'simbolos', name: 'Símbolos', place: 'own', special: true, color: '#f87171', icon: 'star' },
+  {
+    id: 'supersonicos',
+    name: 'Supersónicos',
+    place: 'own',
+    special: true,
+    color: '#a78bfa',
+    icon: 'zap',
+  },
+  { id: 'magicos', name: 'Mágicos', place: 'own', special: true, color: '#f472b6', icon: 'wand' },
+  { id: 'rookies', name: 'Rookies', place: 'own', special: true, color: '#a3e635', icon: 'sprout' },
+  {
+    id: 'mercado-inverno',
+    name: 'Mercado de Inverno',
+    place: 'own',
+    special: false,
+    color: '#7dd3fc',
+    icon: 'snowflake',
+  },
+]
 
 await put('config/access', {
   allowedEmails: [email, ...traders.map((t) => t.email)],
@@ -119,16 +187,15 @@ await put('albums/exemplo-26-27', {
   publisher: 'Exemplo',
   status: 'published',
   sections,
-  categories: [
-    { id: 'emblema', name: 'Emblemas' },
-    { id: 'estrela', name: 'Estrelas' },
-  ],
+  types,
+  categories: [],
   stickers,
   totalStickers: stickers.length,
   version: 1,
 })
 
 // Segunda caderneta (mais pequena), para testar várias cadernetas no Início e no Perfil.
+// Fica no formato antigo (categorias, tipo '' = normal) para testar a migração para tipos.
 const cupSections = clubs.slice(0, 2).map(([id, name, color], c) => ({
   id,
   name,
@@ -204,16 +271,16 @@ function countsOf(ranges, extra) {
   return { ...c, ...extra }
 }
 
-// Ana tem repetidos (2, 3, 4, E1) que faltam ao Rui, e o Rui tem repetidos (40, 41, 42, E2) que
-// faltam à Ana: aparece logo uma troca perfeita de 4 ↔ 4, com 1 especial de cada lado.
+// Ana tem repetidos (2, 3, 4, 53) que faltam ao Rui, e o Rui tem repetidos (40, 41, 42, 54) que
+// faltam à Ana: aparece logo uma troca perfeita de 4 ↔ 4, com 1 Megacraque de cada lado.
 const traderCounts = [
-  countsOf([[1, 30, 1]], { 2: 2, 3: 2, 4: 3, E1: 2 }),
+  countsOf([[1, 30, 1]], { 2: 2, 3: 2, 4: 3, 53: 2 }),
   countsOf(
     [
       [1, 1, 1],
       [15, 52, 1],
     ],
-    { 40: 2, 41: 2, 42: 2, E2: 2 },
+    { 40: 2, 41: 2, 42: 2, 54: 2 },
   ),
 ]
 

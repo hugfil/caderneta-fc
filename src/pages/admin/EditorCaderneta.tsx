@@ -11,6 +11,7 @@ import { LOGO_SPEC } from '../../lib/image'
 import {
   albumBadge,
   BADGE_MAX,
+  countSpecials,
   emptyAlbum,
   finalizeAlbum,
   newAlbumId,
@@ -24,11 +25,11 @@ import {
 import { db } from '../../lib/firebase'
 import { logosRef, readLogos } from '../../data/logos'
 import { EditorCromos } from './EditorCromos'
-import { EditorEspeciais } from './EditorEspeciais'
+import { EditorTipos } from './EditorTipos'
 import { EditorSeccoes } from './EditorSeccoes'
 import { reportError } from '../../lib/status'
 
-type Tab = 'info' | 'sections' | 'stickers' | 'specials'
+type Tab = 'info' | 'sections' | 'stickers' | 'types'
 export type Update = (fn: (a: AlbumData) => AlbumData) => void
 
 /** Editor de uma caderneta. Edita uma cópia local e grava o documento inteiro de uma vez. */
@@ -196,7 +197,7 @@ export function EditorCaderneta() {
           { value: 'info', label: 'Info' },
           { value: 'sections', label: 'Secções' },
           { value: 'stickers', label: 'Cromos' },
-          { value: 'specials', label: 'Especiais' },
+          { value: 'types', label: 'Tipos' },
         ]}
       />
 
@@ -235,7 +236,7 @@ export function EditorCaderneta() {
         {tab === 'info' && <InfoTab album={album} update={update} />}
         {tab === 'sections' && <EditorSeccoes album={album} update={update} />}
         {tab === 'stickers' && <EditorCromos album={album} update={update} />}
-        {tab === 'specials' && <EditorEspeciais album={album} update={update} />}
+        {tab === 'types' && <EditorTipos album={album} update={update} />}
       </div>
 
       <div className="fixed inset-x-0 bottom-0 z-10 mx-auto max-w-xl border-t border-line bg-bg/95 px-4 pt-3 pb-[max(env(safe-area-inset-bottom),16px)]">
@@ -311,7 +312,7 @@ export function EditorCaderneta() {
 }
 
 function InfoTab({ album, update }: { album: AlbumData; update: Update }) {
-  const specials = album.stickers.filter((s) => s.type).length
+  const specials = countSpecials(album)
   const [imageOpen, setImageOpen] = useState(false)
   return (
     <div className="flex flex-col gap-4">

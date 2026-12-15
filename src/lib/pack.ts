@@ -89,7 +89,12 @@ export interface Classified {
 }
 
 /** Classifica cada cromo da saqueta (Novo / Repetido +n), contando os anteriores da mesma saqueta. */
-export function classifyPack(stickers: Sticker[], counts: Counts): Classified[] {
+export function classifyPack(
+  stickers: Sticker[],
+  counts: Counts,
+  /** Ids dos tipos que contam como especiais (specialTypeIds). */
+  specialTypes: Set<string> = new Set(),
+): Classified[] {
   const seen = new Map<string, number>()
   return stickers.map((sticker) => {
     const before = (counts[sticker.n] ?? 0) + (seen.get(sticker.n) ?? 0)
@@ -98,7 +103,7 @@ export function classifyPack(stickers: Sticker[], counts: Counts): Classified[] 
       sticker,
       kind: before > 0 ? 'dup' : 'new',
       after: before + 1,
-      special: sticker.type !== '',
+      special: specialTypes.has(sticker.type),
       rare: sticker.rarity > 0,
     }
   })

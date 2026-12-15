@@ -1,10 +1,12 @@
 import {
+  defaultTypeId,
   norm,
   SECTION_COLORS,
+  slugify,
   type AlbumData,
-  type Category,
   type Section,
   type Sticker,
+  type StickerType,
 } from './album'
 
 // Importação de cromos por CSV: numero;nome;posicao;secao;tipo;raridade
@@ -16,7 +18,8 @@ export const CSV_TEMPLATE = `${CSV_HEADER}
 1;Emblema;;SCB;emblema;0
 2;Nome do Jogador;GR;SCB;;0
 3;Outro Jogador;DC;SCB;;0
-E1;Estrela X;AV;ESP;especial;2
+U1;Reforço de janeiro;MC;SCB;atualizacao;0
+341;Jogador Megacraque;AV;SCB;megacraques;1
 `
 
 export interface CsvProblem {
@@ -32,7 +35,7 @@ export interface CsvResult {
   valid: Sticker[]
   problems: CsvProblem[]
   newSections: Section[]
-  newCategories: Category[]
+  newTypes: StickerType[]
   replaced: number // números que já existiam e vão ser atualizados
 }
 
@@ -77,17 +80,18 @@ export function parseCsv(text: string, album: AlbumData): CsvResult {
   if (rows.length && norm(rows[0].l).startsWith('numero')) rows.shift()
 
   const sectionsById = new Map(album.sections.map((s) => [s.id.toUpperCase(), s]))
-  const catsByKey = new Map<string, Category>()
-  for (const c of album.categories) {
-    catsByKey.set(norm(c.id), c)
-    catsByKey.set(norm(c.name), c)
+  const typesByKey = new Map<string, StickerType>()
+  for (const t of album.types) {
+    typesByKey.set(norm(t.id), t)
+    typesByKey.set(norm(t.name), t)
   }
+  const fallback = album.types.find((t) => t.id === defaultTypeId(album))
   const existing = new Set(album.stickers.map((s) => s.n))
 
   const valid: Sticker[] = []
   const problems: CsvProblem[] = []
   const newSections: Section[] = []
-  const newCategories: Category[] = []
+  const newTypes: StickerType[] = []
   const seenInFile = new Map<string, number>()
   let replaced = 0
 
@@ -101,7 +105,29 @@ export function parseCsv(text: string, album: AlbumData): CsvResult {
       problem('error', 'Falta o número')
       continue
     }
-    if (!secRaw) {
+    // Tipo: pelo id ou pelo nome; vazio (ou "normal") = o tipo por omissão (Jogador).
+    let type = typesByKey.get(norm(typeRaw))
+    if (!type && NORMAL_TYPES.has(norm(typeRaw))) type = fallback
+    if (!type && typeRaw) {
+      let id = slugify(typeRaw) || 'tipo'
+      while (typesByKey.has(id)) id += '-2'
+      type = {
+        id,
+        name: typeRaw,
+        // Sem secção, é uma série com secção própria; com secção, fica no clube.
+        place: secRaw ? 'club' : 'own',
+        special: true,
+        icon: 'star',
+      }
+      typesByKey.set(norm(typeRaw), type)
+      newTypes.push(type)
+      problem('warning', `Tipo "${typeRaw}" não existe: vai ser criado como especial`)
+    }
+    if (!type) {
+      problem('error', 'Falta o tipo (a caderneta não tem tipos)')
+      continue
+    }
+    if (!secRaw && type.place !== 'own') {
       problem('error', 'Falta a secção')
       continue
     }
@@ -113,7 +139,7 @@ export function parseCsv(text: string, album: AlbumData): CsvResult {
     seenInFile.set(n, line)
 
     const secId = secRaw.toUpperCase()
-    if (!sectionsById.has(secId)) {
+    if (secId && !sectionsById.has(secId)) {
       const sec: Section = {
         id: secId,
         name: secRaw,
@@ -125,18 +151,6 @@ export function parseCsv(text: string, album: AlbumData): CsvResult {
       problem('warning', `Secção "${secId}" não existe: vai ser criada`)
     }
 
-    let type = ''
-    if (!NORMAL_TYPES.has(norm(typeRaw))) {
-      let cat = catsByKey.get(norm(typeRaw))
-      if (!cat) {
-        cat = { id: norm(typeRaw).replace(/[^a-z0-9]+/g, '-'), name: typeRaw }
-        catsByKey.set(norm(typeRaw), cat)
-        newCategories.push(cat)
-        problem('warning', `Tipo "${typeRaw}" não existe: vai ser criado como especial`)
-      }
-      type = cat.id
-    }
-
     let rarity = 0
     if (rarRaw) {
       const r = Number(rarRaw)
@@ -145,10 +159,10 @@ export function parseCsv(text: string, album: AlbumData): CsvResult {
     }
 
     if (existing.has(n)) replaced++
-    valid.push({ n, name, pos: pos.toUpperCase(), section: secId, type, rarity })
+    valid.push({ n, name, pos: pos.toUpperCase(), section: secId, type: type.id, rarity })
   }
 
-  return { separator, lines: rows.length, valid, problems, newSections, newCategories, replaced }
+  return { separator, lines: rows.length, valid, problems, newSections, newTypes, replaced }
 }
 
 /** Junta os cromos importados à caderneta: números que já existem são substituídos. */
@@ -157,7 +171,7 @@ export function applyCsv(album: AlbumData, res: CsvResult): AlbumData {
   return {
     ...album,
     sections: [...album.sections, ...res.newSections],
-    categories: [...album.categories, ...res.newCategories],
+    types: [...album.types, ...res.newTypes],
     stickers: [...album.stickers.filter((s) => !imported.has(s.n)), ...res.valid],
   }
 }

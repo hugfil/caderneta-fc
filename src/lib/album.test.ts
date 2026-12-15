@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   albumBadge,
+  albumGroups,
+  finalizeAlbum,
+  toAlbum,
+  type Sticker,
   splitLogos,
   emptyAlbum,
   nextStickerDefaults,
@@ -48,7 +52,7 @@ describe('CSV', () => {
   it('aceita vírgulas e substitui números que já existem', () => {
     const a = {
       ...base(),
-      stickers: [{ n: '1', name: 'Velho', pos: '', section: 'SLB', type: '', rarity: 0 }],
+      stickers: [{ n: '1', name: 'Velho', pos: '', section: 'SLB', type: 'jogador', rarity: 0 }],
     }
     const r = parseCsv('1,Novo,,SLB', a)
     expect(r.separator).toBe(',')
@@ -72,8 +76,8 @@ describe('caderneta', () => {
   it('deteta números repetidos e secções inexistentes', () => {
     const a = base()
     a.stickers = [
-      { n: '1', name: 'A', pos: '', section: 'SLB', type: '', rarity: 0 },
-      { n: '1', name: 'B', pos: '', section: 'XYZ', type: '', rarity: 0 },
+      { n: '1', name: 'A', pos: '', section: 'SLB', type: 'jogador', rarity: 0 },
+      { n: '1', name: 'B', pos: '', section: 'XYZ', type: 'jogador', rarity: 0 },
     ]
     const msgs = validateAlbum(a).map((i) => i.message)
     expect(msgs).toContain('Número 1 repetido (SLB e XYZ)')
@@ -172,5 +176,139 @@ describe('albumBadge (texto da caderneta)', () => {
     expect(b('Taça da Liga')).toBe('TDL')
     expect(b('Liga Portugal 2026/2027', '', 'LP')).toBe('LP')
     expect(b('Liga Portugal 2026/2027', '', '  ')).toBe('26/27')
+  })
+})
+
+describe('tipos de cromo', () => {
+  const st = (n: string, section: string, type: string): Sticker => ({
+    n,
+    name: `J${n}`,
+    pos: '',
+    section,
+    type,
+    rarity: 0,
+  })
+
+  it('uma caderneta nova já traz os tipos por omissão', () => {
+    expect(emptyAlbum().types.map((t) => [t.id, t.place, t.special])).toEqual([
+      ['emblema', 'club', true],
+      ['jogador', 'club', false],
+      ['atualizacao', 'club', false],
+      ['megacraques', 'own', true],
+      ['simbolos', 'own', true],
+      ['supersonicos', 'own', true],
+      ['magicos', 'own', true],
+      ['rookies', 'own', true],
+      ['mercado-inverno', 'own', false],
+    ])
+  })
+
+  it('migra o formato antigo: normais a Jogador, categorias a tipos especiais', () => {
+    const a = toAlbum('x', {
+      name: 'Antiga',
+      sections: [
+        { id: 'SLB', name: 'Benfica', color: '#e30613', range: null },
+        { id: 'EST', name: 'Estrelas', color: '#fbbf24', range: null },
+      ],
+      categories: [
+        { id: 'especial', name: 'Especiais' },
+        { id: 'estrela', name: 'Estrelas' },
+        { id: 'emblema', name: 'Emblemas' },
+      ],
+      stickers: [
+        st('1', 'SLB', 'emblema'),
+        st('2', 'SLB', ''),
+        st('3', 'SLB', 'especial'),
+        st('E1', 'EST', 'estrela'),
+        st('E2', 'EST', 'estrela'),
+      ],
+    } as Parameters<typeof toAlbum>[1])
+    const byId = new Map(a.types.map((t) => [t.id, t]))
+    expect(byId.get('emblema')).toMatchObject({ name: 'Emblemas', place: 'club', special: true })
+    expect(byId.get('especial')).toMatchObject({ place: 'club', special: true })
+    expect(byId.get('estrela')).toMatchObject({ name: 'Estrelas', place: 'own', special: true })
+    expect(a.stickers.map((s) => [s.n, s.section, s.type])).toEqual([
+      ['1', 'SLB', 'emblema'],
+      ['2', 'SLB', 'jogador'],
+      ['3', 'SLB', 'especial'],
+      ['E1', '', 'estrela'],
+      ['E2', '', 'estrela'],
+    ])
+    // A secção só de especiais ficou vazia e desaparece.
+    expect(a.sections.map((s) => s.id)).toEqual(['SLB'])
+    expect(validateAlbum(a).filter((i) => i.level === 'error')).toEqual([])
+    expect('categories' in a).toBe(false)
+  })
+
+  it('não volta a migrar uma caderneta que já tem tipos', () => {
+    const types = [{ id: 'jogador', name: 'Jogador', place: 'club' as const, special: false }]
+    const a = toAlbum('x', { name: 'Nova', types, stickers: [st('1', 'SLB', 'jogador')] })
+    expect(a.types).toEqual(types)
+  })
+
+  it('agrupa: clubes primeiro, depois as secções próprias pela ordem dos tipos', () => {
+    const a: AlbumData = {
+      ...base(),
+      sections: [
+        { id: 'SLB', name: 'Benfica', color: '#e30613', range: null },
+        { id: 'SCP', name: 'Sporting', color: '#0a8a3a', range: null },
+      ],
+      stickers: [
+        st('300', '', 'mercado-inverno'),
+        st('201', 'SCP', 'megacraques'),
+        st('200', 'SLB', 'megacraques'),
+        st('U1', 'SCP', 'atualizacao'),
+        st('2', 'SCP', 'jogador'),
+        st('1', 'SLB', 'emblema'),
+        st('250', 'SLB', 'simbolos'),
+      ],
+    }
+    expect(albumGroups(a).map((g) => [g.key, g.stickers.map((s) => s.n)])).toEqual([
+      ['SLB', ['1']],
+      ['SCP', ['2', 'U1']],
+      ['tipo-megacraques', ['200', '201']],
+      ['tipo-simbolos', ['250']],
+      ['tipo-mercado-inverno', ['300']],
+    ])
+    expect(finalizeAlbum(a).stickers.map((s) => s.n)).toEqual([
+      '1',
+      '2',
+      'U1',
+      '200',
+      '201',
+      '250',
+      '300',
+    ])
+    expect(validateAlbum(a).filter((i) => i.level === 'error')).toEqual([])
+  })
+
+  it('valida: clube obrigatório só fora das secções próprias, e o tipo tem de existir', () => {
+    const a: AlbumData = {
+      ...base(),
+      stickers: [st('1', '', 'jogador'), st('2', '', 'megacraques'), st('3', 'SLB', 'xpto')],
+    }
+    const msgs = validateAlbum(a).map((i) => i.message)
+    expect(msgs).toContain('Cromo 1: a secção "—" não existe')
+    expect(msgs.some((m) => m.startsWith('Cromo 2'))).toBe(false)
+    expect(msgs).toContain('Cromo 3: o tipo "xpto" não existe')
+  })
+
+  it('CSV: tipo pelo nome ou id, vazio = Jogador, sem secção nas secções próprias', () => {
+    const csv = [
+      '1;Emblema;;SLB;Emblema;0',
+      '2;Jogador;GR;SLB;;0',
+      '200;Craque;AV;;megacraques;0',
+      '201;Sem clube;AV;;jogador;0',
+      '300;Nova série;AV;;Lendas;0',
+    ].join('\n')
+    const r = parseCsv(csv, base())
+    expect(r.valid.map((s) => [s.n, s.section, s.type])).toEqual([
+      ['1', 'SLB', 'emblema'],
+      ['2', 'SLB', 'jogador'],
+      ['200', '', 'megacraques'],
+      ['300', '', 'lendas'],
+    ])
+    expect(r.problems.find((p) => p.line === 4)?.message).toBe('Falta a secção')
+    expect(r.newTypes).toMatchObject([{ id: 'lendas', name: 'Lendas', place: 'own' }])
   })
 })

@@ -1,6 +1,14 @@
 // Fase 3: estatísticas do Início, lista para partilhar e conquistas.
 // Funções puras, sem Firebase, testadas em stats.test.ts.
-import { cmpN, groupBySection, progress, type Album, type Counts, type Progress } from './album'
+import {
+  albumGroups,
+  cmpN,
+  progress,
+  type Album,
+  type Counts,
+  type Progress,
+  type StickerType,
+} from './album'
 
 export interface SectionStat extends Progress {
   id: string
@@ -10,37 +18,46 @@ export interface SectionStat extends Progress {
   pattern?: 'v' | 'h'
   /** Logo do clube (data URL), quando a caderneta o tem. */
   logo?: string
-  /** Secção só de especiais (ex.: "Estrelas"): já aparece nos especiais, não é um clube. */
-  special: boolean
 }
 
-/** Progresso de cada secção (clube), pela ordem da caderneta. Secções vazias ficam de fora. */
+/**
+ * Progresso de cada clube, pela ordem da caderneta, só com os cromos que ficam na secção do
+ * clube (as séries com secção própria contam à parte, em specialStats). Clubes vazios ficam de fora.
+ */
 export function sectionStats(album: Album, counts: Counts): SectionStat[] {
-  return groupBySection(album)
-    .filter((g) => g.stickers.length > 0)
-    .map((g) => ({
+  const out: SectionStat[] = []
+  for (const g of albumGroups(album)) {
+    if (g.kind !== 'club' || g.stickers.length === 0) continue
+    out.push({
       id: g.section.id,
       name: g.section.name,
       color: g.section.color,
       color2: g.section.color2,
       pattern: g.section.pattern,
       logo: album.logos?.[g.section.id],
-      special: g.stickers.every((s) => s.type),
       ...progress(g.stickers, counts),
-    }))
+    })
+  }
+  return out
 }
 
 export interface SpecialStat extends Progress {
   id: string
   name: string
+  /** Tipo de cromo (sem tipo: a linha dos raros). */
+  type?: StickerType
 }
 
-/** Progresso dos especiais por categoria e, se houver, dos raros (foil). */
+/**
+ * Progresso das séries e dos especiais: cada tipo com secção própria ou que conta como especial
+ * (ex.: Emblema, Megacraques, Mercado de Inverno) e, se houver, dos raros (foil).
+ */
 export function specialStats(album: Album, counts: Counts): SpecialStat[] {
   const out: SpecialStat[] = []
-  for (const c of album.categories) {
-    const list = album.stickers.filter((s) => s.type === c.id)
-    if (list.length) out.push({ id: c.id, name: c.name, ...progress(list, counts) })
+  for (const t of album.types) {
+    if (!t.special && t.place !== 'own') continue
+    const list = album.stickers.filter((s) => s.type === t.id)
+    if (list.length) out.push({ id: t.id, name: t.name, type: t, ...progress(list, counts) })
   }
   const rare = album.stickers.filter((s) => s.rarity > 0)
   if (rare.length) out.push({ id: '_rare', name: 'Raros e foil', ...progress(rare, counts) })
@@ -65,11 +82,11 @@ export type ExportMode = 'both' | 'dups' | 'missing'
 /**
  * Texto da lista de repetidos e faltas, agrupado por secção para caber numa mensagem:
  *   SLB: 104(x2) 114 120
- * "(x2)" = 2 exemplares a mais. Secções só de especiais levam ⭐.
+ * "(x2)" = 2 exemplares a mais. As séries com secção própria levam ⭐ e o nome.
  */
 export function exportText(album: Album, counts: Counts, mode: ExportMode): string {
   const p = progress(album.stickers, counts)
-  const groups = groupBySection(album)
+  const groups = albumGroups(album)
   const lines = [`⚽ *Caderneta FC · ${album.name}* (${p.pct}%)`]
 
   const block = (title: string, pick: (n: string) => string | null) => {
@@ -77,8 +94,7 @@ export function exportText(album: Album, counts: Counts, mode: ExportMode): stri
     for (const g of groups) {
       const items = g.stickers.map((s) => pick(s.n)).filter((x): x is string => x !== null)
       if (!items.length) continue
-      const allSpecial = g.stickers.every((s) => s.type)
-      rows.push(`${allSpecial ? '⭐ ' : ''}${g.section.id}: ${items.join(' ')}`)
+      rows.push(`${g.kind === 'type' ? `⭐ ${g.name}` : g.key}: ${items.join(' ')}`)
     }
     lines.push('', title, ...(rows.length ? rows : ['(nenhum)']))
   }
@@ -135,7 +151,7 @@ export function achievements(album: Album, counts: Counts): Achievement[] {
     })
   }
 
-  for (const s of sectionStats(album, counts).filter((x) => !x.special))
+  for (const s of sectionStats(album, counts))
     out.push({
       id: `sec:${s.id}`,
       kind: 'section',
@@ -151,7 +167,7 @@ export function achievements(album: Album, counts: Counts): Achievement[] {
       id: `cat:${c.id}`,
       kind: 'category',
       title: `${c.name}: coleção completa`,
-      detail: `Os ${c.total} ${c.name.toLowerCase()}`,
+      detail: `${c.total} cromos · ${c.name}`,
       have: c.have,
       total: c.total,
       done: c.missing === 0,

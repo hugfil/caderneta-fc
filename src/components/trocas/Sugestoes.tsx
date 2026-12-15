@@ -10,6 +10,7 @@ import {
   shortName,
   suggestions,
   timeAgo,
+  tradeIndex,
   type Match,
 } from '../../lib/trades'
 import { Button } from '../Button'
@@ -38,7 +39,7 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
     () => (mine?.listings ? suggestions(album, counts, mine.listings, user!.uid) : null),
     [mine, album, counts, user],
   )
-  const byN = useMemo(() => new Map(album.stickers.map((s) => [s.n, s])), [album])
+  const byN = useMemo(() => tradeIndex(album), [album])
 
   if (!tradingEnabled)
     return (

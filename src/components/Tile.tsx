@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import type { Sticker } from '../lib/album'
+import type { Section, Sticker, StickerType } from '../lib/album'
+import { TypeIcon } from './TypeIcon'
+import { typeMarked, typeStyle } from '../lib/typeStyle'
+import { SectionDot } from './ui'
 
 /** Letra do nome no cromo: o nome vai inteiro, em até duas linhas, e encolhe se for comprido. */
 function nameSize(name: string) {
@@ -10,22 +13,29 @@ function nameSize(name: string) {
 
 /**
  * Cromo na grelha. O estado vê-se pela forma, não só pela cor (DESIGN_REFINADO.md):
- * tracejado = falta, gradiente = tenho (verde; dourado nos especiais), pastilha ciano =
- * repetidos. Ao passar de "falta" a "tenho", enche-se na diagonal, no sentido do gradiente.
+ * tracejado = falta, gradiente = tenho (verde; na cor do tipo quando o tipo se destaca, ex.:
+ * dourado nos especiais), pastilha ciano = repetidos. Ao passar de "falta" a "tenho", enche-se na
+ * diagonal, no sentido do gradiente. Nos tipos que ficam no clube, o ícone do tipo vai no canto;
+ * nas secções próprias, uma risca em baixo mostra a cor do clube do jogador.
  */
 export function Tile({
   sticker,
   count,
   onClick,
   size = 'md',
+  type,
+  club,
 }: {
   sticker: Sticker
   count: number
   onClick?: () => void
   size?: 'md' | 'lg'
+  type?: StickerType
+  /** Clube do jogador, para a risca de cor (só nas secções próprias). */
+  club?: Section
 }) {
   const have = count > 0
-  const special = sticker.type !== ''
+  const marked = typeMarked(type)
   // Enche-se só quando passa de 0 para 1 com o cromo à vista (não ao abrir a página).
   const prev = useRef(count)
   const [filling, setFilling] = useState(false)
@@ -40,8 +50,10 @@ export function Tile({
   }, [count])
 
   let box: string
-  if (special && have) box = 'cfc-have cfc-have-gold text-tx'
-  else if (special) box = 'border-[1.5px] border-dashed border-gold/45 bg-transparent text-gold'
+  if (marked && have) box = 'cfc-have cfc-have-type text-tx'
+  else if (marked)
+    box =
+      'border-[1.5px] border-dashed border-[color-mix(in_srgb,var(--type-ink)_50%,transparent)] bg-transparent text-[var(--type-ink)]'
   else if (have) box = 'cfc-have text-tx'
   else box = 'border-[1.5px] border-dashed border-miss bg-transparent text-tx3'
 
@@ -50,16 +62,17 @@ export function Tile({
   // O nome acessível começa pelo texto visível (número, posição e nome) e acrescenta o resto.
   const details = `: ${
     have ? (count > 1 ? `tens ${count}, ${count - 1} repetidos` : 'tens') : 'em falta'
-  }${special ? ', especial' : ''}`
+  }${marked && type ? `, ${type.name}` : ''}${club ? `, ${club.name}` : ''}`
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex aspect-[5/6] flex-col items-center justify-center rounded-[10px] px-1 transition-transform active:scale-95 ${box} ${filling ? 'cfc-fill' : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
+      style={marked ? typeStyle(type) : undefined}
+      className={`relative flex aspect-[5/6] flex-col items-center justify-center rounded-[10px] px-1 transition-transform active:scale-95 ${marked ? 'cfc-type' : ''} ${box} ${filling ? 'cfc-fill' : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
     >
       <span
-        className={`font-d leading-none font-bold ${have ? (special ? 'text-gold' : 'text-pri') : ''} ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : showName ? 'text-[20px]' : 'text-[22px]'}`}
+        className={`font-d leading-none font-bold ${have ? (marked ? 'text-[var(--type-ink)]' : 'text-pri') : ''} ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : showName ? 'text-[20px]' : 'text-[22px]'}`}
       >
         {sticker.n}
       </span>{' '}
@@ -78,6 +91,22 @@ export function Tile({
         </span>
       )}
       <span className="sr-only">{details}</span>
+      {marked && type?.place === 'club' && (
+        <TypeIcon
+          icon={type.icon}
+          size={size === 'lg' ? 14 : 11}
+          strokeWidth={2.4}
+          className="absolute top-1 left-1 text-[var(--type-ink)]"
+        />
+      )}
+      {club && (
+        <SectionDot
+          color={club.color}
+          color2={club.color2}
+          pattern={club.pattern}
+          className="absolute bottom-1 left-1/2 h-[3px] w-1/2 -translate-x-1/2 rounded-full"
+        />
+      )}
       {count > 1 && (
         <span
           aria-hidden

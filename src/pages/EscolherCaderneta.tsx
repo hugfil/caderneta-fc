@@ -6,7 +6,7 @@ import { Button } from '../components/Button'
 import { Badge, Banner, Bar, ClubBadge, EmptyState, TopBar } from '../components/ui'
 import { useUserData } from '../data/context'
 import { useAlbums } from '../data/useAlbums'
-import { albumBadge, progress, type Counts } from '../lib/album'
+import { albumBadge, countSpecials, progress, type Counts } from '../lib/album'
 
 /** Escolher a caderneta ativa entre as publicadas (e as arquivadas que já comecei). */
 export function EscolherCaderneta() {
@@ -80,7 +80,7 @@ export function EscolherCaderneta() {
         {albums?.map((a) => {
           const on = a.id === current
           const p = a.id in mine ? progress(a.stickers, mine[a.id]) : null
-          const specials = a.stickers.filter((s) => s.type).length
+          const specials = countSpecials(a)
           return (
             <button
               key={a.id}

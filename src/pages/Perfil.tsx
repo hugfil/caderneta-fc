@@ -72,7 +72,7 @@ export function Perfil() {
             to="/conquistas"
             icon={Trophy}
             title={album ? `${achDone} de ${ach.length} feitas` : 'Conquistas'}
-            sub="Clubes, especiais e caderneta completos"
+            sub="Clubes, séries e caderneta completos"
           />
         </div>
       </div>
