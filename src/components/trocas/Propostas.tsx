@@ -1,9 +1,11 @@
 import { Check, Circle, Inbox, MessageCircle, Phone } from 'lucide-react'
-import { useMemo, useState, type ReactNode } from 'react'
+import { doc, getDoc } from 'firebase/firestore'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
 import { useUserData } from '../../data/context'
 import { useTrades } from '../../data/tradesContext'
 import {
+  listingId,
   mySide,
   noLongerDup,
   shortName,
@@ -20,6 +22,7 @@ import { Badge, Banner, EmptyState, TradeCount } from '../ui'
 import { useOnline } from '../useOnline'
 import { Avatar, GiveGet } from './bits'
 import { Offline } from './Sugestoes'
+import { db } from '../../lib/firebase'
 import { reportError } from '../../lib/status'
 import { formatPhone, tradeMessage, waLink } from '../../lib/whatsapp'
 import { Link } from 'react-router'
@@ -57,11 +60,22 @@ export function Propostas() {
     return g
   }, [trades, uid])
 
+  const photos = useOtherPhotos(
+    [...groups.respond, ...groups.meet, ...groups.sent, ...groups.done],
+    uid,
+  )
+
   if (tradesLoading) return <div className="h-40 animate-pulse rounded-lg bg-s1" />
 
   const say = (title: string, detail?: string, tone?: ToastTone) =>
     setToast({ key: Date.now(), title, detail, tone })
-  const props = { uid, byN: album ? byN : undefined, activeAlbumId: album?.id ?? null, say }
+  const props = {
+    uid,
+    byN: album ? byN : undefined,
+    activeAlbumId: album?.id ?? null,
+    photos,
+    say,
+  }
   const nothing = Object.values(groups).every((g) => g.length === 0)
 
   return (
@@ -104,11 +118,63 @@ export function Propostas() {
   )
 }
 
+/**
+ * As fotos das pessoas com quem troco. A proposta só guarda o nome; a foto vem do anúncio público
+ * de cada um (tradeListings, o mesmo que as Sugestões usam), lido uma vez por pessoa. Se a pessoa
+ * já não aparece nas trocas, fica com as iniciais.
+ */
+function useOtherPhotos(trades: Trade[], uid: string) {
+  const { listings } = useTrades()
+  const [fetched, setFetched] = useState<Map<string, string | null>>(new Map())
+  const wanted = useMemo(() => {
+    const m = new Map<string, string>()
+    for (const t of trades) {
+      const other = mySide(t, uid).otherUid
+      if (!m.has(other)) m.set(other, listingId(t.albumId, other))
+    }
+    return m
+  }, [trades, uid])
+
+  useEffect(() => {
+    const missing = [...wanted].filter(([other]) => !fetched.has(other))
+    if (missing.length === 0) return
+    let alive = true
+    Promise.all(
+      missing.map(([other, id]) =>
+        getDoc(doc(db, 'tradeListings', id))
+          .then(
+            (snap) => [other, (snap.get('photoURL') as string | null | undefined) ?? null] as const,
+          )
+          .catch(() => [other, null] as const),
+      ),
+    ).then((pairs) => {
+      if (!alive) return
+      setFetched((cur) => {
+        const next = new Map(cur)
+        for (const [other, photo] of pairs) next.set(other, photo)
+        return next
+      })
+    })
+    return () => {
+      alive = false
+    }
+  }, [wanted, fetched])
+
+  return useMemo(() => {
+    const m = new Map(fetched)
+    // As Sugestões já carregadas têm a foto mais recente.
+    for (const l of listings?.listings ?? []) if (l.photoURL) m.set(l.uid, l.photoURL)
+    return m
+  }, [fetched, listings])
+}
+
 interface ItemProps {
   t: Trade
   uid: string
   byN?: Map<string, TradeSticker>
   activeAlbumId: string | null
+  /** Foto de cada pessoa (por uid), lida do seu anúncio de trocas. */
+  photos: Map<string, string | null>
   say: (title: string, detail?: string, tone?: ToastTone) => void
 }
 
@@ -130,7 +196,7 @@ function Group({
   )
 }
 
-function Head({ t, uid, activeAlbumId, right }: ItemProps & { right?: ReactNode }) {
+function Head({ t, uid, activeAlbumId, photos, right }: ItemProps & { right?: ReactNode }) {
   const s = mySide(t, uid)
   const name = shortName(s.otherName)
   const sub =
@@ -141,7 +207,7 @@ function Head({ t, uid, activeAlbumId, right }: ItemProps & { right?: ReactNode 
       : `${STATUS_LABEL[t.status]} ${timeAgo(t.updatedAt)}`
   return (
     <div className="flex items-center gap-3">
-      <Avatar name={s.otherName} />
+      <Avatar name={s.otherName} photo={photos.get(s.otherUid)} />
       <div className="min-w-0 flex-1">
         <p className="truncate font-bold">
           {t.status === 'pending' && !s.mine ? `${name} propõe` : name}
@@ -261,7 +327,7 @@ function Combinada(p: ItemProps) {
           >
             <Check size={18} /> Recebi os cromos
           </Button>
-          <p className="mt-1.5 text-[12px] text-tx3">
+          <p className="mt-3 text-[12px] text-tx3">
             Ao confirmar, {count(s.receive.length)} entra{s.receive.length === 1 ? '' : 'm'} na tua
             caderneta e{' '}
             {s.give.length === 1 ? 'sai 1 repetido teu' : `saem ${s.give.length} repetidos teus`}.
@@ -332,7 +398,7 @@ function Combinar(p: ItemProps) {
   })
 
   return (
-    <div className="mt-3 flex flex-col gap-2 rounded border border-line bg-s2/60 p-3">
+    <div className="mt-3 flex flex-col gap-3 rounded border border-line bg-s2/60 p-3">
       {s.otherContact ? (
         <a
           href={waLink(s.otherContact, text)}

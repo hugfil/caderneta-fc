@@ -151,7 +151,7 @@ export function EditorCromos({ album, update }: { album: AlbumData; update: Upda
         </Button>
       </div>
       {album.sections.length === 0 && (
-        <p className="mt-2 text-[12px] text-amber">
+        <p className="mt-3 text-[12px] text-amber">
           Cria primeiro as secções (ou importa um CSV, que as cria).
         </p>
       )}

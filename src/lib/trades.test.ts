@@ -3,6 +3,7 @@ import { toAlbum, type Sticker } from './album'
 import {
   balanceText,
   countsAfterTrade,
+  initials,
   listingLists,
   matchWith,
   mySide,
@@ -159,5 +160,21 @@ describe('propostas', () => {
   it('shortName', () => {
     expect(shortName('João Pedro Silva')).toBe('João S.')
     expect(shortName('Rita')).toBe('Rita')
+  })
+})
+
+describe('initials', () => {
+  it('usa o primeiro e o último nome', () => {
+    expect(initials('Hugo Gonçalves')).toBe('HG')
+    expect(initials('Hugo Teste')).toBe('HT')
+    expect(initials('Ana Maria da Silva')).toBe('AS')
+    expect(initials('  ana  ')).toBe('A')
+  })
+  it('com um email, usa a parte antes do @', () => {
+    expect(initials('hugfil@gmail.com')).toBe('H')
+    expect(initials('ana.silva@gmail.com')).toBe('AS')
+  })
+  it('sem nada, mostra ?', () => {
+    expect(initials('')).toBe('?')
   })
 })

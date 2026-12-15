@@ -152,7 +152,7 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
           <div className="flex gap-2">
             <Link
               to="/registo"
-              className="flex h-12 flex-1 items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_8px_24px_-6px_var(--color-glow)] transition-transform active:scale-[.98]"
+              className="flex h-12 flex-1 items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_6px_16px_-8px_var(--color-glow)] transition-transform active:scale-[.98]"
             >
               <Plus size={20} strokeWidth={2.6} />
               Registar saqueta

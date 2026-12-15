@@ -3,7 +3,7 @@ import type { ButtonHTMLAttributes } from 'react'
 type Variant = 'pri' | 'sec' | 'ghost' | 'danger'
 
 const styles: Record<Variant, string> = {
-  pri: 'bg-pri text-on-pri shadow-[0_8px_24px_-6px_var(--color-glow)]',
+  pri: 'bg-pri text-on-pri shadow-[0_6px_16px_-8px_var(--color-glow)]',
   sec: 'bg-s2 text-tx border border-line',
   ghost: 'text-tx2',
   danger: 'bg-red/15 text-red border border-red/35',

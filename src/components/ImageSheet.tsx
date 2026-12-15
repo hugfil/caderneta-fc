@@ -187,7 +187,7 @@ export function ImageSheet({
           </Button>
         )}
       </div>
-      <p id={hintId} className="mt-2 text-[12px] text-tx3">
+      <p id={hintId} className="mt-3 text-[12px] text-tx3">
         {hint}
       </p>
       {error && (

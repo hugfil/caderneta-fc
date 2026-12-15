@@ -1,20 +1,7 @@
 import { Star } from 'lucide-react'
-import { initials, type TradeSticker } from '../../lib/trades'
+import { type TradeSticker } from '../../lib/trades'
 
-export function Avatar({ name, photoURL }: { name: string; photoURL?: string | null }) {
-  return photoURL ? (
-    <img
-      src={photoURL}
-      alt=""
-      referrerPolicy="no-referrer"
-      className="size-10 shrink-0 rounded-full object-cover"
-    />
-  ) : (
-    <span className="grid size-10 shrink-0 place-items-center rounded-full bg-s3 font-d text-[16px] font-bold">
-      {initials(name)}
-    </span>
-  )
-}
+export { Avatar } from '../ui'
 
 export type ChipTone = 'get' | 'give'
 

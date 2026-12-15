@@ -20,7 +20,7 @@ import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
 import { ImageSheet } from '../components/ImageSheet'
-import { Badge, Bar, ClubBadge, Field } from '../components/ui'
+import { Avatar, Badge, Bar, ClubBadge, Field } from '../components/ui'
 import { useUserData } from '../data/context'
 import { useTrades } from '../data/tradesContext'
 import { useOnline } from '../components/useOnline'
@@ -47,11 +47,7 @@ export function Perfil() {
   return (
     <section className="flex flex-col gap-6 md:max-w-2xl">
       <div className="flex items-center gap-4 pt-2">
-        <ProfilePhoto
-          name={profile.displayName}
-          photo={profile.photo}
-          className="size-14 text-[22px]"
-        />
+        <Avatar name={profile.displayName} photo={profile.photo} className="size-14 text-[22px]" />
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-d text-[24px] leading-tight font-bold uppercase">
             {profile.displayName}
@@ -158,7 +154,7 @@ function Aspeto() {
             { value: 'system', label: 'Sistema' },
           ]}
         />
-        <p className="mt-2 text-[12px] text-tx2">
+        <p className="mt-3 text-[12px] text-tx2">
           {pref === 'system'
             ? 'Segue o modo claro ou escuro do aparelho.'
             : 'Fica guardado só neste aparelho.'}
@@ -585,38 +581,6 @@ function InstalarApp() {
   )
 }
 
-/** Foto de perfil, ou as iniciais do nome quando não há foto. */
-function ProfilePhoto({
-  name,
-  photo,
-  className,
-}: {
-  name: string
-  photo: string | null
-  className: string
-}) {
-  const initials = name
-    .split(/\s+/)
-    .map((p) => p[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase()
-  return photo ? (
-    <img
-      src={photo}
-      alt=""
-      referrerPolicy="no-referrer"
-      className={`shrink-0 rounded-full object-cover ${className}`}
-    />
-  ) : (
-    <span
-      className={`grid shrink-0 place-items-center rounded-full bg-s3 font-d font-bold ${className}`}
-    >
-      {initials || '?'}
-    </span>
-  )
-}
-
 /** Editar nome e foto (contas Google e de email). A foto fica no perfil, em data URL. */
 function EditarPerfil({ onClose }: { onClose: () => void }) {
   const { user } = useAuth()
@@ -637,7 +601,7 @@ function EditarPerfil({ onClose }: { onClose: () => void }) {
             onClick={() => setPhotoOpen(true)}
             className="mt-1.5 flex h-16 w-full items-center gap-3 rounded border border-line bg-s1 px-3 text-left focus:border-pri"
           >
-            <ProfilePhoto name={trimmed || '?'} photo={photo} className="size-11 text-[17px]" />
+            <Avatar name={trimmed} photo={photo} className="size-11 text-[17px]" />
             <span className="min-w-0 flex-1">
               <span className="block font-semibold">
                 {!photo
@@ -682,9 +646,7 @@ function EditarPerfil({ onClose }: { onClose: () => void }) {
           title="Foto de perfil"
           spec={AVATAR_SPEC}
           value={photo}
-          preview={(img) => (
-            <ProfilePhoto name={trimmed || '?'} photo={img} className="size-16 text-[22px]" />
-          )}
+          preview={(img) => <Avatar name={trimmed} photo={img} className="size-16 text-[22px]" />}
           hint="Qualquer foto serve: escolhes a parte que fica e a app reduz para 160 px (até 16 KB)."
           extra={(set, img) =>
             accountPhoto && img !== accountPhoto ? (
