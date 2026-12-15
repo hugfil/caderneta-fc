@@ -278,3 +278,50 @@
     background-image: var(--tile-bg);
   }
 }
+
+/* Página de entrada (components/LoginArt.tsx): o cromo do emblema flutua e um brilho holográfico
+   passa na diagonal, no sentido do gradiente do cromo. */
+.cfc-float {
+  animation: cfc-float 4.5s ease-in-out infinite;
+}
+@keyframes cfc-float {
+  50% {
+    transform: translateY(-5px);
+  }
+}
+.cfc-holo {
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgb(255 255 255 / 0.05) 38%,
+    rgb(125 211 252 / 0.32) 44%,
+    rgb(255 255 255 / 0.55) 50%,
+    rgb(244 114 182 / 0.3) 56%,
+    rgb(255 255 255 / 0.05) 62%,
+    transparent 70%
+  );
+  background-size: 300% 300%;
+  mix-blend-mode: overlay;
+  animation: cfc-holo 3.6s ease-in-out 0.6s infinite;
+}
+:root[data-theme='light'] .cfc-holo {
+  mix-blend-mode: soft-light;
+}
+@keyframes cfc-holo {
+  0% {
+    background-position: 100% 100%;
+  }
+  55%,
+  100% {
+    background-position: 0% 0%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cfc-float,
+  .cfc-holo {
+    animation: none;
+  }
+  .cfc-holo {
+    background-position: 50% 50%;
+  }
+}
