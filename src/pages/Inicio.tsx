@@ -32,7 +32,8 @@ import {
 } from '../lib/album'
 import { TypeIcon } from '../components/TypeIcon'
 import { typeStyle } from '../lib/typeStyle'
-import { achievements, nextAchievement, sectionStats, specialStats } from '../lib/stats'
+import { useAchievements } from '../data/useAchievements'
+import { nextAchievement, sectionStats, specialStats, visibleAchievements } from '../lib/stats'
 import { packWhen } from '../lib/pack'
 
 /** Quantos clubes se mostram antes de "Ver os N". */
@@ -82,7 +83,8 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
   }, [album, counts])
   const clubs = useMemo(() => sectionStats(album, counts), [album, counts])
   const special = useMemo(() => specialStats(album, counts), [album, counts])
-  const ach = useMemo(() => achievements(album, counts), [album, counts])
+  const allAch = useAchievements()
+  const ach = useMemo(() => visibleAchievements(allAch), [allAch])
   const achDone = ach.filter((a) => a.done).length
   const next = nextAchievement(ach)
   const shownClubs = allClubs ? clubs : clubs.slice(0, CLUBS_PREVIEW)

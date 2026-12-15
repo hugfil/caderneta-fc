@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { toAlbum, type Sticker } from './album'
 import {
   achievements,
+  bestOf,
+  packLuck,
+  visibleAchievements,
   allOf,
   countRare,
   cromos,
@@ -104,7 +107,7 @@ describe('conquistas', () => {
   it('marcos, clubes, categorias e caderneta', () => {
     const a = achievements(album, counts)
     const done = a.filter((x) => x.done).map((x) => x.id)
-    expect(done).toEqual(['first', 'p25', 'p50', 'sec:SLB'])
+    expect(done).toEqual(['first', 'p10', 'p25', 'p50', 'sec:SLB', 'clubs1'])
     expect(a.find((x) => x.id === 'album')).toMatchObject({ have: 5, total: 8, done: false })
     // A mais perto: 75% (5 de 6).
     expect(nextAchievement(a)?.id).toBe('p75')
@@ -113,11 +116,69 @@ describe('conquistas', () => {
   it('celebra só as novas e nunca na primeira vez', () => {
     const a = achievements(album, counts)
     expect(newlyDone(a, null)).toEqual([])
-    expect(newlyDone(a, ['first', 'p25']).map((x) => x.id)).toEqual(['p50', 'sec:SLB'])
+    expect(newlyDone(a, ['first', 'p10', 'p25']).map((x) => x.id)).toEqual([
+      'p50',
+      'sec:SLB',
+      'clubs1',
+    ])
   })
 
   it('caderneta vazia não tem conquistas', () => {
     expect(achievements(toAlbum('x', { name: 'X' }), {})).toEqual([])
+  })
+})
+
+describe('conquistas novas', () => {
+  it('clubes: 1 e todos (5 só com 5 ou mais clubes)', () => {
+    const ids = achievements(album, counts)
+      .filter((a) => a.group === 'clubs')
+      .map((a) => a.id)
+    expect(ids).toEqual(['sec:SLB', 'sec:FCP', 'clubs1', 'clubsAll'])
+  })
+
+  it('saquetas pelo contador guardado', () => {
+    const a = achievements(album, counts, { stats: { packs: 12 } })
+    const packs = a.filter((x) => x.group === 'packs')
+    expect(packs.map((x) => [x.id, x.done])).toEqual([
+      ['packs1', true],
+      ['packs10', true],
+      ['packs50', false],
+      ['packs100', false],
+    ])
+    expect(packs[2]).toMatchObject({ have: 12, total: 50, mark: '50' })
+  })
+
+  it('sorte só aparece depois de ganha', () => {
+    const before = visibleAchievements(achievements(album, counts))
+    expect(before.some((x) => x.group === 'luck')).toBe(false)
+    const after = visibleAchievements(achievements(album, counts, { stats: { perfect: 'p1' } }))
+    expect(after.filter((x) => x.group === 'luck').map((x) => x.id)).toEqual(['luck:perfect'])
+  })
+
+  it('trocas concluídas e repetidos dados', () => {
+    const a = achievements(album, counts, { trades: { done: 1, given: 12 } })
+    const t = Object.fromEntries(a.filter((x) => x.group === 'trades').map((x) => [x.id, x.done]))
+    expect(t).toEqual({ trade1: true, trade5: false, given10: true })
+    expect(achievements(album, counts).some((x) => x.group === 'trades')).toBe(false)
+  })
+
+  it('celebra primeiro a caderneta, depois os especiais', () => {
+    const a = achievements(album, counts)
+    const pick = (ids: string[]) => bestOf(a.filter((x) => ids.includes(x.id))).id
+    expect(pick(['p50', 'album', 'sec:SLB'])).toBe('album')
+    expect(pick(['p50', 'cat:estrela', 'sec:SLB'])).toBe('cat:estrela')
+  })
+
+  it('sorte de uma saqueta', () => {
+    expect(packLuck(['3', '5', '6', 'E1'], album, { '3': 0, '5': 0 })).toEqual({
+      perfect: true,
+      rareFirst: true,
+    })
+    expect(packLuck(['1', '2', '3', '5'], album, counts)).toEqual({ allDups: true })
+    // Dois iguais na mesma saqueta: o segundo já é repetido.
+    expect(packLuck(['4', '4', '6', 'E1'], album, {})).toEqual({ rareFirst: true })
+    // Com menos de 4 cromos não há saqueta perfeita.
+    expect(packLuck(['4', '6'], album, {})).toEqual({})
   })
 })
 
