@@ -130,12 +130,13 @@ service cloud.firestore {
     }
 
     // Perfil editável: nome até 40 (100 para contas antigas) e foto em data URL até 16 KB.
-    // WhatsApp opcional para combinar trocas: só dígitos com indicativo, e só com a declaração de
-    // 16 anos ou mais (e de que a troca é da responsabilidade de cada um) em whatsappAdultAt.
+    // WhatsApp opcional para combinar trocas: só telemóvel português (351 + 9 dígitos a começar
+    // por 9), e só com a declaração de 16 anos ou mais (e de que a troca é da responsabilidade de
+    // cada um) em whatsappAdultAt.
     function validUser(d) {
       return (!('displayName' in d) || (d.displayName is string && d.displayName.size() <= 100))
         && (!('whatsapp' in d) || d.whatsapp == null
-            || (d.whatsapp is string && d.whatsapp.matches('^[1-9][0-9]{7,14}$')
+            || (d.whatsapp is string && d.whatsapp.matches('^3519[0-9]{8}$')
                 && d.get('whatsappAdultAt', null) is timestamp))
         && (!('avatar' in d) || d.avatar == null
             || (d.avatar is string && d.avatar.size() <= 22000 && d.avatar.matches('^data:image/.*')));

@@ -1,8 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { formatPhone, normalizePhone, tradeMessage, waLink } from './whatsapp'
+import {
+  formatPhone,
+  groupPhone,
+  normalizePhone,
+  phoneDigits,
+  phoneError,
+  tradeMessage,
+  waLink,
+} from './whatsapp'
 
 describe('normalizePhone', () => {
-  it('aceita telemóveis portugueses em vários formatos', () => {
+  it('aceita telemóveis portugueses, com ou sem indicativo', () => {
     for (const s of [
       '912345678',
       '912 345 678',
@@ -12,21 +20,26 @@ describe('normalizePhone', () => {
     ])
       expect(normalizePhone(s)).toBe('351912345678')
   })
-  it('aceita números de outros países com indicativo', () => {
-    expect(normalizePhone('+44 7700 900123')).toBe('447700900123')
-    expect(normalizePhone('0034 612 345 678')).toBe('34612345678')
-  })
-  it('recusa lixo, fixos portugueses e números curtos', () => {
-    for (const s of [
-      '',
-      'abc',
-      '12345',
-      '+351 212 345 678',
-      '212345678',
-      '91234567',
-      'tel: 912345678',
-    ])
+  it('recusa o que não tem 9 dígitos a começar por 9', () => {
+    for (const s of ['', 'abc', '9', '91234567', '212345678', '812345678', '+351 212 345 678'])
       expect(normalizePhone(s)).toBeNull()
+  })
+})
+
+describe('phoneDigits e phoneError (enquanto se escreve)', () => {
+  it('fica só com os 9 dígitos do número', () => {
+    expect(phoneDigits('912 34')).toBe('91234')
+    expect(phoneDigits('+351 912 345 678')).toBe('912345678')
+    expect(phoneDigits('9123456789')).toBe('912345678')
+  })
+  it('avisa logo se não começa por 9', () => {
+    expect(phoneError('')).toBe('')
+    expect(phoneError('91')).toBe('')
+    expect(phoneError('2')).toBe('O número tem de começar por 9.')
+  })
+  it('agrupa de 3 em 3', () => {
+    expect(groupPhone('9123')).toBe('912 3')
+    expect(groupPhone('912345678')).toBe('912 345 678')
   })
 })
 

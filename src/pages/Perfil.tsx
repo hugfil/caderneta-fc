@@ -34,7 +34,7 @@ import { visibleAchievements } from '../lib/stats'
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { reportError } from '../lib/status'
 import { AVATAR_SPEC } from '../lib/image'
-import { formatPhone, normalizePhone } from '../lib/whatsapp'
+import { formatPhone, groupPhone, isMobile, phoneDigits, phoneError } from '../lib/whatsapp'
 
 export function Perfil() {
   const { user, isAdmin, signOut } = useAuth()
@@ -236,12 +236,13 @@ function WhatsappSheet({ onClose }: { onClose: () => void }) {
   const { profile, saveWhatsapp } = useUserData()
   const online = useOnline()
   const had = profile.whatsapp
-  const [value, setValue] = useState(had ? formatPhone(had) : '')
+  // Só os 9 dígitos do telemóvel (o +351 está fixo à frente do campo).
+  const [value, setValue] = useState(had && had.startsWith('351') ? had.slice(3) : '')
   const [adult, setAdult] = useState(!!had)
   const [own, setOwn] = useState(!!had)
-  const [tried, setTried] = useState(false)
   const [busy, setBusy] = useState(false)
-  const digits = normalizePhone(value)
+  const valid = isMobile(value)
+  const error = phoneError(value)
   const save = (d: string | null) => {
     setBusy(true)
     saveWhatsapp(d)
@@ -270,21 +271,34 @@ function WhatsappSheet({ onClose }: { onClose: () => void }) {
           Quando uma troca é aceite, podes partilhar o teu WhatsApp com essa pessoa para combinarem
           onde e quando trocam. O número nunca aparece nas sugestões nem a mais ninguém.
         </p>
-        <Field
-          label="Telemóvel"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel"
-          placeholder="912 345 678"
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          aria-invalid={tried && !digits}
-          hint={
-            tried && !digits
-              ? 'Número inválido. Usa um telemóvel (9 dígitos) ou o número com indicativo, ex.: +44…'
-              : 'Telemóvel português, ou com indicativo se for de outro país.'
-          }
-        />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-[11px] font-bold tracking-wider text-tx3 uppercase">Telemóvel</span>
+          <span
+            className={`flex h-12 items-center rounded border bg-s1 ${error ? 'border-red' : 'border-line focus-within:border-pri'}`}
+          >
+            <span className="pl-3 text-[15px] text-tx2" aria-hidden>
+              +351
+            </span>
+            <input
+              type="tel"
+              inputMode="numeric"
+              autoComplete="tel-national"
+              placeholder="912 345 678"
+              aria-label="Telemóvel, 9 dígitos a começar por 9"
+              aria-invalid={!!error}
+              aria-describedby="wa-hint"
+              value={groupPhone(value)}
+              onChange={(e) => setValue(phoneDigits(e.target.value))}
+              className="h-full w-full min-w-0 bg-transparent px-2 text-[15px] text-tx outline-none placeholder:text-tx3"
+            />
+          </span>
+          <span
+            id="wa-hint"
+            className={`text-[12px] ${error ? 'font-semibold text-red' : 'text-tx3'}`}
+          >
+            {error || 'Telemóvel português: 9 dígitos a começar por 9.'}
+          </span>
+        </label>
         {check(adult, setAdult, <b>Tenho 16 anos ou mais.</b>)}
         {check(
           own,
@@ -298,11 +312,8 @@ function WhatsappSheet({ onClose }: { onClose: () => void }) {
           <Button onClick={onClose}>Cancelar</Button>
           <Button
             variant="pri"
-            disabled={busy || !online || !adult || !own || !value.trim()}
-            onClick={() => {
-              setTried(true)
-              if (digits) save(digits)
-            }}
+            disabled={busy || !online || !adult || !own || !valid}
+            onClick={() => save(`351${value}`)}
           >
             Guardar
           </Button>
