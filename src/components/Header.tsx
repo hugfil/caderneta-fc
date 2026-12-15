@@ -18,7 +18,7 @@ export function Header() {
         {album &&
           (album.icon ? (
             <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plate ring-1 ring-line">
-              <img src={album.icon} alt="" className="size-[18px] object-contain" />
+              <img src={album.icon} alt="" className="size-[21px] object-contain" />
             </span>
           ) : (
             <span
