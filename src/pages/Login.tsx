@@ -1,8 +1,9 @@
-import { Lock, Mail } from 'lucide-react'
+import { ArrowLeftRight, ListChecks, Lock, Mail, PackageOpen } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/context'
 import { authErrorMessage, isPopupClosed } from '../auth/errors'
 import { Button } from '../components/Button'
+import { LoginArt } from '../components/LoginArt'
 import { Logo } from '../components/Logo'
 import { Field } from '../components/ui'
 
@@ -18,6 +19,12 @@ function GoogleIcon() {
     </svg>
   )
 }
+
+const FEATURES = [
+  { icon: PackageOpen, text: 'Regista as saquetas em segundos' },
+  { icon: ListChecks, text: 'Vê o que falta, clube a clube' },
+  { icon: ArrowLeftRight, text: 'Troca os repetidos com amigos' },
+]
 
 export function Login() {
   const { signInWithGoogle, signInWithEmail, signUpWithEmail, resetPassword } = useAuth()
@@ -73,7 +80,7 @@ export function Login() {
   return (
     // O holofote vai a toda a largura do ecrã; só o conteúdo fica numa coluna estreita.
     <main className="min-h-dvh bg-[radial-gradient(120%_50%_at_50%_0%,color-mix(in_srgb,var(--color-pri)_12%,transparent),transparent)]">
-      <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between px-6 pt-20 pb-10">
+      <div className="mx-auto flex min-h-dvh max-w-sm flex-col justify-between px-6 pt-14 pb-8 [@media(max-height:640px)]:pt-8">
         <div>
           {mode === 'start' ? (
             <h1>
@@ -87,7 +94,24 @@ export function Login() {
           </p>
         </div>
 
-        <div className="mt-10 flex flex-col gap-4">
+        {/* Só no ecrã inicial: nos formulários de email o teclado precisa do espaço. */}
+        {mode === 'start' && (
+          <div className="my-8 flex flex-col gap-7 [@media(max-height:640px)]:my-5 [@media(max-height:640px)]:gap-4">
+            <LoginArt className="[@media(max-height:640px)]:hidden" />
+            <ul className="flex flex-col gap-3 text-[14px]">
+              {FEATURES.map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-center gap-3">
+                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-pri/12 text-pri">
+                    <Icon size={18} aria-hidden />
+                  </span>
+                  {text}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        <div className={`flex flex-col gap-4 ${mode === 'start' ? '' : 'mt-10'}`}>
           {error && (
             <p
               role="alert"
@@ -187,9 +211,12 @@ export function Login() {
             </form>
           )}
 
-          <p className="flex items-center justify-center gap-1.5 text-[12px] text-tx3">
-            <Lock size={14} /> Acesso só por convite
-          </p>
+          <div className="text-center text-[12px] text-tx3">
+            <p className="flex items-center justify-center gap-1.5 font-semibold text-tx2">
+              <Lock size={14} aria-hidden /> Acesso só por convite
+            </p>
+            {mode === 'start' && <p className="mt-0.5">Pede o convite a quem gere a app.</p>}
+          </div>
         </div>
       </div>
     </main>
