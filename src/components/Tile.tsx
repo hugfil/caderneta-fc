@@ -5,10 +5,10 @@ import { typeMarked, typeStyle } from '../lib/typeStyle'
 import { SectionDot } from './ui'
 
 /** Letra do nome no cromo: o nome vai inteiro, em até duas linhas, e encolhe se for comprido. */
-function nameSize(name: string) {
+function nameSize(name: string, lg: boolean) {
   const longest = Math.max(...name.split(/\s+/).map((w) => w.length))
-  if (name.length > 18 || longest > 10) return 'text-[9px]'
-  return 'text-[10px]'
+  if (name.length > 18 || longest > 10) return lg ? 'text-[10px]' : 'text-[9px]'
+  return lg ? 'text-[11.5px]' : 'text-[10px]'
 }
 
 /**
@@ -68,7 +68,10 @@ export function Tile({
   else box = 'border-[1.5px] border-dashed border-miss bg-transparent text-tx3'
 
   const name = sticker.name.trim()
-  const showName = name !== '' && size === 'md'
+  const lg = size === 'lg'
+  // O grande (ficha do cromo) tem sempre a proporção de um cromo real.
+  const real = tall || lg
+  const showName = name !== ''
   // O nome acessível começa pelo texto visível (número, posição e nome) e acrescenta o resto.
   const details = `: ${
     have ? (count > 1 ? `tens ${count}, ${count - 1} repetidos` : 'tens') : 'em falta'
@@ -77,21 +80,22 @@ export function Tile({
   // Com nome, o cromo tem três zonas fixas: número no topo, nome ao meio e posição em baixo,
   // para que todos fiquem alinhados na grelha, seja qual for o tamanho do nome.
   const stacked = showName || !!logo
-  const numSize =
-    size === 'lg'
-      ? 'text-[26px]'
-      : sticker.n.length > 3
-        ? 'text-[17px]'
-        : stacked
-          ? 'text-[19px]'
-          : 'text-[22px]'
+  const numSize = lg
+    ? stacked
+      ? 'text-[24px]'
+      : 'text-[28px]'
+    : sticker.n.length > 3
+      ? 'text-[17px]'
+      : stacked
+        ? 'text-[19px]'
+        : 'text-[22px]'
 
   return (
     <button
       type="button"
       onClick={onClick}
       style={marked ? typeStyle(type) : undefined}
-      className={`relative flex ${tall ? 'aspect-[5/7]' : 'aspect-[5/6]'} flex-col items-center rounded-[10px] px-1 transition-transform active:scale-95 ${stacked ? `justify-between pt-[5px] ${club ? 'pb-[9px]' : 'pb-[5px]'}` : 'justify-center'} ${marked ? 'cfc-type' : ''} ${box} ${filling ? 'cfc-fill' : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
+      className={`relative flex ${real ? 'aspect-[5/7]' : 'aspect-[5/6]'} flex-col items-center rounded-[10px] px-1 transition-transform active:scale-95 ${stacked ? `justify-between pt-[5px] ${club ? 'pb-[9px]' : 'pb-[5px]'}` : 'justify-center'} ${marked ? 'cfc-type' : ''} ${box} ${filling ? 'cfc-fill' : ''} ${lg ? 'w-[76px] shrink-0' : 'w-full'}`}
     >
       <span
         className={`font-d leading-none font-bold ${have ? (marked ? 'text-[var(--type-ink)]' : 'text-pri') : ''} ${numSize}`}
@@ -108,7 +112,7 @@ export function Tile({
             />
           ) : (
             <span
-              className={`line-clamp-2 w-full text-center leading-[1.15] font-semibold [overflow-wrap:anywhere] hyphens-auto ${nameSize(name)}`}
+              className={`line-clamp-2 w-full text-center leading-[1.15] font-semibold [overflow-wrap:anywhere] hyphens-auto ${nameSize(name, lg)}`}
             >
               {name}
             </span>
@@ -117,7 +121,7 @@ export function Tile({
       )}{' '}
       {sticker.pos ? (
         <span
-          className={`leading-none tracking-[.06em] ${stacked ? `text-[8px] font-semibold ${have ? 'text-tx2' : ''}` : 'mt-[3px] text-[11px] font-bold'}`}
+          className={`leading-none tracking-[.06em] ${stacked ? `${lg ? 'text-[9.5px]' : 'text-[8px]'} font-semibold ${have ? 'text-tx2' : ''}` : 'mt-[3px] text-[11px] font-bold'}`}
         >
           {sticker.pos}
         </span>

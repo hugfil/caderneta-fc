@@ -1,4 +1,4 @@
-import { Check, ChevronDown, ChevronLeft } from 'lucide-react'
+import { ArrowLeftRight, Check, ChevronDown, ChevronLeft } from 'lucide-react'
 import {
   useCallback,
   useEffect,
@@ -12,6 +12,23 @@ import {
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router'
 import { sectionColors, textOutline } from '../lib/color'
+
+/**
+ * "Recebes ⇄ dás" numa troca: o ícone de troca (o mesmo do separador Trocas) fica centrado na
+ * linha do texto e com o tamanho da letra. Os leitores de ecrã ouvem "1 por 2".
+ */
+export function TradeCount({ get, give }: { get: number; give: number }) {
+  return (
+    <span className="inline-flex items-center gap-[.3em] whitespace-nowrap tabular-nums">
+      <span aria-hidden="true">{get}</span>
+      <ArrowLeftRight aria-hidden="true" className="size-[1em] shrink-0" strokeWidth={2.4} />
+      <span aria-hidden="true">{give}</span>
+      <span className="sr-only">
+        {get} por {give}
+      </span>
+    </span>
+  )
+}
 
 /** Barra de progresso. `type` usa a cor do tipo de cromo à volta (classe cfc-type). */
 export function Bar({

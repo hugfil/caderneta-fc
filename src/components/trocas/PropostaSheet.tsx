@@ -5,7 +5,7 @@ import { cmpN, type Album, type Counts, type Sticker } from '../../lib/album'
 import { balanceText, MAX_PER_SIDE, shortName, tradeIndex, type Match } from '../../lib/trades'
 import { Button } from '../Button'
 import { Sheet } from '../Sheet'
-import { Banner } from '../ui'
+import { Banner, TradeCount } from '../ui'
 import { NumChip } from './bits'
 import { reportError } from '../../lib/status'
 
@@ -136,7 +136,7 @@ export function PropostaSheet({
 
         <div className="rounded-lg border border-line bg-s1 p-3 text-[13px]">
           <p className="font-d text-[20px] font-bold">
-            {getList.length} ↔ {giveList.length}
+            <TradeCount get={getList.length} give={giveList.length} />
           </p>
           <p className="text-tx2">
             {empty ? 'Escolhe pelo menos um cromo.' : balanceText(album, getList, giveList)}

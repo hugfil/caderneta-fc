@@ -16,7 +16,7 @@ import {
 } from '../../lib/trades'
 import { Button } from '../Button'
 import { Toast, type ToastTone } from '../Toast'
-import { Badge, Banner, EmptyState } from '../ui'
+import { Badge, Banner, EmptyState, TradeCount } from '../ui'
 import { useOnline } from '../useOnline'
 import { Avatar, GiveGet } from './bits'
 import { Offline } from './Sugestoes'
@@ -145,7 +145,7 @@ function Head({ t, uid, activeAlbumId, right }: ItemProps & { right?: ReactNode 
           {t.status === 'pending' && !s.mine ? `${name} propõe` : name}
         </p>
         <p className="truncate text-[12px] text-tx2">
-          {sub} · {s.receive.length} ↔ {s.give.length}
+          {sub} · <TradeCount get={s.receive.length} give={s.give.length} />
           {t.albumId !== activeAlbumId && ` · ${t.albumName}`}
         </p>
       </div>

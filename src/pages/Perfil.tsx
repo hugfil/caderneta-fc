@@ -547,7 +547,7 @@ function EditarPerfil({ onClose }: { onClose: () => void }) {
           preview={(img) => (
             <ProfilePhoto name={trimmed || '?'} photo={img} className="size-16 text-[22px]" />
           )}
-          hint="Qualquer foto serve: a app recorta ao centro e reduz para 160 px (até 16 KB)."
+          hint="Qualquer foto serve: escolhes a parte que fica e a app reduz para 160 px (até 16 KB)."
           extra={(set, img) =>
             accountPhoto && img !== accountPhoto ? (
               <Button variant="ghost" onClick={() => set(accountPhoto)}>

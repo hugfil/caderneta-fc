@@ -14,7 +14,7 @@ import {
   type Match,
 } from '../../lib/trades'
 import { Button } from '../Button'
-import { Badge, Banner, EmptyState } from '../ui'
+import { Badge, Banner, EmptyState, TradeCount } from '../ui'
 import { useOnline } from '../useOnline'
 import { Avatar, GiveGet } from './bits'
 import { PropostaSheet } from './PropostaSheet'
@@ -89,7 +89,7 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
             <p className="text-[12px] text-tx2">Lista atualizada {timeAgo(m.listing.updatedAt)}</p>
           </div>
           <Badge tone="pri">
-            {m.suggestion.get.length} ↔ {m.suggestion.give.length}
+            <TradeCount get={m.suggestion.get.length} give={m.suggestion.give.length} />
           </Badge>
         </div>
         <div className="mt-3.5">

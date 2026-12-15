@@ -36,8 +36,9 @@ export class ImageTooLargeError extends Error {
   }
 }
 
-async function loadImage(file: Blob): Promise<HTMLImageElement> {
-  const url = URL.createObjectURL(file)
+/** Carrega um ficheiro de imagem. Com `keepUrl`, usa esse object URL e não o liberta (ex.: recorte). */
+export async function loadImage(file: Blob, keepUrl?: string): Promise<HTMLImageElement> {
+  const url = keepUrl ?? URL.createObjectURL(file)
   try {
     const img = new Image()
     img.decoding = 'async'
@@ -45,17 +46,49 @@ async function loadImage(file: Blob): Promise<HTMLImageElement> {
     await img.decode()
     return img
   } finally {
-    URL.revokeObjectURL(url)
+    if (!keepUrl) URL.revokeObjectURL(url)
+  }
+}
+
+/** Quadrado da imagem original (em píxeis dela) que fica na foto, escolhido no recorte. */
+export interface Crop {
+  x: number
+  y: number
+  side: number
+}
+
+/** Recorte por omissão de `fit: 'cover'`: o maior quadrado ao centro. */
+export function centerCrop(w: number, h: number): Crop {
+  const side = Math.min(w, h)
+  return { x: (w - side) / 2, y: (h - side) / 2, side }
+}
+
+/**
+ * Mantém o recorte dentro da imagem: o lado vai de `minSide` (zoom máximo) ao lado menor da
+ * imagem, e o quadrado não sai das margens.
+ */
+export function clampCrop(c: Crop, w: number, h: number, minSide = 1): Crop {
+  const side = Math.min(Math.max(c.side, Math.min(minSide, w, h)), w, h)
+  return {
+    side,
+    x: Math.min(Math.max(c.x, 0), w - side),
+    y: Math.min(Math.max(c.y, 0), h - side),
   }
 }
 
 /**
  * Reduz uma imagem ao quadrado do `spec` e devolve-a em WebP (ou PNG/JPEG onde o browser não
  * grava WebP), baixando a qualidade até caber em `maxBytes`. Lança ImageTooLargeError se não couber.
+ * Com `crop` (só em `fit: 'cover'`), usa esse quadrado da imagem em vez do centro.
  */
-export async function resizeImage(file: Blob, spec: ImageSpec): Promise<string> {
-  if (!file.type.startsWith('image/')) throw new TypeError('Não é uma imagem')
-  const img = await loadImage(file)
+export async function resizeImage(
+  source: Blob | HTMLImageElement,
+  spec: ImageSpec,
+  crop?: Crop,
+): Promise<string> {
+  if (source instanceof Blob && !source.type.startsWith('image/'))
+    throw new TypeError('Não é uma imagem')
+  const img = source instanceof Blob ? await loadImage(source) : source
   const w = img.naturalWidth
   const h = img.naturalHeight
   if (!w || !h) throw new TypeError('Imagem vazia')
@@ -64,13 +97,15 @@ export async function resizeImage(file: Blob, spec: ImageSpec): Promise<string> 
   canvas.width = canvas.height = spec.size
   const ctx = canvas.getContext('2d')!
   ctx.imageSmoothingQuality = 'high'
-  const scale =
-    spec.fit === 'contain'
-      ? Math.min(spec.size / w, spec.size / h)
-      : Math.max(spec.size / w, spec.size / h)
-  const dw = w * scale
-  const dh = h * scale
-  ctx.drawImage(img, (spec.size - dw) / 2, (spec.size - dh) / 2, dw, dh)
+  if (spec.fit === 'cover') {
+    const c = clampCrop(crop ?? centerCrop(w, h), w, h)
+    ctx.drawImage(img, c.x, c.y, c.side, c.side, 0, 0, spec.size, spec.size)
+  } else {
+    const scale = Math.min(spec.size / w, spec.size / h)
+    const dw = w * scale
+    const dh = h * scale
+    ctx.drawImage(img, (spec.size - dw) / 2, (spec.size - dh) / 2, dw, dh)
+  }
 
   let best: string | null = null
   for (const q of [0.9, 0.8, 0.7, 0.6, 0.5, 0.4]) {
