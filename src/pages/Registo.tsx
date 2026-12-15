@@ -490,6 +490,7 @@ function PackEditor({
         <Toast
           position="top-[calc(env(safe-area-inset-top)+60px)]"
           title="Saqueta desfeita"
+          tone="info"
           duration={3000}
           onClose={() => setToast((t) => (t?.kind === 'undone' ? null : t))}
         />

@@ -455,7 +455,13 @@ function UltimasSaquetas() {
       </Sheet>
 
       {undone > 0 && (
-        <Toast key={undone} title="Saqueta desfeita" duration={3000} onClose={() => setUndone(0)} />
+        <Toast
+          key={undone}
+          title="Saqueta desfeita"
+          tone="info"
+          duration={3000}
+          onClose={() => setUndone(0)}
+        />
       )}
     </div>
   )
