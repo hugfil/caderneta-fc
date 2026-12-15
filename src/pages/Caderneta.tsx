@@ -297,7 +297,7 @@ function Legend() {
   return (
     <div className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-[12px] text-tx2">
       <span className="flex items-center gap-1.5">
-        <i className="h-3.5 w-3 rounded-[3px] bg-pri" />
+        <i className="cfc-have h-3.5 w-3 rounded-[3px]" />
         Tenho
       </span>
       <span className="flex items-center gap-1.5">
@@ -309,7 +309,7 @@ function Legend() {
         Repetidos
       </span>
       <span className="flex items-center gap-1.5">
-        <i className="h-3.5 w-3 rounded-[3px] bg-gold" />
+        <i className="cfc-have cfc-have-gold h-3.5 w-3 rounded-[3px]" />
         Especial
       </span>
     </div>

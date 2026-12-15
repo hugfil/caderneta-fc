@@ -178,24 +178,44 @@
   border: 3px solid var(--color-tx);
 }
 
-/* Cromo que acabou de entrar na caderneta: enche-se na diagonal, do canto de baixo à esquerda
-   para o de cima à direita, e dá um pequeno salto. */
+/* Cromo que tenho: gradiente do canto de baixo à esquerda (mais leve) para o de cima à direita
+   (cor do tipo), com contorno na mesma cor. Verde nos normais, dourado nos especiais. */
+.cfc-have {
+  --tile-tone: var(--color-pri);
+  --tile-bg: linear-gradient(
+    to top right,
+    var(--color-s2) 30%,
+    color-mix(in srgb, var(--tile-tone) 28%, var(--color-s2))
+  );
+  border: 1.5px solid color-mix(in srgb, var(--tile-tone) 70%, transparent);
+  background-image: var(--tile-bg);
+}
+.cfc-have-gold {
+  --tile-tone: var(--color-gold);
+  border-color: var(--color-gold);
+}
+/* Cromo que acabou de entrar: uma cortina com a cor do fundo recua na diagonal, no mesmo
+   sentido do gradiente, e o cromo dá um pequeno salto. */
 .cfc-fill {
-  background-image: linear-gradient(to top right, var(--color-pri) 50%, var(--color-bg) 50%);
-  background-size: 200% 200%;
+  background-image:
+    linear-gradient(to top right, transparent 50%, var(--color-bg) 50%), var(--tile-bg);
+  background-size:
+    200% 200%,
+    100% 100%;
   animation:
     cfc-fill 0.5s ease-out both,
     cfc-pop 0.65s ease-out;
 }
-.cfc-fill-gold {
-  background-image: linear-gradient(to top right, var(--color-gold) 50%, var(--color-bg) 50%);
-}
 @keyframes cfc-fill {
   from {
-    background-position: 100% 0;
+    background-position:
+      100% 0,
+      0 0;
   }
   to {
-    background-position: 0 100%;
+    background-position:
+      0 100%,
+      0 0;
   }
 }
 @keyframes cfc-pop {
@@ -213,6 +233,6 @@
 @media (prefers-reduced-motion: reduce) {
   .cfc-fill {
     animation: none;
-    background-image: none;
+    background-image: var(--tile-bg);
   }
 }

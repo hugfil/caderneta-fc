@@ -10,8 +10,8 @@ function tileName(name: string) {
 
 /**
  * Cromo na grelha. O estado vê-se pela forma, não só pela cor (DESIGN_REFINADO.md):
- * tracejado = falta, preenchido = tenho (verde; dourado nos especiais), pastilha ciano =
- * repetidos. Ao passar de "falta" a "tenho", enche-se de baixo para cima.
+ * tracejado = falta, gradiente = tenho (verde; dourado nos especiais), pastilha ciano =
+ * repetidos. Ao passar de "falta" a "tenho", enche-se na diagonal, no sentido do gradiente.
  */
 export function Tile({
   sticker,
@@ -40,9 +40,9 @@ export function Tile({
   }, [count])
 
   let box: string
-  if (special && have) box = 'border border-transparent bg-gold text-on-gold'
+  if (special && have) box = 'cfc-have cfc-have-gold text-tx'
   else if (special) box = 'border-[1.5px] border-dashed border-gold/45 bg-transparent text-gold'
-  else if (have) box = 'border border-transparent bg-pri text-on-pri'
+  else if (have) box = 'cfc-have text-tx'
   else box = 'border-[1.5px] border-dashed border-miss bg-transparent text-tx3'
 
   const name = sticker.name ? tileName(sticker.name) : ''
@@ -55,10 +55,10 @@ export function Tile({
     <button
       type="button"
       onClick={onClick}
-      className={`relative flex aspect-[5/6] flex-col items-center justify-center rounded-[10px] px-1 transition-transform active:scale-95 ${box} ${filling ? (special ? 'cfc-fill cfc-fill-gold' : 'cfc-fill') : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
+      className={`relative flex aspect-[5/6] flex-col items-center justify-center rounded-[10px] px-1 transition-transform active:scale-95 ${box} ${filling ? 'cfc-fill' : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
     >
       <span
-        className={`font-d leading-none font-bold ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : 'text-[22px]'}`}
+        className={`font-d leading-none font-bold ${have ? (special ? 'text-gold' : 'text-pri') : ''} ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : 'text-[22px]'}`}
       >
         {sticker.n}
       </span>{' '}
