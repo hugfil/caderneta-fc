@@ -3,6 +3,7 @@ import {
   BookOpen,
   ChevronRight,
   Download,
+  KeyRound,
   Share,
   ShieldCheck,
   Library,
@@ -14,14 +15,18 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
 import { ImageSheet } from '../components/ImageSheet'
-import { Avatar, Badge, Bar, ClubBadge, Field } from '../components/ui'
+import { Avatar, Badge, Banner, Bar, ClubBadge, Field } from '../components/ui'
+import { PasswordField } from '../components/PasswordField'
+import { authErrorMessage } from '../auth/errors'
+import { changePassword, usesPassword } from '../lib/account'
+import { hasWeakPassword, passwordOk } from '../lib/password'
 import { useUserData } from '../data/context'
 import { useTrades } from '../data/tradesContext'
 import { useOnline } from '../components/useOnline'
@@ -111,6 +116,8 @@ export function Perfil() {
 
       <Aspeto />
 
+      {user && usesPassword(user) && <Conta />}
+
       <div>
         <SectionTitle>App e dados</SectionTitle>
         <div className="rounded-lg border border-line bg-s1">
@@ -134,6 +141,123 @@ export function Perfil() {
         <LogOut size={18} /> Terminar sessão
       </Button>
     </section>
+  )
+}
+
+/** Conta de email: mudar a palavra-passe (com aviso se a atual for das antigas, fracas). */
+function Conta() {
+  const { user } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const open = params.get('mudar') === 'palavra-passe'
+  const weak = hasWeakPassword(user?.uid)
+  const setOpen = (v: boolean) => setParams(v ? { mudar: 'palavra-passe' } : {}, { replace: !v })
+  return (
+    <div>
+      <SectionTitle>Conta</SectionTitle>
+      <div className="rounded-lg border border-line bg-s1">
+        <Item
+          onClick={() => setOpen(true)}
+          icon={KeyRound}
+          warn={weak}
+          title="Mudar palavra-passe"
+          sub={
+            weak
+              ? 'A tua palavra-passe é fraca: muda-a para uma mais segura'
+              : 'Para entrares com email'
+          }
+        />
+      </div>
+      {open && <MudarPalavraPasse weak={weak} onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+function MudarPalavraPasse({ weak, onClose }: { weak: boolean; onClose: () => void }) {
+  const { user } = useAuth()
+  const { profile } = useUserData()
+  const online = useOnline()
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setError(null)
+    if (!passwordOk(next))
+      return setError('A palavra-passe nova ainda não cumpre as regras: vê o que falta.')
+    if (next === current) return setError('A palavra-passe nova tem de ser diferente da atual.')
+    setBusy(true)
+    try {
+      await changePassword(user!, current, next)
+      setDone(true)
+    } catch (err) {
+      const code = (err as { code?: string }).code
+      setError(
+        code === 'auth/wrong-password' || code === 'auth/invalid-credential'
+          ? 'A palavra-passe atual não está certa.'
+          : authErrorMessage(err),
+      )
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet open onClose={onClose} title="Mudar palavra-passe">
+      {done ? (
+        <div className="flex flex-col gap-4">
+          <Banner tone="ok">Palavra-passe mudada. Da próxima vez, entra com a nova.</Banner>
+          <Button variant="pri" onClick={onClose}>
+            Fechar
+          </Button>
+        </div>
+      ) : (
+        <form onSubmit={save} className="flex flex-col gap-4">
+          {weak && (
+            <Banner tone="warn">
+              A palavra-passe que usas é fraca para as regras novas. Continua a funcionar, mas
+              recomendamos mudá-la.
+            </Banner>
+          )}
+          {error && (
+            <p
+              role="alert"
+              className="rounded border border-red/35 bg-red/10 p-3 text-[13px] text-red"
+            >
+              {error}
+            </p>
+          )}
+          {/* Para os gestores de palavras-passe saberem de que conta é. */}
+          <input type="email" autoComplete="username" value={user?.email ?? ''} readOnly hidden />
+          <PasswordField
+            label="Palavra-passe atual"
+            autoComplete="current-password"
+            required
+            value={current}
+            onChange={(e) => setCurrent(e.target.value)}
+          />
+          <PasswordField
+            label="Palavra-passe nova"
+            autoComplete="new-password"
+            required
+            value={next}
+            onChange={(e) => setNext(e.target.value)}
+            rules
+            personal={[user?.email ?? '', profile.displayName]}
+          />
+          <div className="flex gap-2">
+            <Button type="button" onClick={onClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" variant="pri" disabled={busy || !online || !current}>
+              {busy ? 'A mudar…' : 'Mudar'}
+            </Button>
+          </div>
+        </form>
+      )}
+    </Sheet>
   )
 }
 
@@ -434,12 +558,17 @@ function SectionTitle({ children, action }: { children: ReactNode; action?: Reac
 
 function Item({
   to,
+  onClick,
   icon: Icon,
   title,
   sub,
   count = 0,
+  warn = false,
 }: {
-  to: string
+  to?: string
+  onClick?: () => void
+  /** Ícone em âmbar: há uma coisa a tratar. */
+  warn?: boolean
   icon: LucideIcon
   title: string
   sub?: string
@@ -449,7 +578,9 @@ function Item({
   const cls = 'flex min-h-14 items-center gap-3 border-t border-line px-3.5 py-2.5 first:border-t-0'
   const content = (
     <>
-      <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-s2 text-tx2">
+      <span
+        className={`grid size-9 place-items-center rounded-[10px] border ${warn ? 'border-amber/40 bg-amber/14 text-amber' : 'border-line bg-s2 text-tx2'}`}
+      >
         <Icon size={18} aria-hidden />
       </span>
       <span className="min-w-0 flex-1">
@@ -468,6 +599,12 @@ function Item({
     </>
   )
   // Os contactos (mailto:) abrem a app de email; o resto navega dentro da app.
+  if (!to)
+    return (
+      <button type="button" onClick={onClick} className={`${cls} w-full text-left`}>
+        {content}
+      </button>
+    )
   return to.startsWith('mailto:') ? (
     <a href={to} className={cls}>
       {content}

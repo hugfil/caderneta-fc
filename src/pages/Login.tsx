@@ -6,7 +6,9 @@ import { Button } from '../components/Button'
 import { CONTACT_EMAIL, contactHref } from '../lib/contact'
 import { LoginArt } from '../components/LoginArt'
 import { Logo } from '../components/Logo'
+import { PasswordField } from '../components/PasswordField'
 import { Field } from '../components/ui'
+import { passwordOk } from '../lib/password'
 
 type Mode = 'start' | 'signin' | 'signup' | 'reset'
 
@@ -62,8 +64,14 @@ export function Login() {
   function onSubmit(e: FormEvent) {
     e.preventDefault()
     if (mode === 'signin') run(() => signInWithEmail(email, password))
-    else if (mode === 'signup') run(() => signUpWithEmail(name, email, password))
-    else if (mode === 'reset')
+    else if (mode === 'signup') {
+      if (!passwordOk(password)) {
+        setInfo(null)
+        setError('A palavra-passe ainda não cumpre as regras: vê o que falta por baixo do campo.')
+        return
+      }
+      run(() => signUpWithEmail(name, email, password))
+    } else if (mode === 'reset')
       run(async () => {
         await resetPassword(email)
         setInfo(
@@ -165,15 +173,14 @@ export function Login() {
                 placeholder="o-teu-email@exemplo.pt"
               />
               {mode !== 'reset' && (
-                <Field
+                <PasswordField
                   label="Palavra-passe"
-                  type="password"
                   autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
                   required
-                  minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  hint={mode === 'signup' ? 'Pelo menos 6 caracteres.' : undefined}
+                  rules={mode === 'signup'}
+                  personal={[email, name]}
                 />
               )}
               {mode === 'signup' && (

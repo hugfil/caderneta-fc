@@ -4,6 +4,7 @@ import {
   GoogleAuthProvider,
   reauthenticateWithCredential,
   reauthenticateWithPopup,
+  updatePassword,
   type User,
 } from 'firebase/auth'
 import {
@@ -19,6 +20,7 @@ import {
   writeBatch,
 } from 'firebase/firestore'
 import { db } from './firebase'
+import { markWeakPassword } from './password'
 
 /** O Firebase só deixa apagar a conta se o login for recente (uns 5 minutos). */
 export function needsReauth(user: User) {
@@ -39,6 +41,13 @@ export async function reauth(user: User, password?: string) {
     provider.setCustomParameters({ login_hint: user.email ?? '' })
     await reauthenticateWithPopup(user, provider)
   }
+}
+
+/** Muda a palavra-passe: o Firebase pede a atual outra vez antes. */
+export async function changePassword(user: User, current: string, next: string) {
+  await reauth(user, current)
+  await updatePassword(user, next)
+  markWeakPassword(user.uid, false)
 }
 
 /** Tudo o que é meu no Firestore: perfil, coleções e histórico de saquetas (para "Exportar dados"). */

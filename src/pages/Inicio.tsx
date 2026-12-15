@@ -35,6 +35,7 @@ import { typeStyle } from '../lib/typeStyle'
 import { useAchievements } from '../data/useAchievements'
 import { nextAchievement, sectionStats, specialStats, visibleAchievements } from '../lib/stats'
 import { packWhen } from '../lib/pack'
+import { WeakPasswordNotice } from '../components/WeakPasswordNotice'
 
 /** Quantos clubes se mostram antes de "Ver os N". */
 const CLUBS_PREVIEW = 5
@@ -50,6 +51,7 @@ export function Inicio() {
     return (
       <section className="flex flex-col gap-4">
         <h1 className="font-d text-[32px] leading-none font-bold uppercase">{title}</h1>
+        <WeakPasswordNotice />
         <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-s1 px-6 py-10 text-center">
           <span className="grid size-14 place-items-center rounded-full bg-s2 text-tx2">
             <BookOpen size={26} />
@@ -92,6 +94,7 @@ function Dashboard({ album, counts, title }: { album: Album; counts: Counts; tit
   return (
     <section className="flex flex-col gap-3">
       <h1 className="font-d text-[32px] leading-none font-bold uppercase">{title}</h1>
+      <WeakPasswordNotice />
 
       {/* Telemóvel: uma coluna. Tablet e computador: resumo à esquerda, clubes à direita. */}
       <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start md:gap-6">

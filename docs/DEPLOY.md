@@ -46,3 +46,12 @@ As pré-visualizações dos PRs ficam em domínios como `caderneta-fc--pr3-xxxx.
 Na [Consola Firebase](https://console.firebase.google.com/project/caderneta-fc/authentication/providers) > **Authentication** > **Método de início de sessão** > **Adicionar novo fornecedor** > **Email/palavra-passe**: ativa o primeiro interruptor ("Email/palavra-passe"), deixa o "Link por email" desligado e **Guardar**.
 
 Quem cria conta com email recebe um email para o confirmar (as regras só aceitam emails confirmados) e tem de estar na lista de convidados, como no Google. Os emails saem em português porque a app pede esse idioma.
+
+### Regras da palavra-passe
+
+A app pede 10 ou mais caracteres, com pelo menos uma letra e um número, no registo, ao mudar a palavra-passe (Perfil > Conta) e ao criar uma nova pelo link de recuperação. Quem já tem conta com uma palavra-passe mais fraca continua a entrar, e vê um aviso no Início e no Perfil a sugerir que a mude.
+
+Para o servidor também o exigir (e não só a app):
+
+1. [Authentication > Definições > Política de palavras-passe](https://console.firebase.google.com/project/caderneta-fc/authentication/settings): **Exigir** (Require), comprimento mínimo **10**, marca só **Exigir carateres numéricos** e **Guardar**. Deixa desmarcado "forçar atualização ao iniciar sessão" (se aparecer), para não bloquear contas antigas.
+2. Para os links de recuperação abrirem a página da app (com as regras e o indicador de força) em vez da página genérica do Firebase: [Authentication > Modelos](https://console.firebase.google.com/project/caderneta-fc/authentication/emails) > qualquer modelo > lápis > **Personalizar URL de ação** > `https://caderneta-fc.web.app/acao` > **Guardar**. Vale para todos os emails (confirmar email, recuperar palavra-passe, repor email): a página `/acao` trata os três.
