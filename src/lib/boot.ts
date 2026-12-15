@@ -26,8 +26,8 @@ export function holdBoot() {
   }
 }
 
-/** A entrada (cromo, queda e saltos da bola) dura cerca de 1,5 s: deixa-a acabar. */
-const INTRO_MS = 1500
+/** A entrada (cromo, queda e saltos da bola) dura cerca de 3,3 s: deixa-a acabar. */
+const INTRO_MS = 3400
 
 /** Tira o ecrã de arranque (com um fade curto), mas só depois de a entrada acabar. */
 export function releaseBoot() {
