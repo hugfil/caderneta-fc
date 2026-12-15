@@ -410,49 +410,53 @@ function Combinar(p: ItemProps) {
   })
 
   return (
-    <div className="mt-3 flex flex-col gap-3 rounded border border-line bg-s2/60 p-3">
-      {s.otherContact ? (
+    <>
+      {/* Fora da caixa, para ter a mesma largura do "Recebi os cromos". */}
+      {s.otherContact && (
         <a
           href={waLink(s.otherContact, text)}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex h-12 w-full items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri"
+          className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri shadow-[0_8px_24px_-6px_var(--color-glow)]"
         >
           <MessageCircle size={18} aria-hidden /> Falar com {name} no WhatsApp
         </a>
-      ) : (
-        <p className="text-[13px] text-tx2">
-          {name} não tem o WhatsApp ligado. Combinem a troca de outra forma.
-        </p>
       )}
+      <div className="mt-3 flex flex-col gap-3 rounded border border-line bg-s2/60 p-3">
+        {!s.otherContact && (
+          <p className="text-[13px] text-tx2">
+            {name} não tem o WhatsApp ligado. Combinem a troca de outra forma.
+          </p>
+        )}
 
-      {profile.whatsapp ? (
-        <p className="flex items-center gap-1.5 text-[12px] text-tx2">
-          <Phone size={14} className="shrink-0" aria-hidden />
-          <span>
-            {name} vê o teu WhatsApp ({formatPhone(profile.whatsapp)}). Para deixar de partilhar,
-            tira-o no{' '}
+        {profile.whatsapp ? (
+          <p className="flex items-center gap-1.5 text-[12px] text-tx2">
+            <Phone size={14} className="shrink-0" aria-hidden />
+            <span>
+              {name} vê o teu WhatsApp ({formatPhone(profile.whatsapp)}). Para deixar de partilhar,
+              tira-o no{' '}
+              <Link to="/perfil" className="font-bold text-tx underline">
+                Perfil
+              </Link>
+              .
+            </span>
+          </p>
+        ) : (
+          <p className="text-[12px] text-tx2">
+            Para {name} te poder contactar, liga o WhatsApp no{' '}
             <Link to="/perfil" className="font-bold text-tx underline">
               Perfil
-            </Link>
-            .
-          </span>
-        </p>
-      ) : (
-        <p className="text-[12px] text-tx2">
-          Para {name} te poder contactar, liga o WhatsApp no{' '}
-          <Link to="/perfil" className="font-bold text-tx underline">
-            Perfil
-          </Link>{' '}
-          (só para maiores de 16).
-        </p>
-      )}
+            </Link>{' '}
+            (só para maiores de 16).
+          </p>
+        )}
 
-      <p className="text-[11px] text-tx3">
-        A troca é combinada e feita entre vocês, sob a vossa responsabilidade. Encontrem-se num
-        sítio público.
-      </p>
-    </div>
+        <p className="text-[11px] text-tx3">
+          A troca é combinada e feita entre vocês, sob a vossa responsabilidade. Encontrem-se num
+          sítio público.
+        </p>
+      </div>
+    </>
   )
 }
 
