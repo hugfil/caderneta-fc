@@ -35,10 +35,25 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
   }, [tradingEnabled, album.id, loadListings])
 
   const mine = listings?.albumId === album.id ? listings : null
-  const result = useMemo(
+  // Quem já tem uma proposta em aberto comigo (pendente ou combinada) sai das sugestões: essa
+  // troca segue em Propostas. Fica só uma nota a dizer onde está.
+  const all = useMemo(
     () => (mine?.listings ? suggestions(album, counts, mine.listings, user!.uid) : null),
     [mine, album, counts, user],
   )
+  const { result, busyWith } = useMemo(() => {
+    if (!all) return { result: null, busyWith: [] as string[] }
+    const busy = (m: Match) => !!openTradeWith(trades, album.id, m.listing.uid)
+    return {
+      result: {
+        perfect: all.perfect.filter((m) => !busy(m)),
+        others: all.others.filter((m) => !busy(m)),
+      },
+      busyWith: [...all.perfect, ...all.others]
+        .filter(busy)
+        .map((m) => shortName(m.listing.displayName)),
+    }
+  }, [all, trades, album.id])
   const byN = useMemo(() => tradeIndex(album), [album])
 
   if (!tradingEnabled)
@@ -76,7 +91,6 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
   )
 
   const card = (m: Match, highlight: boolean) => {
-    const open_ = openTradeWith(trades, album.id, m.listing.uid)
     return (
       <div
         key={m.listing.uid}
@@ -99,15 +113,9 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
           <Star size={14} className="text-gold" />
           {balanceText(album, m.suggestion.get, m.suggestion.give)}
         </p>
-        {open_ ? (
-          <p className="mt-3 text-[13px] text-tx2">
-            Já tens uma proposta em aberto com {shortName(m.listing.displayName)} (vê em Propostas).
-          </p>
-        ) : (
-          <Button variant="pri" className="mt-3" onClick={() => setOpen(m)}>
-            Propor esta troca
-          </Button>
-        )}
+        <Button variant="pri" className="mt-3" onClick={() => setOpen(m)}>
+          Propor esta troca
+        </Button>
       </div>
     )
   }
@@ -124,9 +132,13 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
       {!result && !mine?.error && <div className="h-56 animate-pulse rounded-lg bg-s1" />}
 
       {result && result.perfect.length === 0 && result.others.length === 0 && (
-        <EmptyState icon={<Users size={26} />} title="Ninguém para trocar (ainda)">
-          Nenhum convidado tem cromos que te faltem nem precisa dos teus repetidos nesta caderneta.
-          Só aparecem os convidados que ligaram "Aparecer nas sugestões de troca".
+        <EmptyState
+          icon={<Users size={26} />}
+          title={busyWith.length ? 'Sem mais sugestões' : 'Ninguém para trocar (ainda)'}
+        >
+          {busyWith.length
+            ? 'Já tens propostas com todos os convidados que podem trocar contigo nesta caderneta.'
+            : 'Nenhum convidado tem cromos que te faltem nem precisa dos teus repetidos nesta caderneta. Só aparecem os convidados que ligaram "Aparecer nas sugestões de troca".'}
         </EmptyState>
       )}
 
@@ -178,6 +190,17 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
 
       {result && result.perfect.length === 0 && result.others.length === 0 && (
         <div className="flex justify-center">{refresh}</div>
+      )}
+
+      {busyWith.length > 0 && (
+        <button
+          type="button"
+          onClick={onSent}
+          className="mt-1 rounded border border-line px-3.5 py-3 text-left text-[13px] text-tx2"
+        >
+          <span className="block">Já tens proposta em aberto com {busyWith.join(', ')}</span>
+          <b className="text-tx underline">Ver em Propostas</b>
+        </button>
       )}
 
       {open && (
