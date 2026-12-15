@@ -226,26 +226,16 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
-  const shareContact = useCallback(
-    async (t: Trade, share: boolean) => {
-      if (share && !whatsapp) throw new Error('Sem WhatsApp no perfil')
-      await updateDoc(doc(db, 'trades', t.id), {
-        [`contacts.${uid}`]: share ? whatsapp : deleteField(),
-        updatedAt: serverTimestamp(),
-      })
-    },
-    [uid, whatsapp],
-  )
-
-  // O meu WhatsApp só fica nas trocas combinadas, e sempre o do Perfil: se o mudei, acerta-o; se o
-  // apaguei, ou a troca já acabou (concluída ou cancelada), tira-o (sem mexer na data).
+  // Com o WhatsApp ligado no Perfil, ele é partilhado sozinho em todas as trocas combinadas (as
+  // regras só deixam depois de aceite). Fica sempre o do Perfil: se o mudei, acerta-o; se o apaguei,
+  // ou a troca já acabou (concluída ou cancelada), tira-o (sem mexer na data). Quem propôs partilha
+  // quando a app vê a proposta aceite (em tempo real, ou na próxima vez que a abre).
   useEffect(() => {
     if (!trades) return
     for (const t of trades) {
-      const shared = t.contacts[uid]
-      if (!shared) continue
+      const shared = t.contacts[uid] ?? null
       const open = t.status === 'accepted'
-      if (open && shared === whatsapp) continue
+      if (open ? shared === whatsapp : !shared) continue
       updateDoc(
         doc(db, 'trades', t.id),
         open && whatsapp
@@ -302,7 +292,6 @@ export function TradesProvider({ children }: { children: ReactNode }) {
       respond,
       cancel,
       confirmReceived,
-      shareContact,
     }
   }, [
     trades,
@@ -315,7 +304,6 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     respond,
     cancel,
     confirmReceived,
-    shareContact,
   ])
 
   return <TradesContext.Provider value={value}>{children}</TradesContext.Provider>
