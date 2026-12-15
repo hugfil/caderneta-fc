@@ -36,10 +36,12 @@
   --color-glow: rgb(0 245 155 / 0.5);
   --color-code: #cbd5e1;
   --color-scrim: rgb(3 5 10 / 0.6);
-  --color-toast: #e2e8f0;
-  --color-on-toast: #0b0f19;
-  --color-toast2: #334155;
-  --color-toast-ok: #046c4e;
+  /* Avisos (toast): superfície elevada do próprio tema, não invertida. */
+  --color-toast: #263043;
+  --color-toast-line: rgb(255 255 255 / 0.12);
+  --color-on-toast: #f1f5f9;
+  --color-toast2: #a3b1c4;
+  --color-toast-shadow: rgb(0 0 0 / 0.55);
   --color-white: #ffffff;
   /* Placa clara atrás de logos e imagens das cadernetas: uma só imagem lê-se nos dois temas. */
   --color-plate: #f1f5f9;
@@ -80,10 +82,17 @@
   --color-glow: rgb(4 122 79 / 0.35);
   --color-code: #334155;
   --color-scrim: rgb(15 23 42 / 0.4);
-  --color-toast: #1e293b;
-  --color-on-toast: #f1f5f9;
-  --color-toast2: #cbd5e1;
-  --color-toast-ok: #34d399;
+  --color-toast: #ffffff;
+  --color-toast-line: rgb(15 23 42 / 0.12);
+  --color-on-toast: #0f172a;
+  --color-toast2: #475569;
+  --color-toast-shadow: rgb(15 23 42 / 0.2);
+}
+
+/* Altura máxima dos painéis: vh para browsers sem dvh (o painel nunca passa do ecrã). */
+@utility sheet-max {
+  max-height: 90vh;
+  max-height: 90dvh;
 }
 
 @layer base {
@@ -140,6 +149,17 @@
 }
 
 /* Entrada dos painéis (Sheet): sobe do fundo, com o fundo a escurecer. */
+@keyframes toast-in {
+  from {
+    transform: translateY(14px) scale(0.96);
+    opacity: 0;
+  }
+}
+@keyframes toast-time {
+  to {
+    transform: scaleX(0);
+  }
+}
 @keyframes sheet-up {
   from {
     transform: translateY(24px);

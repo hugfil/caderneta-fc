@@ -15,7 +15,7 @@ import {
   type TradeSticker,
 } from '../../lib/trades'
 import { Button } from '../Button'
-import { Toast } from '../Toast'
+import { Toast, type ToastTone } from '../Toast'
 import { Badge, Banner, EmptyState } from '../ui'
 import { useOnline } from '../useOnline'
 import { Avatar, GiveGet } from './bits'
@@ -40,7 +40,12 @@ export function Propostas() {
   const { trades, tradesLoading, tradesError } = useTrades()
   const { album } = useUserData()
   const online = useOnline()
-  const [toast, setToast] = useState<{ key: number; title: string; detail?: string } | null>(null)
+  const [toast, setToast] = useState<{
+    key: number
+    title: string
+    detail?: string
+    tone?: ToastTone
+  } | null>(null)
 
   const byN = useMemo(() => (album ? tradeIndex(album) : new Map()), [album])
   const groups = useMemo(() => {
@@ -52,7 +57,8 @@ export function Propostas() {
 
   if (tradesLoading) return <div className="h-40 animate-pulse rounded-lg bg-s1" />
 
-  const say = (title: string, detail?: string) => setToast({ key: Date.now(), title, detail })
+  const say = (title: string, detail?: string, tone?: ToastTone) =>
+    setToast({ key: Date.now(), title, detail, tone })
   const props = { uid, byN: album ? byN : undefined, activeAlbumId: album?.id ?? null, say }
   const nothing = Object.values(groups).every((g) => g.length === 0)
 
@@ -88,6 +94,7 @@ export function Propostas() {
           key={toast.key}
           title={toast.title}
           detail={toast.detail}
+          tone={toast.tone}
           onClose={() => setToast(null)}
         />
       )}
@@ -100,7 +107,7 @@ interface ItemProps {
   uid: string
   byN?: Map<string, TradeSticker>
   activeAlbumId: string | null
-  say: (title: string, detail?: string) => void
+  say: (title: string, detail?: string, tone?: ToastTone) => void
 }
 
 function Group({
@@ -157,7 +164,7 @@ function useAction(say: ItemProps['say']) {
       say(ok, okDetail)
     } catch (err) {
       reportError('Troca', err)
-      say('Não foi possível', 'Confirma que tens rede e tenta outra vez.')
+      say('Não foi possível', 'Confirma que tens rede e tenta outra vez.', 'err')
     } finally {
       setBusy(false)
     }

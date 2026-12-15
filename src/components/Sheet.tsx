@@ -16,6 +16,7 @@ export function Sheet({
   onClose,
   title,
   label,
+  footer,
   children,
 }: {
   open: boolean
@@ -23,6 +24,8 @@ export function Sheet({
   title?: ReactNode
   /** Nome para leitores de ecrã quando não há título visível. */
   label?: string
+  /** Botões de ação, fixos no fundo do painel (o conteúdo faz scroll por cima deles). */
+  footer?: ReactNode
   children: ReactNode
 }) {
   const [drag, setDrag] = useState(0)
@@ -110,33 +113,42 @@ export function Sheet({
         aria-label={title ? undefined : label}
         tabIndex={-1}
         style={drag ? { transform: `translateY(${drag}px)` } : undefined}
-        className="relative max-h-[90dvh] w-full max-w-xl animate-[sheet-up_.22s_cubic-bezier(.2,.8,.2,1)] overflow-y-auto rounded-t-xl border-t border-line bg-s2 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),20px)] outline-none sm:rounded-xl sm:border sm:pb-5"
+        className="sheet-max relative flex w-full max-w-xl animate-[sheet-up_.22s_cubic-bezier(.2,.8,.2,1)] flex-col rounded-t-xl border-t border-line bg-s2 outline-none sm:rounded-xl sm:border"
       >
-        <div
-          {...dragHandlers}
-          className="-mx-4 -mt-2 flex touch-none justify-center pt-2 pb-3 sm:pb-1"
-        >
-          <div className="h-1 w-10 rounded-full bg-s3 sm:invisible" />
+        {/* Pega e título ficam fixos; só o conteúdo faz scroll (painéis mais altos que o ecrã). */}
+        <div className="shrink-0 px-4">
+          <div {...dragHandlers} className="-mx-4 flex touch-none justify-center pt-2 pb-3 sm:pb-1">
+            <div className="h-1 w-10 rounded-full bg-s3 sm:invisible" />
+          </div>
+          {title && (
+            <div className="mb-4 flex items-start gap-3">
+              <h2
+                id={titleId}
+                className="flex-1 font-d text-[22px] leading-tight font-bold uppercase"
+              >
+                {title}
+              </h2>
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Fechar"
+                className="grid size-10 shrink-0 place-items-center rounded-full bg-s1 text-tx2"
+              >
+                <X size={20} aria-hidden />
+              </button>
+            </div>
+          )}
         </div>
-        {title && (
-          <div className="mb-4 flex items-start gap-3">
-            <h2
-              id={titleId}
-              className="flex-1 font-d text-[22px] leading-tight font-bold uppercase"
-            >
-              {title}
-            </h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Fechar"
-              className="grid size-10 shrink-0 place-items-center rounded-full bg-s1 text-tx2"
-            >
-              <X size={20} aria-hidden />
-            </button>
+        <div
+          className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 ${footer ? 'pb-3' : 'pb-[max(env(safe-area-inset-bottom),20px)] sm:pb-5'}`}
+        >
+          {children}
+        </div>
+        {footer && (
+          <div className="shrink-0 border-t border-line px-4 pt-3 pb-[max(env(safe-area-inset-bottom),16px)] sm:pb-5">
+            {footer}
           </div>
         )}
-        {children}
       </div>
     </div>,
     document.body,

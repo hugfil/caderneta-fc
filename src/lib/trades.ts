@@ -144,7 +144,7 @@ export function suggestions(album: Album, myCounts: Counts, listings: Listing[],
   return { perfect, others }
 }
 
-/** Frase simples de equilíbrio, contando especiais (raros, foil, emblemas…) de cada lado. */
+/** Frase simples de equilíbrio, contando especiais (raros, emblemas, séries…) de cada lado. */
 export function balanceText(album: Album, get: string[], give: string[]) {
   const byN = tradeIndex(album)
   const sp = (list: string[]) => list.filter((n) => byN.get(n)?.valuable).length

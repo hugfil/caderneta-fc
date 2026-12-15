@@ -50,7 +50,7 @@ export interface SpecialStat extends Progress {
 
 /**
  * Progresso das séries e dos especiais: cada tipo com secção própria ou que conta como especial
- * (ex.: Emblema, Megacraques, Mercado de Inverno) e, se houver, dos raros (foil).
+ * (ex.: Emblema, Megacraques, Mercado de Inverno) e, se houver, dos raros (raro e muito raro).
  */
 export function specialStats(album: Album, counts: Counts): SpecialStat[] {
   const out: SpecialStat[] = []
@@ -60,7 +60,7 @@ export function specialStats(album: Album, counts: Counts): SpecialStat[] {
     if (list.length) out.push({ id: t.id, name: t.name, type: t, ...progress(list, counts) })
   }
   const rare = album.stickers.filter((s) => s.rarity > 0)
-  if (rare.length) out.push({ id: '_rare', name: 'Raros e foil', ...progress(rare, counts) })
+  if (rare.length) out.push({ id: '_rare', name: 'Raros', ...progress(rare, counts) })
   return out
 }
 
@@ -111,93 +111,313 @@ export function exportText(album: Album, counts: Counts, mode: ExportMode): stri
 }
 
 // ---------------------------------------------------------------------------
-// Conquistas (substituem o "nível PRO"): calculadas a partir da coleção, sem escritas.
+// Conquistas (substituem o "nível PRO"): calculadas a partir da coleção. Só as saquetas e a sorte
+// precisam de um campo guardado na coleção (stats), escrito na mesma escrita da saqueta.
 // ---------------------------------------------------------------------------
 
-export type AchievementKind = 'milestone' | 'section' | 'category' | 'album'
+export type AchievementGroup = 'progress' | 'clubs' | 'specials' | 'packs' | 'luck' | 'trades'
+
+/** Ícone de cada conquista (desenhado em AchievementBadge). */
+export type AchievementIcon =
+  | 'sticker'
+  | 'flag'
+  | 'quarter'
+  | 'half'
+  | 'trending'
+  | 'timer'
+  | 'trophy'
+  | 'club'
+  | 'medal'
+  | 'shields'
+  | 'gem'
+  | 'type'
+  | 'pack'
+  | 'clover'
+  | 'repeat'
+  | 'sparkles'
+  | 'handshake'
+  | 'swap'
+  | 'gift'
 
 export interface Achievement {
   id: string
-  kind: AchievementKind
+  group: AchievementGroup
+  icon: AchievementIcon
   title: string
   detail: string
   have: number
   total: number
   done: boolean
+  /** Só aparece depois de ganha (as de sorte são surpresas). */
+  hidden?: boolean
+  /** Número pequeno no crachá (ex.: 10 saquetas). */
+  mark?: string
+  /** Clube da conquista (emblema e cores). */
+  section?: SectionStat
+  /** Tipo de cromo da conquista (ícone e cor do tipo). */
+  type?: StickerType
 }
 
-const MILESTONES: [string, number, string][] = [
-  ['first', 1, 'Primeiro cromo'],
-  ['p25', 25, 'Um quarto da caderneta'],
-  ['p50', 50, 'Meio caminho'],
-  ['p75', 75, 'Reta final'],
+/** Contadores guardados na coleção (users/{uid}/collections/{albumId}.stats). */
+export interface CollectionStats {
+  /** Saquetas registadas (soma ao guardar, desconta no Desfazer). */
+  packs?: number
+  /** Id da saqueta que ganhou cada conquista de sorte (o Desfazer dessa saqueta tira-a). */
+  perfect?: string
+  allDups?: string
+  rareFirst?: string
+}
+
+/** O que não vem da coleção: contadores guardados e trocas concluídas nesta caderneta. */
+export interface AchievementExtras {
+  stats?: CollectionStats
+  trades?: { done: number; given: number }
+}
+
+/** Uma saqueta "de sorte" precisa de pelo menos 4 cromos. */
+export const LUCK_MIN = 4
+
+const MILESTONES: [string, number, string, AchievementIcon][] = [
+  ['first', 0, 'Primeiro cromo', 'sticker'],
+  ['p10', 10, 'Arranque', 'flag'],
+  ['p25', 25, 'Um quarto da caderneta', 'quarter'],
+  ['p50', 50, 'Meio caminho', 'half'],
+  ['p75', 75, 'Reta final', 'trending'],
+  ['p90', 90, 'Quase lá', 'timer'],
 ]
 
-export function achievements(album: Album, counts: Counts): Achievement[] {
+const PACKS = [1, 10, 50, 100]
+
+/** "1 cromo" / "12 cromos". */
+export function cromos(n: number) {
+  return n === 1 ? '1 cromo' : `${n} cromos`
+}
+
+/** "O único cromo de X" / "Todos os 12 cromos de X" (concordância em número). */
+export function allOf(n: number, of: string) {
+  return n === 1 ? `O único cromo de ${of}` : `Todos os ${n} cromos de ${of}`
+}
+
+/** "O único raro" / "Os 12 raros". */
+export function countRare(n: number) {
+  return n === 1 ? 'O único raro' : `Os ${n} raros`
+}
+
+const step = (have: number, need: number) => ({
+  have: Math.min(have, need),
+  total: need,
+  done: have >= need,
+})
+
+export function achievements(
+  album: Album,
+  counts: Counts,
+  extras: AchievementExtras = {},
+): Achievement[] {
   const p = progress(album.stickers, counts)
   const out: Achievement[] = []
   if (p.total === 0) return out
 
-  for (const [id, pct, title] of MILESTONES) {
-    const need = pct === 1 ? 1 : Math.ceil((p.total * pct) / 100)
+  // Progresso
+  for (const [id, pct, title, icon] of MILESTONES) {
+    const need = pct === 0 ? 1 : Math.ceil((p.total * pct) / 100)
     out.push({
       id,
-      kind: 'milestone',
+      group: 'progress',
+      icon,
       title,
-      detail: pct === 1 ? 'Colaste o primeiro cromo' : `${pct}% da caderneta (${need} cromos)`,
-      have: Math.min(p.have, need),
-      total: need,
-      done: p.have >= need,
+      detail: pct === 0 ? 'Colaste o primeiro cromo' : `${pct}% da caderneta (${cromos(need)})`,
+      ...step(p.have, need),
     })
   }
-
-  for (const s of sectionStats(album, counts))
-    out.push({
-      id: `sec:${s.id}`,
-      kind: 'section',
-      title: `${s.name} completo`,
-      detail: `Todos os ${s.total} cromos de ${s.name}`,
-      have: s.have,
-      total: s.total,
-      done: s.missing === 0,
-    })
-
-  for (const c of specialStats(album, counts))
-    out.push({
-      id: `cat:${c.id}`,
-      kind: 'category',
-      title: `${c.name}: coleção completa`,
-      detail: `${c.total} cromos · ${c.name}`,
-      have: c.have,
-      total: c.total,
-      done: c.missing === 0,
-    })
-
   out.push({
     id: 'album',
-    kind: 'album',
+    group: 'progress',
+    icon: 'trophy',
     title: 'Caderneta completa',
-    detail: `Os ${p.total} cromos de ${album.name}`,
+    detail: allOf(p.total, album.name),
     have: p.have,
     total: p.total,
     done: p.missing === 0,
   })
+
+  // Clubes: um por clube, mais 1, 5 e todos completos.
+  const clubs = sectionStats(album, counts)
+  for (const s of clubs)
+    out.push({
+      id: `sec:${s.id}`,
+      group: 'clubs',
+      icon: 'club',
+      title: `${s.name} completo`,
+      detail: allOf(s.total, s.name),
+      have: s.have,
+      total: s.total,
+      done: s.missing === 0,
+      section: s,
+    })
+  if (clubs.length > 1) {
+    const full = clubs.filter((s) => s.missing === 0).length
+    const tiers: [string, number, string, AchievementIcon][] = [
+      ['clubs1', 1, 'Primeiro clube completo', 'medal'],
+      ['clubs5', 5, '5 clubes completos', 'medal'],
+      ['clubsAll', clubs.length, 'Todos os clubes', 'shields'],
+    ]
+    for (const [id, need, title, icon] of tiers) {
+      if (need > clubs.length || (need === clubs.length && id !== 'clubsAll')) continue
+      out.push({
+        id,
+        group: 'clubs',
+        icon,
+        title,
+        detail:
+          id === 'clubsAll'
+            ? `Os ${clubs.length} clubes completos`
+            : `${need} de ${clubs.length} clubes completos`,
+        mark: id === 'clubs5' ? '5' : undefined,
+        ...step(full, need),
+      })
+    }
+  }
+
+  // Séries e especiais: um por tipo, mais os raros.
+  for (const c of specialStats(album, counts))
+    out.push({
+      id: `cat:${c.id}`,
+      group: 'specials',
+      icon: c.type ? 'type' : 'gem',
+      title: `${c.name}: coleção completa`,
+      detail: c.id === '_rare' ? countRare(c.total) : allOf(c.total, c.name),
+      have: c.have,
+      total: c.total,
+      done: c.missing === 0,
+      type: c.type,
+    })
+
+  // Saquetas (contador guardado na coleção).
+  const packs = extras.stats?.packs ?? 0
+  for (const n of PACKS)
+    out.push({
+      id: `packs${n}`,
+      group: 'packs',
+      icon: 'pack',
+      title: n === 1 ? 'Primeira saqueta' : `${n} saquetas`,
+      detail: n === 1 ? 'Registaste a primeira saqueta' : `${n} saquetas registadas`,
+      mark: n === 1 ? undefined : String(n),
+      ...step(packs, n),
+    })
+
+  // Sorte: só aparecem depois de ganhas.
+  const luck: [keyof CollectionStats, string, string, AchievementIcon][] = [
+    ['perfect', 'Saqueta perfeita', 'Uma saqueta só com cromos novos', 'clover'],
+    ['allDups', 'Já tenho!', 'Uma saqueta só com repetidos', 'repeat'],
+    ['rareFirst', 'Raro à primeira', 'Um raro novo numa saqueta', 'sparkles'],
+  ]
+  for (const [key, title, detail, icon] of luck) {
+    const done = !!extras.stats?.[key]
+    out.push({
+      id: `luck:${key}`,
+      group: 'luck',
+      icon,
+      title,
+      detail,
+      hidden: true,
+      ...step(+done, 1),
+    })
+  }
+
+  // Trocas concluídas nesta caderneta.
+  if (extras.trades) {
+    const { done, given } = extras.trades
+    out.push(
+      {
+        id: 'trade1',
+        group: 'trades',
+        icon: 'handshake',
+        title: 'Primeira troca',
+        detail: 'Concluíste a primeira troca',
+        ...step(done, 1),
+      },
+      {
+        id: 'trade5',
+        group: 'trades',
+        icon: 'swap',
+        title: '5 trocas',
+        detail: '5 trocas concluídas',
+        mark: '5',
+        ...step(done, 5),
+      },
+      {
+        id: 'given10',
+        group: 'trades',
+        icon: 'gift',
+        title: '10 repetidos dados',
+        detail: 'Deste 10 repetidos em trocas',
+        ...step(given, 10),
+      },
+    )
+  }
   return out
 }
 
-/** Ordem para mostrar: feitas primeiro (caderneta, categorias, clubes, marcos), depois as mais perto. */
+/** Para mostrar: conquistas por grupo, sem as escondidas que ainda não se ganharam. */
+export function visibleAchievements(list: Achievement[]) {
+  return list.filter((a) => a.done || !a.hidden)
+}
+
+// Para celebrar e ordenar as feitas: a caderneta completa à frente de tudo, os marcos no fim.
+const RANK: Record<AchievementGroup, number> = {
+  progress: 6,
+  specials: 1,
+  clubs: 2,
+  luck: 3,
+  trades: 4,
+  packs: 5,
+}
+
+/** Ordem: feitas primeiro (caderneta e especiais antes de clubes e saquetas), depois as mais perto. */
 export function sortAchievements(list: Achievement[]) {
-  const rank: Record<AchievementKind, number> = { album: 0, category: 1, section: 2, milestone: 3 }
   return [...list].sort((a, b) => {
     if (a.done !== b.done) return a.done ? -1 : 1
-    if (a.done) return rank[a.kind] - rank[b.kind]
+    if (a.done)
+      return (
+        (a.id === 'album' ? -1 : 0) - (b.id === 'album' ? -1 : 0) || RANK[a.group] - RANK[b.group]
+      )
     return b.have / b.total - a.have / a.total
   })
 }
 
+/** Qual é a melhor para celebrar quando se ganham várias de uma vez. */
+export function bestOf(list: Achievement[]) {
+  return sortAchievements(list.map((a) => ({ ...a, done: true })))[0]
+}
+
+/** Conquistas de sorte que uma saqueta ganha (para guardar em stats). */
+export function packLuck(
+  numbers: string[],
+  album: Album,
+  counts: Counts,
+): Partial<Record<'perfect' | 'allDups' | 'rareFirst', true>> {
+  const out: Partial<Record<'perfect' | 'allDups' | 'rareFirst', true>> = {}
+  const byN = new Map(album.stickers.map((s) => [s.n, s]))
+  const seen = new Map<string, number>()
+  let fresh = 0
+  let dups = 0
+  for (const n of numbers) {
+    const before = (counts[n] ?? 0) + (seen.get(n) ?? 0)
+    seen.set(n, (seen.get(n) ?? 0) + 1)
+    if (before === 0) {
+      fresh++
+      if ((byN.get(n)?.rarity ?? 0) > 0) out.rareFirst = true
+    } else dups++
+  }
+  if (numbers.length >= LUCK_MIN && fresh === numbers.length) out.perfect = true
+  if (numbers.length >= LUCK_MIN && dups === numbers.length) out.allDups = true
+  return out
+}
+
 /** A conquista por fazer que está mais perto (para o "Próxima" do Início). */
 export function nextAchievement(list: Achievement[]) {
-  return sortAchievements(list).find((a) => !a.done) ?? null
+  return sortAchievements(list).find((a) => !a.done && !a.hidden) ?? null
 }
 
 /**
@@ -211,5 +431,5 @@ export function newlyDone(list: Achievement[], seen: string[] | null): Achieveme
 }
 
 export function shareAchievementText(a: Achievement, albumName: string) {
-  return `🏆 ${a.title}! ${a.have} de ${a.total} na ${albumName} · Caderneta FC`
+  return `🏆 ${a.title}! ${a.detail} · ${albumName} · Caderneta FC`
 }

@@ -3,6 +3,7 @@ import {
   deleteField,
   doc,
   FieldPath,
+  getCountFromServer,
   getDoc,
   increment,
   limit,
@@ -30,6 +31,7 @@ import {
 import { updateProfile } from 'firebase/auth'
 import { isDataImage } from '../lib/image'
 import { reportError, setPendingWrites } from '../lib/status'
+import { packLuck, type CollectionStats } from '../lib/stats'
 import { useAlbumLogos } from './logos'
 
 /** Quantas saquetas recentes se mostram no Início (cada uma custa 1 leitura). */
@@ -108,6 +110,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
             map[d.id] = {
               counts: (d.get('counts') as CollectionDoc['counts']) ?? {},
               status: d.get('status') ?? 'active',
+              stats: (d.get('stats') as CollectionStats | undefined) ?? {},
             }
           })
           setCollections(map)
@@ -197,6 +200,21 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   )
 
   const counts = activeAlbumId ? collections?.[activeAlbumId]?.counts : undefined
+  const activeAlbum = album && album.id === activeAlbumId ? album.data : null
+
+  // Coleções de antes do contador de saquetas (conquistas): conta-as uma vez no servidor
+  // (agregação: 1 leitura por cada 1000 saquetas) e guarda o total.
+  const needsPackCount =
+    !!activeAlbumId &&
+    !!collections?.[activeAlbumId] &&
+    collections[activeAlbumId].stats.packs === undefined
+  useEffect(() => {
+    if (!activeAlbumId || !needsPackCount || !navigator.onLine) return
+    const collRef = doc(db, 'users', uid, 'collections', activeAlbumId)
+    getCountFromServer(coll(collRef, 'packs'))
+      .then((r) => setDoc(collRef, { stats: { packs: r.data().count } }, { merge: true }))
+      .catch((err) => reportError('Contar saquetas', err))
+  }, [uid, activeAlbumId, needsPackCount])
   // Logos das secções da caderneta ativa (documento à parte); sem eles mostra-se a cor.
   const logos = useAlbumLogos(activeAlbumId)
 
@@ -209,15 +227,23 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       // Um só increment por número: dois iguais na mesma saqueta somam 2.
       const inc: Record<string, ReturnType<typeof increment>> = {}
       for (const [n, k] of tally(numbers)) inc[n] = increment(k)
+      // Conquistas: conta a saqueta e guarda a de sorte (a primeira de cada; o id serve ao Desfazer).
+      const stats: Record<string, unknown> = { packs: increment(1) }
+      const had = activeAlbum ? (collections?.[activeAlbumId]?.stats ?? {}) : {}
+      if (activeAlbum)
+        for (const key of Object.keys(packLuck(numbers, activeAlbum, counts ?? {})) as (
+          'perfect' | 'allDups' | 'rareFirst'
+        )[])
+          if (!had[key]) stats[key] = packRef.id
       const batch = writeBatch(db)
       // set com merge: as chaves do mapa são literais (um número como "P.1" não vira caminho).
-      batch.set(collRef, { counts: inc, updatedAt: serverTimestamp() }, { merge: true })
+      batch.set(collRef, { counts: inc, stats, updatedAt: serverTimestamp() }, { merge: true })
       batch.set(packRef, { numbers, ...summary, createdAt: Timestamp.fromDate(createdAt) })
       // Sem await: offline só resolve com rede, mas a cache local atualiza já.
       batch.commit().catch((err) => reportError('Não foi possível guardar a saqueta', err))
       return { id: packRef.id, numbers, ...summary, createdAt, pending: true }
     },
-    [uid, activeAlbumId],
+    [uid, activeAlbumId, activeAlbum, collections, counts],
   )
 
   const undoPack = useCallback(
@@ -227,12 +253,17 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       const next: Record<string, number | ReturnType<typeof deleteField>> = {}
       for (const [n, v] of Object.entries(countsAfterUndo(pack.numbers, counts ?? {})))
         next[n] = v > 0 ? v : deleteField()
+      // A conquista de sorte ganha por esta saqueta sai com ela.
+      const stats: Record<string, unknown> = { packs: increment(-1) }
+      const had = collections?.[activeAlbumId]?.stats ?? {}
+      for (const key of ['perfect', 'allDups', 'rareFirst'] as const)
+        if (had[key] === pack.id) stats[key] = deleteField()
       const batch = writeBatch(db)
-      batch.set(collRef, { counts: next, updatedAt: serverTimestamp() }, { merge: true })
+      batch.set(collRef, { counts: next, stats, updatedAt: serverTimestamp() }, { merge: true })
       batch.delete(doc(collRef, 'packs', pack.id))
       batch.commit().catch((err) => reportError('Não foi possível desfazer a saqueta', err))
     },
-    [uid, activeAlbumId, counts],
+    [uid, activeAlbumId, counts, collections],
   )
 
   const setCollectionStatus = useCallback(

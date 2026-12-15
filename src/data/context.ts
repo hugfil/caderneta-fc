@@ -1,10 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { Album, Counts } from '../lib/album'
 import type { PackSummary } from '../lib/pack'
+import type { CollectionStats } from '../lib/stats'
 
 export interface CollectionDoc {
   counts: Counts
   status: 'active' | 'closed'
+  /** Contadores para as conquistas (saquetas e sorte). */
+  stats: CollectionStats
 }
 
 /** Uma saqueta registada (users/{uid}/collections/{albumId}/packs/{id}). */

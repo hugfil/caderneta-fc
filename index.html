@@ -21,8 +21,141 @@
     </script>
     <meta name="description" content="Regista as tuas cadernetas de cromos de futebol." />
     <title>Caderneta FC</title>
+    <style>
+      /* Ecrã de arranque (src/lib/boot.ts): visível antes de a app carregar. */
+      html {
+        background: #0b0f19;
+      }
+      html[data-theme='light'] {
+        background: #f3f5f8;
+      }
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: #0b0f19;
+        color: #f1f5f9;
+        font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+        transition: opacity 0.2s;
+      }
+      [data-theme='light'] #boot {
+        background: #f3f5f8;
+        color: #0f172a;
+      }
+      #boot b {
+        font-size: 36px;
+        letter-spacing: 0.025em;
+        text-transform: uppercase;
+      }
+      #boot b span {
+        color: #00f59b;
+      }
+      [data-theme='light'] #boot b span {
+        color: #046b46;
+      }
+      #boot small {
+        font:
+          13px 'Plus Jakarta Sans',
+          system-ui,
+          sans-serif;
+        color: #7c8aa0;
+      }
+      [data-theme='light'] #boot small {
+        color: #526072;
+      }
+      #boot b,
+      #boot small {
+        animation: splash-text 0.8s 0.9s ease-out both;
+      }
+      /* Ícone animado (também usado pelo <Splash>): o cromo entra a rodar, a bola cai do cimo
+         do ecrã, dá dois saltos e fica a girar. Cerca de 3,3 s (INTRO_MS em src/lib/boot.ts). */
+      .splash-art {
+        position: relative;
+        width: 220px;
+        height: 220px;
+      }
+      .splash-art img {
+        position: absolute;
+        display: block;
+      }
+      .splash-card {
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        animation: splash-card 1s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+      .splash-ball {
+        left: 43.75%;
+        top: 45.7%;
+        width: 47.66%;
+        height: 47.66%;
+        animation: splash-drop 2.5s 0.8s both;
+      }
+      @keyframes splash-card {
+        from {
+          transform: translate(-25%, 15%) rotate(-28deg) scale(0.6);
+          opacity: 0;
+        }
+      }
+      @keyframes splash-text {
+        from {
+          transform: translateY(8px);
+          opacity: 0;
+        }
+      }
+      @keyframes splash-drop {
+        0% {
+          transform: translateY(-100vh);
+          animation-timing-function: cubic-bezier(0.45, 0, 1, 0.6);
+        }
+        44% {
+          transform: translateY(0) scale(1.06, 0.92);
+          animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1);
+        }
+        64% {
+          transform: translateY(-34%);
+          animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5);
+        }
+        80% {
+          transform: translateY(0) scale(1.03, 0.96);
+          animation-timing-function: cubic-bezier(0, 0.5, 0.5, 1);
+        }
+        90% {
+          transform: translateY(-10%);
+          animation-timing-function: cubic-bezier(0.5, 0, 1, 0.5);
+        }
+        100% {
+          transform: translateY(0);
+        }
+      }
+      /* Depois da primeira vez: ícone já no lugar (a bola continua a girar). */
+      .splash-still img {
+        animation: none;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .splash-card,
+        .splash-ball,
+        #boot b,
+        #boot small {
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status" aria-live="polite">
+      <div class="splash-art">
+        <img class="splash-card" src="/splash-card.svg" alt="" />
+        <img class="splash-ball" src="/splash-ball.svg" alt="" />
+      </div>
+      <b>Caderneta <span>FC</span></b>
+      <small>A carregar…</small>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<!-- Ecrã de arranque: os cromos do ícone (a bola é splash-ball.svg, animada no index.html). -->
+<g transform="translate(272 232) rotate(12)">
+    <rect x="-118" y="-155" width="236" height="310" rx="30" fill="#2EE6C855"/>
+    
+  </g>
+  <g transform="translate(210 240) rotate(-8)">
+    <rect x="-118" y="-155" width="236" height="310" rx="30" fill="#00F59B"/>
+    <g transform="translate(0 -40)">
+  <g fill="none" stroke="#03140C" stroke-width="26" stroke-linecap="butt" stroke-linejoin="miter">
+    <path d="M-84 52 V-50 H-30 M-84 -2 H-38"/>
+    <path d="M78 -30 A44 50 0 1 0 78 30"/>
+  </g></g>
+  </g>
+</svg>

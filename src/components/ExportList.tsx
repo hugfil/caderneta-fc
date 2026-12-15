@@ -5,7 +5,7 @@ import { canShare, copyText, shareText } from '../lib/share'
 import { exportText, type ExportMode } from '../lib/stats'
 import { Button } from './Button'
 import { Segmented } from './Segmented'
-import { Toast } from './Toast'
+import { Toast, type ToastTone } from './Toast'
 
 const KEY = 'cfc:exportMode'
 
@@ -14,14 +14,14 @@ export function ExportList({ album, counts }: { album: Album; counts: Counts }) 
   const [mode, setModeState] = useState<ExportMode>(
     () => (localStorage.getItem(KEY) as ExportMode | null) ?? 'both',
   )
-  const [toast, setToast] = useState<{ key: number; title: string } | null>(null)
+  const [toast, setToast] = useState<{ key: number; title: string; tone: ToastTone } | null>(null)
   const text = useMemo(() => exportText(album, counts, mode), [album, counts, mode])
 
   const setMode = (m: ExportMode) => {
     setModeState(m)
     localStorage.setItem(KEY, m)
   }
-  const say = (title: string) => setToast({ key: Date.now(), title })
+  const say = (title: string, tone: ToastTone = 'ok') => setToast({ key: Date.now(), title, tone })
 
   return (
     <div className="flex flex-col gap-3">
@@ -40,7 +40,7 @@ export function ExportList({ album, counts }: { album: Album; counts: Counts }) 
       <div className="flex gap-2">
         <Button
           onClick={async () =>
-            say((await copyText(text)) ? 'Lista copiada' : 'Não deu para copiar')
+            (await copyText(text)) ? say('Lista copiada') : say('Não deu para copiar', 'err')
           }
         >
           <Copy size={18} /> Copiar
@@ -49,7 +49,7 @@ export function ExportList({ album, counts }: { album: Album; counts: Counts }) 
           variant="pri"
           onClick={async () => {
             const r = await shareText(text)
-            if (r === 'whatsapp') say('A abrir o WhatsApp…')
+            if (r === 'whatsapp') say('A abrir o WhatsApp…', 'info')
           }}
         >
           <Share size={18} /> {canShare() ? 'Partilhar' : 'WhatsApp'}
@@ -61,7 +61,13 @@ export function ExportList({ album, counts }: { album: Album; counts: Counts }) 
           : 'Neste browser abre o WhatsApp. Para Telegram ou email, usa Copiar.'}
       </p>
       {toast && (
-        <Toast key={toast.key} title={toast.title} duration={2500} onClose={() => setToast(null)} />
+        <Toast
+          key={toast.key}
+          title={toast.title}
+          tone={toast.tone}
+          duration={2500}
+          onClose={() => setToast(null)}
+        />
       )}
     </div>
   )

@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Delete, Mic, MicOff, Plus, Undo2, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, Delete, Mic, MicOff, Plus, Undo2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Toast } from '../components/Toast'
@@ -9,7 +9,7 @@ import {
   buildIndex,
   classifyPack,
   lookup,
-  parseSpoken,
+  pickSpoken,
   summarize,
   summaryText,
   type Classified,
@@ -150,6 +150,13 @@ function PackEditor({
   const [input, setInput] = useState('')
   const [dupWarn, setDupWarn] = useState<string | null>(null)
   const [voiceMiss, setVoiceMiss] = useState<string[]>([])
+  /** O que o ditado ouviu por último (mostrado uns segundos, para se perceber um engano). */
+  const [heard, setHeard] = useState<{ text: string; numbers: string[] } | null>(null)
+  useEffect(() => {
+    if (!heard) return
+    const t = setTimeout(() => setHeard(null), 6000)
+    return () => clearTimeout(t)
+  }, [heard])
   const [toast, setToast] = useState<
     { kind: 'saved'; pack: Pack; text: string } | { kind: 'undone' } | null
   >(null)
@@ -258,9 +265,11 @@ function PackEditor({
   // Ditado: cada número reconhecido entra logo na saqueta (repetidos incluídos).
   const speech = useSpeech(
     useCallback(
-      (text: string) => {
+      (alts: string[]) => {
         const misses: string[] = []
-        for (const said of parseSpoken(text, state.current.index.prefixes)) {
+        const best = pickSpoken(alts, state.current.index)
+        setHeard(best)
+        for (const said of best.numbers) {
           const r = lookup(said, state.current.index)
           if (r.state === 'exact') push(r.sticker.n)
           else misses.push(said)
@@ -416,8 +425,25 @@ function PackEditor({
             </div>
           )}
           {speech.listening && !speech.error && (
-            <p className="mb-2 text-center text-[12px] font-semibold text-pri">
-              A ouvir… diz os números um a um.
+            <p
+              className="mb-2 flex flex-wrap items-center justify-center gap-x-1.5 text-center text-[12px] leading-5 font-semibold text-pri"
+              aria-live="polite"
+            >
+              {heard ? (
+                <>
+                  <span>
+                    Ouvi: <span className="text-tx">«{heard.text}»</span>
+                  </span>
+                  {heard.numbers.length > 0 && (
+                    <>
+                      <ArrowRight size={14} strokeWidth={2.5} aria-label="deu" />
+                      <span>{heard.numbers.map((n) => `#${n}`).join(' ')}</span>
+                    </>
+                  )}
+                </>
+              ) : (
+                'A ouvir… diz os números um a um.'
+              )}
             </p>
           )}
 
@@ -475,6 +501,7 @@ function PackEditor({
         <Toast
           position="top-[calc(env(safe-area-inset-top)+60px)]"
           title="Saqueta desfeita"
+          tone="info"
           duration={3000}
           onClose={() => setToast((t) => (t?.kind === 'undone' ? null : t))}
         />

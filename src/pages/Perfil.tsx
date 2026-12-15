@@ -25,15 +25,16 @@ import { useOnline } from '../components/useOnline'
 import { useAlbums } from '../data/useAlbums'
 import { albumBadge, progress, type Album, type Progress } from '../lib/album'
 import { useInstall } from '../lib/install'
-import { achievements } from '../lib/stats'
+import { useAchievements } from '../data/useAchievements'
+import { visibleAchievements } from '../lib/stats'
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { reportError } from '../lib/status'
 import { AVATAR_SPEC } from '../lib/image'
 
 export function Perfil() {
   const { user, isAdmin, signOut } = useAuth()
-  const { album, collection, profile } = useUserData()
-  const ach = album ? achievements(album, collection?.counts ?? {}) : []
+  const { album, profile } = useUserData()
+  const ach = visibleAchievements(useAchievements())
   const achDone = ach.filter((a) => a.done).length
   const [editOpen, setEditOpen] = useState(false)
 
