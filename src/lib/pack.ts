@@ -308,12 +308,19 @@ export function parseSpoken(text: string, prefixes: string[] = []): string[] {
   return out
 }
 
+/** A mesma leitura com os algarismos separados juntos ("1 2 3" → "123"). */
+export function joinDigits(text: string) {
+  return text.replace(/(\d)[^\p{L}\d]+(?=\d)/gu, '$1')
+}
+
 /**
  * Entre as leituras do ditado (a mais provável primeiro), escolhe a primeira em que todos os
- * números existem nesta caderneta; se nenhuma servir por inteiro, fica a primeira.
+ * números existem nesta caderneta. Alguns telemóveis escrevem "123" como "1 2 3": cada leitura
+ * conta também com os algarismos juntos, a seguir à original. Se nenhuma servir, fica a primeira.
  */
 export function pickSpoken(alternatives: string[], index: PackIndex) {
-  const read = alternatives.map((text) => ({ text, numbers: parseSpoken(text, index.prefixes) }))
+  const texts = [...new Set(alternatives.flatMap((t) => [t, joinDigits(t)]))]
+  const read = texts.map((text) => ({ text, numbers: parseSpoken(text, index.prefixes) }))
   return (
     read.find(
       (r) => r.numbers.length && r.numbers.every((n) => lookup(n, index).state === 'exact'),

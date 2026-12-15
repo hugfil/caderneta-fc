@@ -151,10 +151,10 @@ function PackEditor({
   const [dupWarn, setDupWarn] = useState<string | null>(null)
   const [voiceMiss, setVoiceMiss] = useState<string[]>([])
   /** O que o ditado ouviu por último (mostrado uns segundos, para se perceber um engano). */
-  const [heard, setHeard] = useState('')
+  const [heard, setHeard] = useState<{ text: string; numbers: string[] } | null>(null)
   useEffect(() => {
     if (!heard) return
-    const t = setTimeout(() => setHeard(''), 6000)
+    const t = setTimeout(() => setHeard(null), 6000)
     return () => clearTimeout(t)
   }, [heard])
   const [toast, setToast] = useState<
@@ -268,7 +268,7 @@ function PackEditor({
       (alts: string[]) => {
         const misses: string[] = []
         const best = pickSpoken(alts, state.current.index)
-        setHeard(best.text)
+        setHeard(best)
         for (const said of best.numbers) {
           const r = lookup(said, state.current.index)
           if (r.state === 'exact') push(r.sticker.n)
@@ -428,7 +428,10 @@ function PackEditor({
             <p className="mb-2 text-center text-[12px] font-semibold text-pri" aria-live="polite">
               {heard ? (
                 <>
-                  Ouvi: <span className="text-tx">«{heard}»</span>
+                  Ouvi: <span className="text-tx">«{heard.text}»</span>
+                  {heard.numbers.length > 0 && (
+                    <> → {heard.numbers.map((n) => `#${n}`).join(' ')}</>
+                  )}
                 </>
               ) : (
                 'A ouvir… diz os números um a um.'

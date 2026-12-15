@@ -7,6 +7,7 @@ import {
   lookup,
   packWhen,
   parseSpoken,
+  joinDigits,
   pickSpoken,
   rangeText,
   summarize,
@@ -116,6 +117,18 @@ describe('escolher a leitura do ditado', () => {
     expect(pickSpoken(['1 1 2000', '112'], index)).toEqual({ text: '112', numbers: ['112'] })
     expect(pickSpoken(['112 e 45', '112 E45'], index).numbers).toEqual(['112', '45'])
   })
+  it('junta algarismos separados quando só assim o número existe', () => {
+    expect(joinDigits('1 2 3')).toBe('123')
+    expect(joinDigits('1\u2009 1\u202f2')).toBe('112')
+    // Numa caderneta de 100 a 200, "1 2 3" só pode ser o 123.
+    const big = buildIndex({
+      stickers: Array.from({ length: 101 }, (_, i) => st(String(100 + i))),
+    })
+    expect(pickSpoken(['1 2 3'], big)).toEqual({ text: '123', numbers: ['123'] })
+    // Se os algarismos separados existem, fica a leitura original.
+    expect(pickSpoken(['1 2 3'], index).numbers).toEqual(['1', '2', '3'])
+  })
+
   it('sem nenhuma leitura certa, fica a mais provável', () => {
     expect(pickSpoken(['999', '998'], index)).toEqual({ text: '999', numbers: ['999'] })
     expect(pickSpoken([], index)).toEqual({ text: '', numbers: [] })
