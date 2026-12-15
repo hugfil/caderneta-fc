@@ -130,8 +130,11 @@ export function ClubBadge({
   pattern,
   image,
   accent = false,
+  fit = false,
   className = 'size-9 text-[13px]',
 }: {
+  /** Encolhe textos compridos (ex.: "26/27") para caberem no quadrado sem partir. */
+  fit?: boolean
   label: ReactNode
   /** Logo (data URL): fica centrado por cima da cor e a sigla passa a só ser lida em voz alta. */
   image?: string | null
@@ -173,6 +176,13 @@ export function ClubBadge({
           />
           <span className="sr-only">{label}</span>
         </>
+      ) : fit && typeof label === 'string' && label.length > 3 ? (
+        <span
+          className="tracking-normal whitespace-nowrap"
+          style={{ fontSize: label.length > 4 ? '0.72em' : '0.84em' }}
+        >
+          {label}
+        </span>
       ) : (
         label
       )}

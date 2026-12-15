@@ -66,6 +66,8 @@ export interface AlbumData {
   stickers: Sticker[]
   totalStickers: number
   version: number
+  /** Texto do emblema escrito à mão (até 5 caracteres); vazio = automático (albumBadge). */
+  badge?: string
   /** Imagem da caderneta (data URL, até 12 KB); sem ela mostra-se o texto de albumBadge. */
   icon?: string
   /**
@@ -156,8 +158,18 @@ export function newAlbumId(name: string) {
   return `${slugify(name) || 'caderneta'}-${rand}`
 }
 
-/** Sigla curta para o "emblema" da caderneta (ex.: "Liga 2026/27" → "27"). */
-export function albumBadge(a: Pick<AlbumData, 'name' | 'season'>) {
+/**
+ * Texto do "emblema" da caderneta quando não tem imagem. Por ordem:
+ * texto escrito à mão no editor; época (ex.: "2026/2027", "2026-27" → "26/27");
+ * ano solto (ex.: "Mundial 2026" → "26"); iniciais do nome (ex.: "Taça da Liga" → "TDL").
+ */
+export function albumBadge(a: Pick<AlbumData, 'name' | 'season' | 'badge'>) {
+  const manual = a.badge?.trim()
+  if (manual) return manual.slice(0, BADGE_MAX)
+  for (const text of [a.season, a.name]) {
+    const season = text?.match(/(?:\d{2})?(\d{2})\s*[/\-–]\s*(?:\d{2})?(\d{2})(?!\d)/)
+    if (season) return `${season[1]}/${season[2]}`
+  }
   const year = (a.season || a.name).match(/(\d{2})(?!.*\d)/)
   if (year) return year[1]
   return (
@@ -169,6 +181,9 @@ export function albumBadge(a: Pick<AlbumData, 'name' | 'season'>) {
       .toUpperCase() || '?'
   )
 }
+
+/** Tamanho máximo do texto do emblema da caderneta (cabe "26/27"). */
+export const BADGE_MAX = 5
 
 export function rangeLabel(stickers: Sticker[]) {
   if (stickers.length === 0) return ''

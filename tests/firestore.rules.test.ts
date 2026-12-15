@@ -207,6 +207,8 @@ describe('admin', () => {
       setDoc(doc(db, 'albums/x'), { ...album('draft'), icon: icon + 'A'.repeat(600) }),
     )
     await assertFails(setDoc(doc(db, 'albums/x'), { ...album('draft'), logos: {} }))
+    await assertSucceeds(setDoc(doc(db, 'albums/x'), { ...album('draft'), badge: '26/27' }))
+    await assertFails(setDoc(doc(db, 'albums/x'), { ...album('draft'), badge: '2026/27' }))
   })
 
   it('só elimina rascunhos', async () => {
