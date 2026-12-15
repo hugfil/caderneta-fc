@@ -276,7 +276,8 @@ function WhatsappSheet({ onClose }: { onClose: () => void }) {
           <span
             className={`flex h-12 items-center rounded border bg-s1 ${error ? 'border-red' : 'border-line focus-within:border-pri'}`}
           >
-            <span className="pl-3 text-[15px] text-tx2" aria-hidden>
+            <span className="flex items-center gap-1.5 pl-3 text-[15px] text-tx2" aria-hidden>
+              <FlagPT />
               +351
             </span>
             <input
@@ -325,6 +326,23 @@ function WhatsappSheet({ onClose }: { onClose: () => void }) {
         )}
       </div>
     </Sheet>
+  )
+}
+
+/** Bandeira de Portugal (desenhada, porque as bandeiras em emoji não aparecem no Windows). */
+function FlagPT() {
+  return (
+    <svg viewBox="0 0 30 20" className="h-4 w-6 shrink-0 overflow-hidden rounded-[3px]">
+      <rect width="12" height="20" fill="#046a38" />
+      <rect x="12" width="18" height="20" fill="#da291c" />
+      <circle cx="12" cy="10" r="4.6" fill="none" stroke="#ffe900" strokeWidth="1.4" />
+      <path
+        d="M9.8 7.4h4.4v3.4a2.2 2.2 0 0 1-4.4 0z"
+        fill="#fff"
+        stroke="#da291c"
+        strokeWidth=".8"
+      />
+    </svg>
   )
 }
 
