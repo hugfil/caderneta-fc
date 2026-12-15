@@ -49,7 +49,8 @@ export function StickerSheet({
   return (
     <Sheet open onClose={onClose} label={`Cromo ${sticker.n}`}>
       <div className="flex items-start gap-3">
-        <div className="pointer-events-none">
+        {/* Espaço em cima e à direita para a pastilha "+N" não ficar cortada pelo scroll. */}
+        <div className="pointer-events-none pt-2 pr-1">
           <Tile
             sticker={sticker}
             count={count}
