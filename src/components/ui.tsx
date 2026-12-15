@@ -178,7 +178,7 @@ export function ClubBadge({
           <img
             src={image}
             alt=""
-            className="absolute inset-[11%] size-[78%] object-contain"
+            className="absolute inset-[5%] size-[90%] object-contain"
             draggable={false}
           />
           <span className="sr-only">{label}</span>

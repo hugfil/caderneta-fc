@@ -185,7 +185,7 @@ export function Caderneta() {
                   <img
                     src={album.logos[g.section.id]}
                     alt=""
-                    className="size-[18px] object-contain"
+                    className="size-[21px] object-contain"
                   />
                 </span>
               ) : (
