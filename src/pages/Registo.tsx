@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Delete, Mic, MicOff, Plus, Undo2, X } from 'lucide-react'
+import { AlertTriangle, ArrowRight, Check, Delete, Mic, MicOff, Plus, Undo2, X } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Toast } from '../components/Toast'
@@ -425,12 +425,20 @@ function PackEditor({
             </div>
           )}
           {speech.listening && !speech.error && (
-            <p className="mb-2 text-center text-[12px] font-semibold text-pri" aria-live="polite">
+            <p
+              className="mb-2 flex flex-wrap items-center justify-center gap-x-1.5 text-center text-[12px] leading-5 font-semibold text-pri"
+              aria-live="polite"
+            >
               {heard ? (
                 <>
-                  Ouvi: <span className="text-tx">«{heard.text}»</span>
+                  <span>
+                    Ouvi: <span className="text-tx">«{heard.text}»</span>
+                  </span>
                   {heard.numbers.length > 0 && (
-                    <> → {heard.numbers.map((n) => `#${n}`).join(' ')}</>
+                    <>
+                      <ArrowRight size={14} strokeWidth={2.5} aria-label="deu" />
+                      <span>{heard.numbers.map((n) => `#${n}`).join(' ')}</span>
+                    </>
                   )}
                 </>
               ) : (
