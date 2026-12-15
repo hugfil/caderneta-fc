@@ -6,7 +6,7 @@ import bragaLogo from '../assets/sc-braga.webp'
 const TYPES = defaultTypes()
 const type = (id: string) => TYPES.find((t) => t.id === id)
 
-/** Cores do SC Braga, para a risca do cromo da série especial. */
+/** Cores do SC Braga, para a risca de cor dos cromos. */
 const BRAGA: Section = {
   id: 'SCB',
   name: 'SC Braga',
@@ -39,7 +39,8 @@ const sticker = (n: string, name: string, pos: string, t: string): Sticker => ({
  * Ilustração da página de entrada: um leque de três cromos do SC Braga desenhados com o próprio
  * cromo da grelha (components/Tile.tsx), para ficar sempre igual ao da caderneta, todos do mesmo
  * tamanho e na proporção de um cromo real. Em falta (Moutinho, com a coroa e a risca sem cor), o emblema com brilho holográfico
- * e um Megacraques dourado repetido (Ricardo Horta). Decorativa: fora da acessibilidade e do foco.
+ * e o Ricardo Horta colado e repetido, no verde de um cromo normal (com a estrela e a risca do
+ * clube), para não ficar dourado como o emblema. Decorativa: fora da acessibilidade e do foco.
  */
 export function LoginArt({ className = '' }: { className?: string }) {
   return (
@@ -48,7 +49,7 @@ export function LoginArt({ className = '' }: { className?: string }) {
       inert
       className={`relative mx-auto h-[156px] w-full max-w-[310px] ${className}`}
     >
-      <Card style={{ top: 18, left: 8, rotate: '-10deg' }}>
+      <Card style={{ top: 18, left: 'calc(50% - 137px)', rotate: '-10deg' }}>
         <Tile
           sticker={sticker('8', 'João Moutinho', 'MC', DEFAULT_TYPE)}
           count={0}
@@ -57,11 +58,10 @@ export function LoginArt({ className = '' }: { className?: string }) {
           tall
         />
       </Card>
-      <Card style={{ top: 18, right: 8, rotate: '10deg' }}>
+      <Card style={{ top: 18, right: 'calc(50% - 137px)', rotate: '10deg' }}>
         <Tile
-          sticker={sticker('21', 'Ricardo Horta', 'MO', 'megacraques')}
+          sticker={sticker('21', 'Ricardo Horta', 'MO', DEFAULT_TYPE)}
           count={2}
-          type={type('megacraques')}
           club={BRAGA}
           icon="star"
           tall
