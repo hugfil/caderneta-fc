@@ -87,8 +87,10 @@ export async function deleteAccount(user: User) {
   const trades = await getDocs(
     query(collection(db, 'trades'), where('participants', 'array-contains', uid)),
   )
-  for (const t of trades.docs)
+  for (const t of trades.docs) {
     if (t.get(`contacts.${uid}`)) await updateDoc(t.ref, { [`contacts.${uid}`]: deleteField() })
+    await deleteDoc(doc(t.ref, 'contacts', uid)).catch(() => undefined)
+  }
   await deleteDoc(doc(db, 'users', uid))
   await deleteUser(user)
   for (const key of Object.keys(localStorage))

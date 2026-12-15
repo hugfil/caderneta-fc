@@ -18,6 +18,7 @@ import {
   setDoc,
   updateDoc,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, it } from 'vitest'
 
@@ -433,6 +434,49 @@ describe('propostas de troca', () => {
     await assertSucceeds(
       updateDoc(doc(as(GUEST), 'trades/t2'), { 'contacts.amigo': deleteField() }),
     )
+  })
+
+  it('WhatsApp à parte: quem propõe grava ao enviar, o outro só lê depois de aceite', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/amigo'), {
+        whatsapp: '351912345678',
+        whatsappAdultAt: new Date(),
+      })
+      await setDoc(doc(ctx.firestore(), 'users/outro'), {
+        whatsapp: '351934567890',
+        whatsappAdultAt: new Date(),
+      })
+    })
+    // Proposta e contacto na mesma escrita.
+    const g = as(GUEST)
+    const batch = writeBatch(g)
+    batch.set(doc(g, 'trades/w1'), newTrade())
+    batch.set(doc(g, 'trades/w1/contacts/amigo'), { whatsapp: '351912345678' })
+    await assertSucceeds(batch.commit())
+    // Número diferente do perfil, ou em nome de outro: não.
+    await assertFails(setDoc(doc(g, 'trades/w1/contacts/amigo'), { whatsapp: '351900000000' }))
+    await assertFails(setDoc(doc(g, 'trades/w1/contacts/outro'), { whatsapp: '351934567890' }))
+    // Pendente: o destinatário ainda não lê; o próprio sim.
+    const o = as(OTHER)
+    await assertFails(getDoc(doc(o, 'trades/w1/contacts/amigo')))
+    await assertFails(getDocs(collection(o, 'trades/w1/contacts')))
+    await assertSucceeds(getDoc(doc(g, 'trades/w1/contacts/amigo')))
+    // Aceite: lê logo, e grava o seu.
+    await assertSucceeds(
+      updateDoc(doc(o, 'trades/w1'), { status: 'accepted', updatedAt: serverTimestamp() }),
+    )
+    await assertSucceeds(getDoc(doc(o, 'trades/w1/contacts/amigo')))
+    await assertSucceeds(getDocs(collection(o, 'trades/w1/contacts')))
+    await assertSucceeds(setDoc(doc(o, 'trades/w1/contacts/outro'), { whatsapp: '351934567890' }))
+    // Quem não participa nunca lê.
+    await assertFails(getDoc(doc(as(ADMIN), 'trades/w1/contacts/amigo')))
+    // Depois de acabar não se grava, mas cada um apaga o seu.
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'trades/w1'), { status: 'completed' })
+    })
+    await assertFails(setDoc(doc(g, 'trades/w1/contacts/amigo'), { whatsapp: '351912345678' }))
+    await assertFails(deleteDoc(doc(g, 'trades/w1/contacts/outro')))
+    await assertSucceeds(deleteDoc(doc(g, 'trades/w1/contacts/amigo')))
   })
 
   it('não se confirma receção de uma proposta por aceitar, e nunca se apaga', async () => {
