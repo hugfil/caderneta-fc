@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { toAlbum, type Sticker } from './album'
 import {
+  addRejected,
   balanceText,
+  hiddenUids,
+  wasRejected,
   countsAfterTrade,
   initials,
   listingLists,
@@ -176,5 +179,34 @@ describe('initials', () => {
   })
   it('sem nada, mostra ?', () => {
     expect(initials('')).toBe('?')
+  })
+})
+
+describe('contra abusos', () => {
+  it('esconde quem bloqueei e quem me bloqueou', () => {
+    const b = (blocker: string, blocked: string) => ({
+      blocker,
+      blocked,
+      blockedName: blocked,
+      createdAt: null,
+    })
+    expect([...hiddenUids([b('eu', 'ana'), b('rui', 'eu')], 'eu')].sort()).toEqual(['ana', 'rui'])
+  })
+
+  it('uma proposta igual a uma recusada (por qualquer ordem) conta como repetida', () => {
+    const r = [{ give: ['1', '2'], get: ['3'] }]
+    expect(wasRejected(r, ['2', '1'], ['3'])).toBe(true)
+    expect(wasRejected(r, ['1'], ['3'])).toBe(false)
+    expect(wasRejected(r, ['1', '2'], ['3', '4'])).toBe(false)
+    expect(wasRejected(r, ['3'], ['1', '2'])).toBe(false)
+    expect(wasRejected([], ['1'], ['3'])).toBe(false)
+  })
+
+  it('guarda só as últimas 20 recusas', () => {
+    const many = Array.from({ length: 20 }, (_, i) => ({ give: [`${i}`], get: [] }))
+    const next = addRejected(many, { give: ['x'], get: [] })
+    expect(next).toHaveLength(20)
+    expect(next[0].give).toEqual(['1'])
+    expect(next[19].give).toEqual(['x'])
   })
 })

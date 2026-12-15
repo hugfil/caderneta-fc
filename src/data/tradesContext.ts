@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Listing, Trade } from '../lib/trades'
+import type { Block, Listing, Trade } from '../lib/trades'
 
 export interface ListingsState {
   albumId: string
@@ -25,6 +25,13 @@ export interface TradesState {
   cancel: (trade: Trade) => Promise<void>
   /** "Recebi os cromos": numa transação atualiza a minha caderneta e marca o meu lado. */
   confirmReceived: (trade: Trade) => Promise<void>
+  /** Bloqueios em que entro (os que fiz e os que me fizeram). Em tempo real. */
+  blocks: Block[]
+  /** Pessoas com quem não troco (bloqueei ou me bloquearam): saem das Sugestões. */
+  hidden: Set<string>
+  /** Bloqueia: recusa as propostas pendentes dessa pessoa e cancela as minhas para ela. */
+  block: (uid: string, name: string) => Promise<void>
+  unblock: (uid: string) => Promise<void>
 }
 
 export const TradesContext = createContext<TradesState | null>(null)

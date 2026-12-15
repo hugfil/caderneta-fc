@@ -21,13 +21,19 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useAuth } from '../auth/context'
 import { db } from '../lib/firebase'
 import {
+  addRejected,
+  blockId,
   countsAfterTrade,
+  hiddenUids,
   listingId,
   listingLists,
   listsKey,
   mySide,
   needsMe,
+  rejectionId,
+  type Block,
   type Listing,
+  type RejectedTrade,
   type Trade,
 } from '../lib/trades'
 import { useUserData } from './context'
@@ -245,11 +251,87 @@ export function TradesProvider({ children }: { children: ReactNode }) {
   )
 
   const respond = useCallback(async (t: Trade, accept: boolean) => {
-    await updateDoc(doc(db, 'trades', t.id), {
-      status: accept ? 'accepted' : 'rejected',
-      updatedAt: serverTimestamp(),
+    const tradeRef = doc(db, 'trades', t.id)
+    if (accept) {
+      await updateDoc(tradeRef, { status: 'accepted', updatedAt: serverTimestamp() })
+      return
+    }
+    // Recusar: na mesma escrita, a proposta entra na lista das recusadas, para quem a fez não a
+    // poder repetir igual (as regras confirmam que é a mesma). Transação: precisa da lista atual.
+    const rejRef = doc(db, 'tradeRejections', rejectionId(t.albumId, t.fromUid, t.toUid))
+    await runTransaction(db, async (tx) => {
+      const snap = await tx.get(rejRef)
+      const prev = (snap.exists() ? snap.get('rejected') : null) as RejectedTrade[] | null
+      tx.update(tradeRef, { status: 'rejected', updatedAt: serverTimestamp() })
+      tx.set(rejRef, {
+        albumId: t.albumId,
+        fromUid: t.fromUid,
+        toUid: t.toUid,
+        tradeId: t.id,
+        rejected: addRejected(prev ?? [], t),
+      })
     })
   }, [])
+
+  // --- Bloqueios (os que fiz e os que me fizeram), em tempo real ----------------
+  const [blocksBy, setBlocksBy] = useState<Block[]>([])
+  const [blocksOn, setBlocksOn] = useState<Block[]>([])
+  useEffect(() => {
+    const toBlock = (d: DocumentData): Block => ({
+      blocker: d.blocker,
+      blocked: d.blocked,
+      blockedName: d.blockedName || 'Convidado',
+      createdAt: toDate(d.createdAt),
+    })
+    const follow = (field: 'blocker' | 'blocked', set: (b: Block[]) => void) =>
+      onSnapshot(
+        query(collection(db, 'blocks'), where(field, '==', uid)),
+        (snap) => set(snap.docs.map((d) => toBlock(d.data({ serverTimestamps: 'estimate' })))),
+        (err) => reportError('Bloqueios', err),
+      )
+    const a = follow('blocker', setBlocksBy)
+    const b = follow('blocked', setBlocksOn)
+    return () => {
+      a()
+      b()
+    }
+  }, [uid])
+
+  const block = useCallback(
+    async (other: string, name: string) => {
+      const batch = writeBatch(db)
+      batch.set(doc(db, 'blocks', blockId(uid, other)), {
+        blocker: uid,
+        blocked: other,
+        blockedName: name.slice(0, 100),
+        createdAt: serverTimestamp(),
+      })
+      // As propostas pendentes entre os dois acabam: as dele recusadas, as minhas canceladas. As
+      // trocas já combinadas continuam (podem cancelar-se em Propostas).
+      for (const t of trades ?? []) {
+        if (t.status !== 'pending') continue
+        if (t.fromUid === other && t.toUid === uid)
+          batch.update(doc(db, 'trades', t.id), {
+            status: 'rejected',
+            updatedAt: serverTimestamp(),
+          })
+        else if (t.fromUid === uid && t.toUid === other)
+          batch.update(doc(db, 'trades', t.id), {
+            status: 'cancelled',
+            updatedAt: serverTimestamp(),
+          })
+      }
+      await batch.commit()
+    },
+    [uid, trades],
+  )
+
+  const unblock = useCallback(
+    async (other: string) => {
+      await deleteDoc(doc(db, 'blocks', blockId(uid, other)))
+    },
+    [uid],
+  )
 
   // Com o WhatsApp ligado no Perfil, ele fica sozinho em trades/{id}/contacts/{uid} de cada troca
   // pendente ou combinada (o outro só o lê depois de aceite) e é sempre o do Perfil: se o mudei,
@@ -349,6 +431,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     const list = (trades ?? []).map((t) =>
       contacts[t.id] ? { ...t, contacts: { ...t.contacts, ...contacts[t.id] } } : t,
     )
+    const blocks = [...blocksBy, ...blocksOn]
     return {
       trades: list,
       tradesLoading: trades === null,
@@ -361,6 +444,10 @@ export function TradesProvider({ children }: { children: ReactNode }) {
       respond,
       cancel,
       confirmReceived,
+      blocks,
+      hidden: hiddenUids(blocks, uid),
+      block,
+      unblock,
     }
   }, [
     trades,
@@ -374,6 +461,10 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     respond,
     cancel,
     confirmReceived,
+    blocksBy,
+    blocksOn,
+    block,
+    unblock,
   ])
 
   return <TradesContext.Provider value={value}>{children}</TradesContext.Provider>

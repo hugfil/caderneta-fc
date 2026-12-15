@@ -68,6 +68,11 @@ export function Privacidade() {
               envolvidos.
             </li>
             <li>
+              <b className="text-tx">Bloqueios e propostas recusadas:</b> quem bloqueaste, e os
+              cromos das últimas propostas que recusaste a cada pessoa, para não te voltar a propor
+              o mesmo. Só tu e essa pessoa os podem ler, e saem quando eliminas a conta.
+            </li>
+            <li>
               <b className="text-tx">WhatsApp (só se o puseres, e só para maiores de 16):</b> fica
               no teu perfil. Só o vê quem tem uma troca combinada contigo, depois de a proposta ser
               aceite. Sai da troca quando ela acaba e quando o apagas.
