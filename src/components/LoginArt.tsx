@@ -1,87 +1,87 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { DEFAULT_TYPE, defaultTypes, type Section, type Sticker } from '../lib/album'
 import { Tile } from './Tile'
+import bragaLogo from '../assets/sc-braga.webp'
 
 const TYPES = defaultTypes()
 const type = (id: string) => TYPES.find((t) => t.id === id)
 
-/** Clube fictício, só para a risca de cor do cromo da série especial. */
-const CLUB: Section = {
-  id: 'FC',
-  name: 'Clube',
-  color: '#e11d48',
+/** Cores do SC Braga, para a risca do cromo da série especial. */
+const BRAGA: Section = {
+  id: 'SCB',
+  name: 'SC Braga',
+  color: '#d4001a',
   color2: '#ffffff',
   pattern: 'v',
   range: null,
 }
 
-const sticker = (n: string, name: string, pos: string, t: string, section = 'FC'): Sticker => ({
+const sticker = (n: string, name: string, pos: string, t: string): Sticker => ({
   n,
   name,
   pos,
-  section,
+  section: 'SCB',
   type: t,
   rarity: 0,
 })
 
 /**
- * Ilustração da página de entrada: um leque de três cromos desenhados com o próprio cromo da
- * grelha (components/Tile.tsx), para ficar sempre igual ao da caderneta. Mostra os estados
- * (falta, tenho, repetido) e uma série especial com a cor e o ícone do tipo. Decorativa: fica
- * fora da árvore de acessibilidade e do foco.
+ * Ilustração da página de entrada: um leque de três cromos do SC Braga desenhados com o próprio
+ * cromo da grelha (components/Tile.tsx), para ficar sempre igual ao da caderneta, todos do mesmo
+ * tamanho e na proporção de um cromo real. Em falta (Moutinho), o emblema com brilho holográfico
+ * e um Megacraques dourado repetido (Ricardo Horta). Decorativa: fora da acessibilidade e do foco.
  */
 export function LoginArt({ className = '' }: { className?: string }) {
   return (
     <div
       aria-hidden
       inert
-      className={`relative mx-auto h-[150px] w-full max-w-[310px] ${className}`}
+      className={`relative mx-auto h-[156px] w-full max-w-[310px] ${className}`}
     >
-      {/* Falta: tracejado. */}
-      <Card style={{ top: 22, left: 4, rotate: '-10deg' }}>
-        <Tile sticker={sticker('7', 'Rui Costa Neves', 'AV', DEFAULT_TYPE)} count={0} />
+      <Card style={{ top: 18, left: 8, rotate: '-10deg' }}>
+        <Tile sticker={sticker('8', 'João Moutinho', 'MC', DEFAULT_TYPE)} count={0} tall />
       </Card>
-      {/* Série especial repetida: cor e ícone do tipo, risca do clube e pastilha +1. */}
-      <Card style={{ top: 22, right: 4, rotate: '10deg' }}>
+      <Card style={{ top: 18, right: 8, rotate: '10deg' }}>
         <Tile
-          sticker={sticker('M3', 'Tiago Moreira', 'MC', 'megacraques')}
+          sticker={sticker('21', 'Ricardo Horta', 'MO', 'megacraques')}
           count={2}
           type={type('megacraques')}
-          club={CLUB}
+          club={BRAGA}
+          tall
         />
       </Card>
-      {/* Tenho: gradiente verde na diagonal. */}
       <Card
-        big
         style={{ top: 0, left: '50%', translate: '-50% 0' }}
-        className="z-10 drop-shadow-[0_18px_24px_var(--color-glow)]"
+        className="cfc-float z-10 drop-shadow-[0_18px_24px_var(--color-glow)]"
       >
-        <Tile sticker={sticker('10', 'João Pereira', 'MC', DEFAULT_TYPE)} count={1} />
+        <div className="relative overflow-hidden rounded-[10px]">
+          <Tile
+            sticker={sticker('1', 'SC Braga', '', 'emblema')}
+            count={1}
+            type={type('emblema')}
+            logo={bragaLogo}
+            tall
+          />
+          <span className="cfc-holo pointer-events-none absolute inset-0" />
+        </div>
       </Card>
     </div>
   )
 }
 
-/** Cromo em ponto grande: o da grelha tem ~66 px; aqui aparece ampliado (o do meio mais). */
+/** Cromo da grelha (66 px) ampliado: os três com o mesmo tamanho. */
 function Card({
-  big = false,
   style,
   className = '',
   children,
 }: {
-  big?: boolean
   style: CSSProperties
   className?: string
   children: ReactNode
 }) {
   return (
-    <div
-      style={style}
-      className={`pointer-events-none absolute ${big ? 'w-[102px]' : 'w-[90px]'} ${className}`}
-    >
-      <div className={`w-[66px] origin-top-left ${big ? 'scale-[1.55]' : 'scale-[1.36]'}`}>
-        {children}
-      </div>
+    <div style={style} className={`pointer-events-none absolute w-[92px] ${className}`}>
+      <div className="w-[66px] origin-top-left scale-[1.394]">{children}</div>
     </div>
   )
 }

@@ -12,7 +12,8 @@ function nameSize(name: string) {
 }
 
 /**
- * Cromo na grelha. O estado vê-se pela forma, não só pela cor (DESIGN_REFINADO.md):
+ * Cromo na grelha. Número no topo, nome ao meio e posição em baixo, mais pequena e suave.
+ * O estado vê-se pela forma, não só pela cor (DESIGN_REFINADO.md):
  * tracejado = falta, gradiente = tenho (verde; na cor do tipo quando o tipo se destaca, ex.:
  * dourado nos especiais), pastilha ciano = repetidos. Ao passar de "falta" a "tenho", enche-se na
  * diagonal, no sentido do gradiente. Nos tipos que ficam no clube, o ícone do tipo vai no canto;
@@ -25,6 +26,8 @@ export function Tile({
   size = 'md',
   type,
   club,
+  tall = false,
+  logo,
 }: {
   sticker: Sticker
   count: number
@@ -33,6 +36,10 @@ export function Tile({
   type?: StickerType
   /** Clube do jogador, para a risca de cor (só nas secções próprias). */
   club?: Section
+  /** Proporção de um cromo real (5:7), mais alto que o da grelha. */
+  tall?: boolean
+  /** Imagem (ex.: emblema do clube) no lugar do nome. */
+  logo?: string
 }) {
   const have = count > 0
   const marked = typeMarked(type)
@@ -64,31 +71,51 @@ export function Tile({
     have ? (count > 1 ? `tens ${count}, ${count - 1} repetidos` : 'tens') : 'em falta'
   }${marked && type ? `, ${type.name}` : ''}${club ? `, ${club.name}` : ''}`
 
+  // Com nome, o cromo tem três zonas fixas: número no topo, nome ao meio e posição em baixo,
+  // para que todos fiquem alinhados na grelha, seja qual for o tamanho do nome.
+  const stacked = showName || !!logo
+  const numSize =
+    size === 'lg'
+      ? 'text-[26px]'
+      : sticker.n.length > 3
+        ? 'text-[17px]'
+        : stacked
+          ? 'text-[19px]'
+          : 'text-[22px]'
+
   return (
     <button
       type="button"
       onClick={onClick}
       style={marked ? typeStyle(type) : undefined}
-      className={`relative flex aspect-[5/6] flex-col items-center justify-center rounded-[10px] px-1 transition-transform active:scale-95 ${marked ? 'cfc-type' : ''} ${box} ${filling ? 'cfc-fill' : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
+      className={`relative flex ${tall ? 'aspect-[5/7]' : 'aspect-[5/6]'} flex-col items-center rounded-[10px] px-1 transition-transform active:scale-95 ${stacked ? `justify-between pt-[5px] ${club ? 'pb-[9px]' : 'pb-[5px]'}` : 'justify-center'} ${marked ? 'cfc-type' : ''} ${box} ${filling ? 'cfc-fill' : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
     >
       <span
-        className={`font-d leading-none font-bold ${have ? (marked ? 'text-[var(--type-ink)]' : 'text-pri') : ''} ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : showName ? 'text-[20px]' : 'text-[22px]'}`}
+        className={`font-d leading-none font-bold ${have ? (marked ? 'text-[var(--type-ink)]' : 'text-pri') : ''} ${numSize}`}
       >
         {sticker.n}
       </span>{' '}
-      {showName && (
-        <span
-          className={`mt-[3px] line-clamp-2 w-full text-center leading-[1.15] font-semibold [overflow-wrap:anywhere] hyphens-auto ${nameSize(name)}`}
-        >
-          {name}
+      {stacked && (
+        <span className="flex min-h-0 w-full flex-1 items-center justify-center">
+          {logo ? (
+            <img src={logo} alt="" className="max-h-full w-[86%] object-contain" />
+          ) : (
+            <span
+              className={`line-clamp-2 w-full text-center leading-[1.15] font-semibold [overflow-wrap:anywhere] hyphens-auto ${nameSize(name)}`}
+            >
+              {name}
+            </span>
+          )}
         </span>
       )}{' '}
-      {sticker.pos && (
+      {sticker.pos ? (
         <span
-          className={`leading-none font-bold tracking-[.04em] ${showName ? 'mt-[2px] text-[9px]' : 'mt-[3px] text-[11px]'}`}
+          className={`leading-none tracking-[.06em] ${stacked ? `text-[8px] font-semibold ${have ? 'text-tx2' : ''}` : 'mt-[3px] text-[11px] font-bold'}`}
         >
           {sticker.pos}
         </span>
+      ) : (
+        stacked && <span aria-hidden className="h-[8px]" />
       )}
       <span className="sr-only">{details}</span>
       {marked && type?.place === 'club' && (
