@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Sticker } from '../lib/album'
 
-/** Nome curto para caber no cromo: o nome todo se for curto, senão o último apelido. */
-function tileName(name: string) {
-  const n = name.trim()
-  if (n.length <= 10) return n
-  return n.split(/\s+/).at(-1) ?? n
+/** Letra do nome no cromo: o nome vai inteiro, em até duas linhas, e encolhe se for comprido. */
+function nameSize(name: string) {
+  const longest = Math.max(...name.split(/\s+/).map((w) => w.length))
+  if (name.length > 18 || longest > 10) return 'text-[9px]'
+  return 'text-[10px]'
 }
 
 /**
@@ -45,9 +45,10 @@ export function Tile({
   else if (have) box = 'cfc-have text-tx'
   else box = 'border-[1.5px] border-dashed border-miss bg-transparent text-tx3'
 
-  const name = sticker.name ? tileName(sticker.name) : ''
+  const name = sticker.name.trim()
+  const showName = name !== '' && size === 'md'
   // O nome acessível começa pelo texto visível (número, posição e nome) e acrescenta o resto.
-  const details = `${sticker.name && name !== sticker.name ? `, ${sticker.name}` : ''}: ${
+  const details = `: ${
     have ? (count > 1 ? `tens ${count}, ${count - 1} repetidos` : 'tens') : 'em falta'
   }${special ? ', especial' : ''}`
 
@@ -58,18 +59,22 @@ export function Tile({
       className={`relative flex aspect-[5/6] flex-col items-center justify-center rounded-[10px] px-1 transition-transform active:scale-95 ${box} ${filling ? 'cfc-fill' : ''} ${size === 'lg' ? 'w-16 shrink-0' : 'w-full'}`}
     >
       <span
-        className={`font-d leading-none font-bold ${have ? (special ? 'text-gold' : 'text-pri') : ''} ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : 'text-[22px]'}`}
+        className={`font-d leading-none font-bold ${have ? (special ? 'text-gold' : 'text-pri') : ''} ${size === 'lg' ? 'text-[26px]' : sticker.n.length > 3 ? 'text-[17px]' : showName ? 'text-[20px]' : 'text-[22px]'}`}
       >
         {sticker.n}
       </span>{' '}
-      {sticker.pos && (
-        <span className="mt-[3px] text-[11px] leading-none font-bold tracking-[.04em]">
-          {sticker.pos}
+      {showName && (
+        <span
+          className={`mt-[3px] line-clamp-2 w-full text-center leading-[1.15] font-semibold [overflow-wrap:anywhere] hyphens-auto ${nameSize(name)}`}
+        >
+          {name}
         </span>
       )}{' '}
-      {name && size === 'md' && (
-        <span className="mt-[3px] w-full truncate text-center text-[10px] leading-tight font-semibold">
-          {name}
+      {sticker.pos && (
+        <span
+          className={`leading-none font-bold tracking-[.04em] ${showName ? 'mt-[2px] text-[9px]' : 'mt-[3px] text-[11px]'}`}
+        >
+          {sticker.pos}
         </span>
       )}
       <span className="sr-only">{details}</span>
