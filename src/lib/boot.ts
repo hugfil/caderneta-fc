@@ -26,15 +26,24 @@ export function holdBoot() {
   }
 }
 
-/** Tira o ecrã de arranque (com um fade curto). */
+/** A entrada (cromo, queda e saltos da bola) dura cerca de 1,5 s: deixa-a acabar. */
+const INTRO_MS = 1500
+
+/** Tira o ecrã de arranque (com um fade curto), mas só depois de a entrada acabar. */
 export function releaseBoot() {
   const b = bootEl()
   if (!b) return
-  b.style.opacity = '0'
-  setTimeout(() => b.remove(), 200)
+  setTimeout(
+    () => {
+      if (mounted > 0) return // voltou a haver um <Splash>: fica
+      b.style.opacity = '0'
+      setTimeout(() => b.remove(), 200)
+    },
+    Math.max(0, INTRO_MS - performance.now()),
+  )
 }
 
-/** Depois do primeiro desenho: se nenhum <Splash> ficou com o ecrã de arranque, sai. */
+/** Depois do primeiro desenho: se nenhum <Splash> ficou com o ecrã de arranque, sai (no fim da entrada). */
 export function releaseBootIfUnused() {
   requestAnimationFrame(() => {
     if (mounted === 0) releaseBoot()

@@ -5,7 +5,8 @@ import { Logo } from './Logo'
 /**
  * Ecrã de arranque: o ícone da app animado (public/splash.svg: o cromo entra a rodar, a bola cai,
  * salta e fica a girar), o nome e o estado. Enquanto o ecrã do index.html (#boot) estiver à vista,
- * usa-o e só lhe muda o texto, para a animação não recomeçar. Sem espera artificial.
+ * usa-o e só lhe muda o texto, para a animação não recomeçar. Ao abrir a app, a entrada
+ * (cerca de 1,5 s) chega sempre ao fim antes de o ecrã sair.
  */
 export function Splash({ label = 'A carregar…' }: { label?: string }) {
   const [boot] = useState(() => bootEl() !== null)
