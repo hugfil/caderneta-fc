@@ -1,6 +1,7 @@
 import { ArrowLeftRight, BookOpen, House, Plus, UserRound, type LucideIcon } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { useTrades } from '../data/tradesContext'
+import { usePendingRequests } from '../data/usePendingRequests'
 
 const tabs: { to: string; label: string; icon: LucideIcon }[] = [
   { to: '/', label: 'Início', icon: House },
@@ -44,6 +45,7 @@ function Tab({ to, label, icon: Icon, badge = 0 }: (typeof tabs)[number] & { bad
 
 export function BottomNav() {
   const { needsMeCount } = useTrades()
+  const requests = usePendingRequests()
   return (
     <nav
       aria-label="Navegação principal"
@@ -65,7 +67,7 @@ export function BottomNav() {
         </span>
       </NavLink>
       <Tab {...tabs[2]} badge={needsMeCount} />
-      <Tab {...tabs[3]} />
+      <Tab {...tabs[3]} badge={requests} />
     </nav>
   )
 }

@@ -587,3 +587,8 @@ export function countSpecials(a: Pick<AlbumData, 'types' | 'stickers'>) {
   const ids = specialTypeIds(a)
   return a.stickers.filter((s) => ids.has(s.type)).length
 }
+
+/** Logo do clube para pôr no cromo de emblema (só nos cromos do tipo Emblema com logo). */
+export function emblemLogo(album: Pick<Album, 'logos'>, sticker: Sticker): string | undefined {
+  return sticker.type === 'emblema' ? album.logos?.[sticker.section] : undefined
+}

@@ -1,11 +1,24 @@
-import { arrayRemove, arrayUnion, doc, onSnapshot, setDoc, updateDoc } from 'firebase/firestore'
-import { Mail, Search, Share, Trash2 } from 'lucide-react'
+import {
+  arrayRemove,
+  arrayUnion,
+  collection,
+  doc,
+  onSnapshot,
+  query as fsQuery,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore'
+import { Check, Mail, MapPin, Search, Share, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { Badge, Banner, TopBar } from '../../components/ui'
 import { db } from '../../lib/firebase'
+import { requestRef, sourceLabel, type AccessRequest } from '../../lib/requests'
 import { reportError } from '../../lib/status'
 
 const ref = doc(db, 'config', 'access')
@@ -20,7 +33,11 @@ export function Convidados() {
   const [email, setEmail] = useState('')
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [removing, setRemoving] = useState<string | null>(null)
+  const [requests, setRequests] = useState<(AccessRequest & { id: string })[]>([])
+  // Quem já entrou na app (tem perfil), por email: o nome com que aparece.
+  const [joined, setJoined] = useState<Map<string, string>>(new Map())
 
   useEffect(
     () =>
@@ -38,10 +55,80 @@ export function Convidados() {
     [],
   )
 
+  useEffect(
+    () =>
+      onSnapshot(
+        fsQuery(collection(db, 'accessRequests'), where('status', '==', 'pending')),
+        (snap) =>
+          setRequests(
+            snap.docs
+              .map((d) => ({ id: d.id, ...(d.data() as AccessRequest) }))
+              .sort((a, b) => (a.createdAt?.toMillis() ?? 0) - (b.createdAt?.toMillis() ?? 0)),
+          ),
+        (err) => reportError('Pedidos de acesso', err),
+      ),
+    [],
+  )
+
+  useEffect(
+    () =>
+      onSnapshot(
+        collection(db, 'users'),
+        (snap) => {
+          const m = new Map<string, string>()
+          for (const d of snap.docs) {
+            const mail = (d.get('email') as string | undefined)?.toLowerCase()
+            if (mail) m.set(mail, (d.get('displayName') as string | undefined) ?? '')
+          }
+          setJoined(m)
+        },
+        (err) => reportError('Perfis', err),
+      ),
+    [],
+  )
+
+  async function decide(r: AccessRequest & { id: string }, accept: boolean) {
+    setError(null)
+    setNotice(null)
+    try {
+      const batch = writeBatch(db)
+      if (accept) batch.set(ref, { allowedEmails: arrayUnion(r.email) }, { merge: true })
+      batch.update(requestRef(r.id), {
+        status: accept ? 'accepted' : 'rejected',
+        decidedAt: serverTimestamp(),
+      })
+      await batch.commit()
+      setNotice(
+        accept
+          ? `${r.name} já pode entrar. A app abre-lhe sozinha.`
+          : `Pedido de ${r.name} recusado.`,
+      )
+    } catch (err) {
+      reportError(err)
+      setError('Não foi possível responder ao pedido. Tenta outra vez.')
+    }
+  }
+
   async function invite() {
     const e = email.trim().toLowerCase()
+    setNotice(null)
     if (!EMAIL.test(e)) return setError('Esse email não parece válido.')
-    if (allowed.includes(e) || admins?.includes(e)) return setError('Esse email já tem acesso.')
+    const pending = requests.find((r) => r.email === e)
+    if (pending) {
+      setEmail('')
+      return decide(pending, true)
+    }
+    if (admins?.includes(e)) return setError('Esse email é de um admin: já tem acesso.')
+    if (allowed.includes(e)) {
+      setError(null)
+      setEmail('')
+      setQuery(e)
+      return setNotice(
+        joined.has(e)
+          ? 'Esse email já está na lista de convidados e já entrou na app.'
+          : 'Esse email já está na lista de convidados. Ainda não entrou: envia-lhe o link da app.',
+      )
+    }
     setError(null)
     try {
       await setDoc(ref, { allowedEmails: arrayUnion(e) }, { merge: true })
@@ -122,6 +209,48 @@ export function Convidados() {
           <Banner tone="error">{error}</Banner>
         </div>
       )}
+      {notice && (
+        <div className="mt-3" role="status">
+          <Banner tone="info">{notice}</Banner>
+        </div>
+      )}
+
+      {requests.length > 0 && (
+        <>
+          <GroupTitle>Pedidos de acesso ({requests.length})</GroupTitle>
+          <ul className="flex flex-col gap-2">
+            {requests.map((r) => (
+              <li key={r.id} className="rounded-lg border border-amber/35 bg-s1 p-3">
+                <p className="font-semibold">{r.name}</p>
+                <p className="truncate text-[13px] text-tx2">{r.email}</p>
+                <p className="mt-1 flex items-center gap-1 text-[13px] text-tx2">
+                  <MapPin size={13} aria-hidden /> {r.locality} · soube por: {sourceLabel(r.source)}
+                </p>
+                <p className="mt-1.5 rounded bg-s2 px-2.5 py-2 text-[13px] [overflow-wrap:anywhere]">
+                  {r.note}
+                </p>
+                <div className="mt-2.5 flex gap-2">
+                  <Button
+                    className="h-10"
+                    aria-label={`Recusar o pedido de ${r.name} (${r.email})`}
+                    onClick={() => decide(r, false)}
+                  >
+                    <X size={16} aria-hidden /> Recusar
+                  </Button>
+                  <Button
+                    variant="pri"
+                    className="h-10"
+                    aria-label={`Aceitar o pedido de ${r.name} (${r.email})`}
+                    onClick={() => decide(r, true)}
+                  >
+                    <Check size={16} aria-hidden /> Aceitar
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
 
       <div className="mt-5 flex h-10 items-center gap-2 rounded border border-line bg-s1 px-3">
         <Search size={16} className="text-tx3" />
@@ -155,7 +284,15 @@ export function Convidados() {
           <GroupTitle>Convidados{q ? '' : ` (${guestTotal})`}</GroupTitle>
           <div className="rounded-lg border border-line bg-s1">
             {guests.map((e) => (
-              <Row key={e} email={e}>
+              <Row
+                key={e}
+                email={e}
+                sub={
+                  joined.has(e)
+                    ? `Já entrou${joined.get(e) ? ` · ${joined.get(e)}` : ''}`
+                    : 'Ainda não entrou'
+                }
+              >
                 <button
                   type="button"
                   aria-label={`Partilhar convite com ${e}`}
@@ -217,13 +354,16 @@ function GroupTitle({ children }: { children: ReactNode }) {
   )
 }
 
-function Row({ email, children }: { email: string; children: ReactNode }) {
+function Row({ email, sub, children }: { email: string; sub?: string; children: ReactNode }) {
   return (
     <div className="flex min-h-14 items-center gap-3 border-t border-line px-3 first:border-t-0">
       <span className="grid size-9 shrink-0 place-items-center rounded-full bg-s2 font-d text-[14px] font-bold text-tx2 uppercase">
         {email.slice(0, 2)}
       </span>
-      <span className="min-w-0 flex-1 truncate font-semibold">{email}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold">{email}</span>
+        {sub && <span className="block truncate text-[12px] text-tx3">{sub}</span>}
+      </span>
       {children}
     </div>
   )

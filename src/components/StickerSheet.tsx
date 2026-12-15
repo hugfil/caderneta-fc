@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Minus, Plus, X } from 'lucide-react'
 import type { Album, Counts, Sticker } from '../lib/album'
+import { emblemLogo } from '../lib/album'
 import { Sheet } from './Sheet'
 import { Tile } from './Tile'
 import { TypeIcon } from './TypeIcon'
@@ -55,6 +56,7 @@ export function StickerSheet({
             size="lg"
             type={type}
             club={type?.place === 'own' ? section : undefined}
+            logo={emblemLogo(album, sticker)}
           />
         </div>
         <div className="min-w-0 flex-1">
