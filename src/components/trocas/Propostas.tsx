@@ -1,4 +1,4 @@
-import { Check, Circle, Inbox } from 'lucide-react'
+import { Check, Circle, Inbox, MessageCircle, Phone } from 'lucide-react'
 import { useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
 import { useUserData } from '../../data/context'
@@ -21,6 +21,8 @@ import { useOnline } from '../useOnline'
 import { Avatar, GiveGet } from './bits'
 import { Offline } from './Sugestoes'
 import { reportError } from '../../lib/status'
+import { formatPhone, tradeMessage, waLink } from '../../lib/whatsapp'
+import { Link } from 'react-router'
 
 const STATUS_LABEL: Record<Trade['status'], string> = {
   pending: 'À espera de resposta',
@@ -208,7 +210,7 @@ function Responder(p: ItemProps) {
             run(
               () => respond(t, true),
               'Proposta aceite',
-              'Combinem a troca. Depois carrega em "Recebi os cromos".',
+              'Partilhem o WhatsApp para combinar. Depois de trocarem, carrega em "Recebi os cromos".',
             )
           }
         >
@@ -242,6 +244,8 @@ function Combinada(p: ItemProps) {
       <div className="mt-3">
         <GiveGet receive={s.receive} give={s.give} byN={byN} max={8} />
       </div>
+      <Combinar {...p} />
+
       <div className="mt-3 flex gap-2">
         {step(s.otherReceived, s.otherReceived ? `${name} já recebeu` : `${name} ainda não`)}
         {step(s.iReceived, s.iReceived ? 'Tu já recebeste' : 'Tu ainda não')}
@@ -307,6 +311,83 @@ function Combinada(p: ItemProps) {
           Cancelar troca
         </Button>
       )}
+    </div>
+  )
+}
+
+/**
+ * Como combinar o encontro: cada um decide se partilha o seu WhatsApp nesta troca. Quem recebe o
+ * contacto abre a conversa já com a lista dos cromos escrita.
+ */
+function Combinar(p: ItemProps) {
+  const { t, uid, say } = p
+  const { shareContact } = useTrades()
+  const { profile } = useUserData()
+  const online = useOnline()
+  const { busy, run } = useAction(say)
+  const s = mySide(t, uid)
+  const name = shortName(s.otherName)
+  const text = tradeMessage({
+    myName: shortName(profile.displayName),
+    albumName: t.albumName,
+    give: s.give,
+    receive: s.receive,
+  })
+
+  return (
+    <div className="mt-3 flex flex-col gap-2 rounded border border-line bg-s2/60 p-3">
+      {s.otherContact ? (
+        <a
+          href={waLink(s.otherContact, text)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded bg-pri px-4 text-[15px] font-bold text-on-pri"
+        >
+          <MessageCircle size={18} aria-hidden /> Falar com {name} no WhatsApp
+        </a>
+      ) : (
+        <p className="text-[13px] text-tx2">{name} ainda não partilhou o WhatsApp nesta troca.</p>
+      )}
+
+      {s.myContact ? (
+        <p className="flex flex-wrap items-center gap-x-2 text-[12px] text-tx2">
+          <span>
+            Partilhaste o teu WhatsApp ({formatPhone(s.myContact)}) com {name}
+          </span>
+          <button
+            type="button"
+            disabled={busy || !online}
+            onClick={() => run(() => shareContact(t, false), 'Deixaste de partilhar')}
+            className="h-8 font-bold text-tx underline disabled:opacity-50"
+          >
+            Deixar de partilhar
+          </button>
+        </p>
+      ) : profile.whatsapp ? (
+        <Button
+          variant={s.otherContact ? 'ghost' : 'sec'}
+          className={s.otherContact ? 'h-10 text-[13px]' : ''}
+          disabled={busy || !online}
+          onClick={() =>
+            run(() => shareContact(t, true), 'WhatsApp partilhado', `${name} já te pode contactar.`)
+          }
+        >
+          <Phone size={16} aria-hidden /> Partilhar o meu WhatsApp
+        </Button>
+      ) : (
+        <p className="text-[12px] text-tx2">
+          Para partilhares o teu contacto, põe o WhatsApp no{' '}
+          <Link to="/perfil" className="font-bold text-tx underline">
+            Perfil
+          </Link>{' '}
+          (só para maiores de 16).
+        </p>
+      )}
+
+      <p className="text-[11px] text-tx3">
+        A troca é combinada e feita entre vocês, sob a vossa responsabilidade. Encontrem-se num
+        sítio público.
+      </p>
     </div>
   )
 }

@@ -25,6 +25,8 @@ export interface TradesState {
   cancel: (trade: Trade) => Promise<void>
   /** "Recebi os cromos": numa transação atualiza a minha caderneta e marca o meu lado. */
   confirmReceived: (trade: Trade) => Promise<void>
+  /** Partilha (ou deixa de partilhar) o meu WhatsApp numa troca combinada. */
+  shareContact: (trade: Trade, share: boolean) => Promise<void>
 }
 
 export const TradesContext = createContext<TradesState | null>(null)

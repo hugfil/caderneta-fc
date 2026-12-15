@@ -36,6 +36,8 @@ export interface Trade {
   status: TradeStatus
   /** Quem já confirmou "Recebi os cromos" (e já atualizou a sua caderneta). */
   received: Record<string, boolean>
+  /** WhatsApp que cada um partilhou nesta troca (por uid), depois de aceite. */
+  contacts: Record<string, string>
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -178,6 +180,9 @@ export interface MySide {
   give: string[]
   iReceived: boolean
   otherReceived: boolean
+  /** O WhatsApp que partilhei nesta troca, e o do outro (se partilhou). */
+  myContact: string | null
+  otherContact: string | null
 }
 
 export function mySide(t: Trade, uid: string): MySide {
@@ -191,6 +196,8 @@ export function mySide(t: Trade, uid: string): MySide {
     give: mine ? t.give : t.get,
     iReceived: !!t.received[uid],
     otherReceived: !!t.received[otherUid],
+    myContact: t.contacts[uid] ?? null,
+    otherContact: t.contacts[otherUid] ?? null,
   }
 }
 

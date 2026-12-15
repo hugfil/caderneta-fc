@@ -26,12 +26,16 @@ export interface Profile {
   photo: string | null
   /** Foto escolhida na app (data URL), se houver. */
   avatar: string | null
+  /** WhatsApp para combinar trocas (só dígitos, com indicativo), se a pessoa o pôs (16+). */
+  whatsapp: string | null
 }
 
 export interface UserDataState {
   profile: Profile
   /** Grava o nome e a foto. photo: data URL, o URL da foto Google, ou null (iniciais). */
   saveProfile: (p: { displayName: string; photo: string | null }) => void
+  /** Grava o WhatsApp (com a declaração de 16+ e de responsabilidade) ou apaga-o (null). */
+  saveWhatsapp: (digits: string | null) => Promise<void>
   /** Ainda a carregar o perfil, a caderneta ativa ou a coleção. */
   loading: boolean
   activeAlbumId: string | null

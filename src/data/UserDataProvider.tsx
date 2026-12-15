@@ -52,6 +52,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     displayName?: string
     avatar?: string | null
     photoURL?: string | null
+    whatsapp?: string | null
   }>({})
   const [album, setAlbum] = useState<{ id: string; data: Album | null } | null>(null)
   const [collections, setCollections] = useState<Record<string, CollectionDoc> | null>(null)
@@ -68,6 +69,8 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
             avatar: snap.get('avatar') ?? null,
             // Sem campo (perfis antigos): usa a foto da conta.
             photoURL: snap.get('photoURL'),
+            // Só conta com a declaração de 16+ feita.
+            whatsapp: snap.get('whatsappAdultAt') ? (snap.get('whatsapp') ?? null) : null,
           })
           setProfileLoaded(true)
         },
@@ -288,6 +291,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
       ).slice(0, 100),
       avatar,
       photo: avatar ?? accountPhoto ?? null,
+      whatsapp: typeof profileDoc.whatsapp === 'string' ? profileDoc.whatsapp : null,
     }
   }, [profileDoc, user])
 
@@ -309,11 +313,25 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
     [uid, user],
   )
 
+  const saveWhatsapp = useCallback(
+    async (digits: string | null) => {
+      await setDoc(
+        doc(db, 'users', uid),
+        digits
+          ? { whatsapp: digits, whatsappAdultAt: serverTimestamp() }
+          : { whatsapp: null, whatsappAdultAt: deleteField() },
+        { merge: true },
+      )
+    },
+    [uid],
+  )
+
   const value = useMemo<UserDataState>(() => {
     const albumNow = album && album.id === activeAlbumId ? album : null
     return {
       profile,
       saveProfile,
+      saveWhatsapp,
       loading: !profileLoaded || !collections || (!!activeAlbumId && !albumNow),
       activeAlbumId,
       tradingEnabled,
@@ -330,6 +348,7 @@ export function UserDataProvider({ children }: { children: ReactNode }) {
   }, [
     profile,
     saveProfile,
+    saveWhatsapp,
     profileLoaded,
     activeAlbumId,
     tradingEnabled,
