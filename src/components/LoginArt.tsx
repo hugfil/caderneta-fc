@@ -66,10 +66,11 @@ export function LoginArt({ className = '' }: { className?: string }) {
       >
         <div className="relative overflow-hidden rounded-[10px]">
           <Tile
-            sticker={sticker('1', 'SC Braga', '', 'emblema')}
+            sticker={sticker('1', 'SC Braga', 'SCB', 'emblema')}
             count={1}
             type={type('emblema')}
             logo={bragaLogo}
+            club={BRAGA}
             tall
           />
           <span className="cfc-holo pointer-events-none absolute inset-0" />
