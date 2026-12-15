@@ -8,6 +8,7 @@ import {
   LogOut,
   MessageSquare,
   Pencil,
+  Phone,
   Trophy,
   Users,
   type LucideIcon,
@@ -33,6 +34,7 @@ import { visibleAchievements } from '../lib/stats'
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { reportError } from '../lib/status'
 import { AVATAR_SPEC } from '../lib/image'
+import { formatPhone, normalizePhone } from '../lib/whatsapp'
 
 export function Perfil() {
   const { user, isAdmin, signOut } = useAuth()
@@ -168,7 +170,8 @@ function Aspeto() {
 
 /** Opt-in: aparecer (ou não) nas sugestões de troca dos outros convidados. */
 function TrocasPrivacidade() {
-  const { tradingEnabled } = useUserData()
+  const { tradingEnabled, profile } = useUserData()
+  const [waOpen, setWaOpen] = useState(false)
   const { setTradingEnabled } = useTrades()
   const online = useOnline()
   const [busy, setBusy] = useState(false)
@@ -204,8 +207,113 @@ function TrocasPrivacidade() {
             />
           </span>
         </button>
+        <button
+          type="button"
+          onClick={() => setWaOpen(true)}
+          className="flex min-h-14 w-full items-center gap-3 border-t border-line px-3.5 py-2.5 text-left"
+        >
+          <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-s2 text-tx2">
+            <Phone size={18} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">WhatsApp para combinar trocas</span>
+            <span className="block text-[12px] text-tx2">
+              {profile.whatsapp
+                ? `${formatPhone(profile.whatsapp)} · só o partilhas quando quiseres`
+                : 'Opcional, para maiores de 16 anos'}
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-tx3" aria-hidden />
+        </button>
       </div>
+      {waOpen && <WhatsappSheet onClose={() => setWaOpen(false)} />}
     </div>
+  )
+}
+
+/** Telemóvel opcional para combinar trocas, com a declaração de 16+ e de responsabilidade. */
+function WhatsappSheet({ onClose }: { onClose: () => void }) {
+  const { profile, saveWhatsapp } = useUserData()
+  const online = useOnline()
+  const had = profile.whatsapp
+  const [value, setValue] = useState(had ? formatPhone(had) : '')
+  const [adult, setAdult] = useState(!!had)
+  const [own, setOwn] = useState(!!had)
+  const [tried, setTried] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const digits = normalizePhone(value)
+  const save = (d: string | null) => {
+    setBusy(true)
+    saveWhatsapp(d)
+      .then(onClose)
+      .catch((err) => {
+        reportError('Não foi possível guardar o WhatsApp', err)
+        setBusy(false)
+      })
+  }
+  const check = (checked: boolean, set: (v: boolean) => void, label: ReactNode) => (
+    <label className="flex items-start gap-3 rounded-lg border border-line bg-s1 px-3 py-3">
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => set(e.target.checked)}
+        className="mt-0.5 size-5 shrink-0 accent-pri"
+      />
+      <span className="text-[13px]">{label}</span>
+    </label>
+  )
+
+  return (
+    <Sheet open onClose={onClose} title="WhatsApp para combinar trocas">
+      <div className="flex flex-col gap-4">
+        <p className="text-[13px] text-tx2">
+          Quando uma troca é aceite, podes partilhar o teu WhatsApp com essa pessoa para combinarem
+          onde e quando trocam. O número nunca aparece nas sugestões nem a mais ninguém.
+        </p>
+        <Field
+          label="Telemóvel"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="912 345 678"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          aria-invalid={tried && !digits}
+          hint={
+            tried && !digits
+              ? 'Número inválido. Usa um telemóvel (9 dígitos) ou o número com indicativo, ex.: +44…'
+              : 'Telemóvel português, ou com indicativo se for de outro país.'
+          }
+        />
+        {check(adult, setAdult, <b>Tenho 16 anos ou mais.</b>)}
+        {check(
+          own,
+          setOwn,
+          <>
+            Percebo que a troca é combinada e feita <b>por mim e pela outra pessoa</b>, sob a nossa
+            responsabilidade. A Caderneta FC não acompanha os encontros: combina num sítio público.
+          </>,
+        )}
+        <div className="flex gap-2">
+          <Button onClick={onClose}>Cancelar</Button>
+          <Button
+            variant="pri"
+            disabled={busy || !online || !adult || !own || !value.trim()}
+            onClick={() => {
+              setTried(true)
+              if (digits) save(digits)
+            }}
+          >
+            Guardar
+          </Button>
+        </div>
+        {had && (
+          <Button variant="ghost" disabled={busy || !online} onClick={() => save(null)}>
+            Remover o meu WhatsApp
+          </Button>
+        )}
+      </div>
+    </Sheet>
   )
 }
 

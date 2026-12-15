@@ -6,7 +6,18 @@ import {
   reauthenticateWithPopup,
   type User,
 } from 'firebase/auth'
-import { collection, deleteDoc, doc, getDoc, getDocs, writeBatch } from 'firebase/firestore'
+import {
+  collection,
+  deleteDoc,
+  deleteField,
+  doc,
+  getDoc,
+  getDocs,
+  query,
+  updateDoc,
+  where,
+  writeBatch,
+} from 'firebase/firestore'
 import { db } from './firebase'
 
 /** O Firebase só deixa apagar a conta se o login for recente (uns 5 minutos). */
@@ -54,7 +65,8 @@ export async function exportMyData(user: User) {
 
 /**
  * Apaga os meus dados e depois a conta. As propostas de troca não se apagam: são também do
- * outro convidado (ficam no histórico dele só com o meu primeiro nome e os números trocados).
+ * outro convidado (ficam no histórico dele só com o meu primeiro nome e os números trocados),
+ * mas o WhatsApp que lá partilhei é tirado.
  */
 export async function deleteAccount(user: User) {
   const uid = user.uid
@@ -71,6 +83,12 @@ export async function deleteAccount(user: User) {
     }
     await deleteDoc(c.ref)
   }
+  // O WhatsApp que partilhei em trocas sai de todas.
+  const trades = await getDocs(
+    query(collection(db, 'trades'), where('participants', 'array-contains', uid)),
+  )
+  for (const t of trades.docs)
+    if (t.get(`contacts.${uid}`)) await updateDoc(t.ref, { [`contacts.${uid}`]: deleteField() })
   await deleteDoc(doc(db, 'users', uid))
   await deleteUser(user)
   for (const key of Object.keys(localStorage))

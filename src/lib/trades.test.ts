@@ -109,6 +109,7 @@ const trade = (extra: Partial<Trade> = {}): Trade => ({
   get: ['4', '5'],
   status: 'pending',
   received: {},
+  contacts: {},
   createdAt: null,
   updatedAt: null,
   ...extra,

@@ -58,6 +58,7 @@ function toTrade(id: string, d: DocumentData): Trade {
     get: d.get ?? [],
     status: d.status ?? 'pending',
     received: d.received ?? {},
+    contacts: d.contacts ?? {},
     createdAt: toDate(d.createdAt),
     updatedAt: toDate(d.updatedAt),
   }
@@ -88,6 +89,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
   const { tradingEnabled, collections, album, profile } = useUserData()
   const displayName = profile.displayName
   const photoURL = profile.photo
+  const whatsapp = profile.whatsapp
 
   // --- Propostas em tempo real --------------------------------------------
   const [trades, setTrades] = useState<Trade[] | null>(null)
@@ -224,6 +226,35 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     })
   }, [])
 
+  const shareContact = useCallback(
+    async (t: Trade, share: boolean) => {
+      if (share && !whatsapp) throw new Error('Sem WhatsApp no perfil')
+      await updateDoc(doc(db, 'trades', t.id), {
+        [`contacts.${uid}`]: share ? whatsapp : deleteField(),
+        updatedAt: serverTimestamp(),
+      })
+    },
+    [uid, whatsapp],
+  )
+
+  // O meu WhatsApp só fica nas trocas combinadas, e sempre o do Perfil: se o mudei, acerta-o; se o
+  // apaguei, ou a troca já acabou (concluída ou cancelada), tira-o (sem mexer na data).
+  useEffect(() => {
+    if (!trades) return
+    for (const t of trades) {
+      const shared = t.contacts[uid]
+      if (!shared) continue
+      const open = t.status === 'accepted'
+      if (open && shared === whatsapp) continue
+      updateDoc(
+        doc(db, 'trades', t.id),
+        open && whatsapp
+          ? { [`contacts.${uid}`]: whatsapp, updatedAt: serverTimestamp() }
+          : { [`contacts.${uid}`]: deleteField() },
+      ).catch((err) => reportError('Contacto', err))
+    }
+  }, [trades, uid, whatsapp])
+
   const cancel = useCallback(async (t: Trade) => {
     await updateDoc(doc(db, 'trades', t.id), { status: 'cancelled', updatedAt: serverTimestamp() })
   }, [])
@@ -271,6 +302,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
       respond,
       cancel,
       confirmReceived,
+      shareContact,
     }
   }, [
     trades,
@@ -283,6 +315,7 @@ export function TradesProvider({ children }: { children: ReactNode }) {
     respond,
     cancel,
     confirmReceived,
+    shareContact,
   ])
 
   return <TradesContext.Provider value={value}>{children}</TradesContext.Provider>

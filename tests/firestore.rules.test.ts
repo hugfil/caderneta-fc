@@ -8,6 +8,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -389,6 +390,46 @@ describe('propostas de troca', () => {
       set(OTHER, 't1', { received: { amigo: true, outro: true }, status: 'completed' }),
     )
     await assertFails(set(OTHER, 't1', { status: 'cancelled' }))
+  })
+
+  it('WhatsApp no perfil: só com indicativo e com a declaração de 16+', async () => {
+    const me = doc(as(GUEST), 'users/amigo')
+    await assertFails(setDoc(me, { whatsapp: '351912345678' }))
+    await assertFails(setDoc(me, { whatsapp: '+351 912', whatsappAdultAt: serverTimestamp() }))
+    await assertSucceeds(
+      setDoc(me, { whatsapp: '351912345678', whatsappAdultAt: serverTimestamp() }),
+    )
+    await assertSucceeds(setDoc(me, { whatsapp: null }, { merge: true }))
+  })
+
+  it('numa troca aceite cada um partilha só o seu WhatsApp, igual ao do perfil', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'users/amigo'), {
+        whatsapp: '351912345678',
+        whatsappAdultAt: new Date(),
+      })
+      await setDoc(doc(ctx.firestore(), 'users/outro'), { whatsapp: '351934567890' })
+    })
+    await seedTrade('t0', 'pending')
+    await assertFails(set(GUEST, 't0', { 'contacts.amigo': '351912345678' }))
+    await seedTrade('t1', 'accepted')
+    await assertFails(set(GUEST, 't1', { 'contacts.amigo': '351900000000' }))
+    await assertFails(set(GUEST, 't1', { 'contacts.outro': '351912345678' }))
+    await assertFails(set(GUEST, 't1', { 'contacts.amigo': '351912345678', status: 'completed' }))
+    await assertSucceeds(set(GUEST, 't1', { 'contacts.amigo': '351912345678' }))
+    // O outro não fez a declaração de 16+: não partilha.
+    await assertFails(set(OTHER, 't1', { 'contacts.outro': '351934567890' }))
+    await assertSucceeds(set(GUEST, 't1', { 'contacts.amigo': deleteField() }))
+    // Depois de acabar, só se pode tirar (sem mexer na data), nunca pôr.
+    await seedTrade('t2', 'completed')
+    await assertFails(set(GUEST, 't2', { 'contacts.amigo': '351912345678' }))
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'trades/t2'), { 'contacts.amigo': '351912345678' })
+    })
+    await assertFails(updateDoc(doc(as(OTHER), 'trades/t2'), { 'contacts.amigo': deleteField() }))
+    await assertSucceeds(
+      updateDoc(doc(as(GUEST), 'trades/t2'), { 'contacts.amigo': deleteField() }),
+    )
   })
 
   it('não se confirma receção de uma proposta por aceitar, e nunca se apaga', async () => {
