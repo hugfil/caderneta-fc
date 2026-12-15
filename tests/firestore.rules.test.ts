@@ -397,3 +397,67 @@ describe('propostas de troca', () => {
     await assertFails(deleteDoc(doc(as(GUEST), 'trades/t1')))
   })
 })
+
+const request = (u: { email: string }, extra: Record<string, unknown> = {}) => ({
+  email: u.email,
+  name: 'Estranho',
+  locality: 'Braga',
+  source: 'amigo',
+  note: 'Amigo do Rui, do futebol de terça',
+  status: 'pending',
+  createdAt: serverTimestamp(),
+  ...extra,
+})
+
+describe('pedidos de acesso', () => {
+  it('quem não tem convite pede acesso, vê o seu pedido e corrige-o enquanto está pendente', async () => {
+    const db = as(STRANGER)
+    const ref = doc(db, 'accessRequests', STRANGER.uid)
+    await assertSucceeds(setDoc(ref, request(STRANGER)))
+    await assertSucceeds(getDoc(ref))
+    await assertSucceeds(setDoc(ref, request(STRANGER, { locality: 'Porto' })))
+    await assertFails(getDoc(doc(as(OTHER), 'accessRequests', STRANGER.uid)))
+  })
+
+  it('o pedido tem de ser da própria conta, verificada, completo e pendente', async () => {
+    await assertFails(setDoc(doc(as(STRANGER), 'accessRequests', OTHER.uid), request(STRANGER)))
+    await assertFails(setDoc(doc(as(STRANGER), 'accessRequests', STRANGER.uid), request(OTHER)))
+    await assertFails(
+      setDoc(doc(as(STRANGER, false), 'accessRequests', STRANGER.uid), request(STRANGER)),
+    )
+    await assertFails(
+      setDoc(doc(as(STRANGER), 'accessRequests', STRANGER.uid), request(STRANGER, { note: '' })),
+    )
+    await assertFails(
+      setDoc(
+        doc(as(STRANGER), 'accessRequests', STRANGER.uid),
+        request(STRANGER, { status: 'accepted' }),
+      ),
+    )
+    await assertFails(
+      setDoc(
+        doc(as(STRANGER), 'accessRequests', STRANGER.uid),
+        request(STRANGER, { source: 'vizinho' }),
+      ),
+    )
+  })
+
+  it('só o admin aceita ou recusa, e depois quem pediu já não o muda', async () => {
+    await setDoc(doc(as(STRANGER), 'accessRequests', STRANGER.uid), request(STRANGER))
+    const theirs = doc(as(STRANGER), 'accessRequests', STRANGER.uid)
+    await assertFails(updateDoc(theirs, { status: 'accepted', decidedAt: serverTimestamp() }))
+    const admin = doc(as(ADMIN), 'accessRequests', STRANGER.uid)
+    await assertSucceeds(getDocs(query(collection(as(ADMIN), 'accessRequests'))))
+    await assertFails(getDocs(query(collection(as(GUEST), 'accessRequests'))))
+    await assertFails(updateDoc(admin, { status: 'accepted', note: 'mudado' }))
+    await assertSucceeds(updateDoc(admin, { status: 'rejected', decidedAt: serverTimestamp() }))
+    await assertFails(setDoc(theirs, request(STRANGER)))
+    await assertSucceeds(deleteDoc(admin))
+  })
+
+  it('o admin lê os perfis para saber quem já entrou; os convidados não', async () => {
+    await setDoc(doc(as(GUEST), 'users', GUEST.uid), { displayName: 'Amigo', email: GUEST.email })
+    await assertSucceeds(getDocs(collection(as(ADMIN), 'users')))
+    await assertFails(getDocs(collection(as(GUEST), 'users')))
+  })
+})

@@ -6,6 +6,7 @@ import {
   ShieldCheck,
   Library,
   LogOut,
+  MessageSquare,
   Pencil,
   Trophy,
   Users,
@@ -22,6 +23,8 @@ import { Badge, Bar, ClubBadge, Field } from '../components/ui'
 import { useUserData } from '../data/context'
 import { useTrades } from '../data/tradesContext'
 import { useOnline } from '../components/useOnline'
+import { contactHref } from '../lib/contact'
+import { usePendingRequests } from '../data/usePendingRequests'
 import { useAlbums } from '../data/useAlbums'
 import { albumBadge, progress, type Album, type Progress } from '../lib/album'
 import { useInstall } from '../lib/install'
@@ -33,6 +36,7 @@ import { AVATAR_SPEC } from '../lib/image'
 
 export function Perfil() {
   const { user, isAdmin, signOut } = useAuth()
+  const requests = usePendingRequests()
   const { album, profile } = useUserData()
   const ach = visibleAchievements(useAchievements())
   const achDone = ach.filter((a) => a.done).length
@@ -92,7 +96,12 @@ export function Perfil() {
               to="/admin/convidados"
               icon={Users}
               title="Convidados"
-              sub="Quem pode entrar na app"
+              sub={
+                requests > 0
+                  ? `${requests} ${requests === 1 ? 'pedido' : 'pedidos'} de acesso por responder`
+                  : 'Quem pode entrar na app'
+              }
+              count={requests}
             />
           </div>
         </div>
@@ -111,6 +120,12 @@ export function Perfil() {
             icon={ShieldCheck}
             title="Privacidade e dados"
             sub="O que guardamos, exportar dados, eliminar conta"
+          />
+          <Item
+            to={contactHref('Caderneta FC: feedback')}
+            icon={MessageSquare}
+            title="Enviar feedback"
+            sub="Ideias, erros ou dúvidas, por email"
           />
         </div>
       </div>
@@ -208,17 +223,18 @@ function Item({
   icon: Icon,
   title,
   sub,
+  count = 0,
 }: {
   to: string
   icon: LucideIcon
   title: string
   sub?: string
+  /** Pastilha com o número de coisas por responder. */
+  count?: number
 }) {
-  return (
-    <Link
-      to={to}
-      className="flex min-h-14 items-center gap-3 border-t border-line px-3.5 py-2.5 first:border-t-0"
-    >
+  const cls = 'flex min-h-14 items-center gap-3 border-t border-line px-3.5 py-2.5 first:border-t-0'
+  const content = (
+    <>
       <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-s2 text-tx2">
         <Icon size={18} aria-hidden />
       </span>
@@ -226,7 +242,25 @@ function Item({
         <span className="block font-semibold">{title}</span>
         {sub && <span className="block text-[12px] text-tx2">{sub}</span>}
       </span>
+      {count > 0 && (
+        <span
+          aria-hidden
+          className="grid h-5 min-w-5 place-items-center rounded-full bg-gold px-1.5 text-[12px] font-bold text-on-gold"
+        >
+          {count}
+        </span>
+      )}
       <ChevronRight size={18} className="text-tx3" aria-hidden />
+    </>
+  )
+  // Os contactos (mailto:) abrem a app de email; o resto navega dentro da app.
+  return to.startsWith('mailto:') ? (
+    <a href={to} className={cls}>
+      {content}
+    </a>
+  ) : (
+    <Link to={to} className={cls}>
+      {content}
     </Link>
   )
 }

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/context'
 import { authErrorMessage, isPopupClosed } from '../auth/errors'
 import { Button } from '../components/Button'
+import { CONTACT_EMAIL, contactHref } from '../lib/contact'
 import { LoginArt } from '../components/LoginArt'
 import { Logo } from '../components/Logo'
 import { Field } from '../components/ui'
@@ -175,6 +176,12 @@ export function Login() {
                   hint={mode === 'signup' ? 'Pelo menos 6 caracteres.' : undefined}
                 />
               )}
+              {mode === 'signup' && (
+                <p className="text-[12px] text-tx2">
+                  Sem convite, a conta fica à espera: depois de confirmares o email, pedes acesso e
+                  quem gere a app aprova.
+                </p>
+              )}
               <Button type="submit" variant="pri" disabled={busy}>
                 {busy
                   ? 'Um momento…'
@@ -220,7 +227,13 @@ export function Login() {
         </div>
 
         <footer className="mt-8 text-center text-[11px] leading-snug text-tx3">
-          <p>© 2026 Hugo Gonçalves</p>
+          <p>
+            Dúvidas?{' '}
+            <a href={contactHref('Caderneta FC')} className="font-semibold text-tx2 underline">
+              {CONTACT_EMAIL}
+            </a>
+          </p>
+          <p className="mt-1.5">© 2026 Hugo Gonçalves</p>
           <p>Todos os direitos reservados.</p>
         </footer>
       </div>

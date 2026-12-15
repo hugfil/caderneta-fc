@@ -1,4 +1,5 @@
 import { FirebaseError } from 'firebase/app'
+import { CONTACT_EMAIL, contactHref } from '../lib/contact'
 import { Download, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/context'
@@ -50,6 +51,10 @@ export function Privacidade() {
               com email), para entrares na app.
             </li>
             <li>
+              <b className="text-tx">Pedido de acesso (se entraste sem convite):</b> o nome, a
+              localidade e o que escreveste sobre ti, só para quem gere a app decidir.
+            </li>
+            <li>
               <b className="text-tx">Cadernetas:</b> quantos tens de cada cromo e o histórico das
               saquetas que registas.
             </li>
@@ -70,7 +75,14 @@ export function Privacidade() {
             A app é fechada: só entram os convidados. Os teus números só aparecem aos outros se
             ligares as trocas. Não há publicidade, nem análise de utilização, nem partilha com
             terceiros. Os dados ficam no Firebase (Google), na Europa (Bélgica). Não guardamos a tua
-            localização.
+            localização. Para qualquer pedido sobre os teus dados, escreve para{' '}
+            <a
+              href={contactHref('Caderneta FC: os meus dados')}
+              className="font-semibold text-tx underline"
+            >
+              {CONTACT_EMAIL}
+            </a>
+            .
           </p>
         </Bloco>
 

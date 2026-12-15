@@ -81,8 +81,38 @@ service cloud.firestore {
         && (!('badge' in d) || (d.badge is string && d.badge.size() <= 5));
     }
 
-    // Perfil: só o próprio (e só se for convidado).
+    // Pedido de acesso de quem ainda não tem convite: um por conta ({uid}), com o email da conta
+    // e algumas linhas para o admin saber quem é. Quem pede lê o seu (para ver a resposta) e pode
+    // corrigi-lo enquanto está pendente; só os admins o aceitam ou recusam.
+    match /accessRequests/{uid} {
+      allow read: if (signedIn() && isMe(uid)) || isAdmin();
+      allow create: if signedIn() && isMe(uid)
+        && request.resource.data.status == 'pending'
+        && validRequest(request.resource.data);
+      allow update: if signedIn() && isMe(uid)
+        && resource.data.status == 'pending'
+        && request.resource.data.status == 'pending'
+        && validRequest(request.resource.data);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'decidedAt'])
+        && request.resource.data.status in ['accepted', 'rejected'];
+      allow delete: if isAdmin();
+    }
+
+    function validRequest(d) {
+      return d.keys().hasOnly(['email', 'name', 'locality', 'source', 'note', 'status', 'createdAt'])
+        && d.email == myEmail()
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 60
+        && d.locality is string && d.locality.size() > 0 && d.locality.size() <= 60
+        && d.source in ['amigo', 'familiar', 'outro']
+        && d.note is string && d.note.size() > 0 && d.note.size() <= 300
+        && d.createdAt is timestamp;
+    }
+
+    // Perfil: só o próprio (e só se for convidado). Os admins leem os perfis para saberem, na
+    // lista de convidados, quem já entrou.
     match /users/{uid} {
+      allow read: if isAdmin();
       allow read, delete: if isInvited() && isMe(uid);
       allow create, update: if isInvited() && isMe(uid) && validUser(request.resource.data);
 
