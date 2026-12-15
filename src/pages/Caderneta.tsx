@@ -1,5 +1,5 @@
 import { BookOpen, CircleCheck, Search, SearchX, Star, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { Segmented } from '../components/Segmented'
 import { StickerSheet } from '../components/StickerSheet'
@@ -34,6 +34,10 @@ export function Caderneta() {
   const [query, setQuery] = useState('')
   // A ficha navega numa cópia da lista feita ao abrir: assim o cromo não "foge" ao mudar o filtro.
   const [sheet, setSheet] = useState<{ list: Sticker[]; index: number } | null>(null)
+
+  // Clube à vista: o chip dele fica marcado e a fila de chips acompanha.
+  const [current, setCurrent] = useState<string | null>(null)
+  const chipsRef = useRef<HTMLDivElement>(null)
 
   const counts = useMemo(() => collection?.counts ?? {}, [collection])
   const groups = useMemo(() => (album ? groupBySection(album) : []), [album])
@@ -71,6 +75,44 @@ export function Caderneta() {
       { replace: true },
     )
   }, [jumpSection, loading, album, setParams])
+
+  const sectionIds = visible.map((g) => g.section.id).join('|')
+  useEffect(() => {
+    const ids = sectionIds ? sectionIds.split('|') : []
+    let frame = 0
+    function update() {
+      frame = 0
+      // A secção atual é a última cujo topo já passou por baixo do cabeçalho e dos chips.
+      const line = (chipsRef.current?.getBoundingClientRect().bottom ?? 0) + 24
+      let id: string | null = ids[0] ?? null
+      for (const sid of ids) {
+        const el = document.getElementById(`sec-${sid}`)
+        if (el && el.getBoundingClientRect().top <= line) id = sid
+      }
+      setCurrent(id)
+    }
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update)
+    }
+    update()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll)
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
+      if (frame) cancelAnimationFrame(frame)
+    }
+  }, [sectionIds])
+
+  useEffect(() => {
+    const row = chipsRef.current
+    const chip = current
+      ? row?.querySelector<HTMLElement>(`[data-sec="${CSS.escape(current)}"]`)
+      : null
+    if (!row || !chip) return
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    row.scrollTo({ left: chip.offsetLeft - 16, behavior: reduce ? 'auto' : 'smooth' })
+  }, [current])
 
   if (loading) return <Skeleton />
 
@@ -170,15 +212,21 @@ export function Caderneta() {
         ]}
       />
 
-      <div className="-mx-4 mt-2.5 flex gap-2 overflow-x-auto pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none]">
+      <div
+        ref={chipsRef}
+        className="sticky top-14 z-[9] -mx-4 mt-2.5 flex gap-2 overflow-x-auto bg-bg py-1.5 pr-8 pl-4 [mask-image:linear-gradient(90deg,#000_calc(100%-32px),transparent)] [scrollbar-width:none] sm:-mx-6 sm:pl-6"
+      >
         {groups.map((g) => {
           const p = progress(g.stickers, counts)
+          const on = current === g.section.id
           return (
             <button
               key={g.section.id}
               type="button"
+              data-sec={g.section.id}
+              aria-current={on ? 'location' : undefined}
               onClick={() => jumpTo(g.section.id)}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-tx/12 bg-s1 px-3 text-[13px] font-semibold whitespace-nowrap text-tx2"
+              className={`inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-semibold whitespace-nowrap transition-colors ${on ? 'border-pri bg-pri/12 text-tx ring-1 ring-pri' : 'border-tx/12 bg-s1 text-tx2'}`}
             >
               {album?.logos?.[g.section.id] ? (
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-plate ring-1 ring-line">
@@ -230,7 +278,7 @@ export function Caderneta() {
       )}
 
       {visible.map((g) => (
-        <div key={g.section.id} id={`sec-${g.section.id}`} className="scroll-mt-16">
+        <div key={g.section.id} id={`sec-${g.section.id}`} className="scroll-mt-28">
           <div className="mt-5 mb-2 flex items-end justify-between gap-3">
             {album?.logos?.[g.section.id] && (
               <ClubBadge
