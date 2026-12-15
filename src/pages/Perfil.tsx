@@ -1,4 +1,5 @@
 import {
+  Ban,
   BookOpen,
   ChevronRight,
   Download,
@@ -34,6 +35,7 @@ import { visibleAchievements } from '../lib/stats'
 import { useThemePref, type ThemePref } from '../lib/theme'
 import { reportError } from '../lib/status'
 import { AVATAR_SPEC } from '../lib/image'
+import { shortName } from '../lib/trades'
 import { formatPhone, groupPhone, isMobile, phoneDigits, phoneError } from '../lib/whatsapp'
 
 export function Perfil() {
@@ -168,7 +170,10 @@ function Aspeto() {
 function TrocasPrivacidade() {
   const { tradingEnabled, profile } = useUserData()
   const [waOpen, setWaOpen] = useState(false)
-  const { setTradingEnabled } = useTrades()
+  const [blocksOpen, setBlocksOpen] = useState(false)
+  const { setTradingEnabled, blocks } = useTrades()
+  const { user } = useAuth()
+  const mine = blocks.filter((b) => b.blocker === user?.uid)
   const online = useOnline()
   const [busy, setBusy] = useState(false)
   const toggle = () => {
@@ -221,9 +226,84 @@ function TrocasPrivacidade() {
           </span>
           <ChevronRight size={18} className="text-tx3" aria-hidden />
         </button>
+        <button
+          type="button"
+          onClick={() => setBlocksOpen(true)}
+          className="flex min-h-14 w-full items-center gap-3 border-t border-line px-3.5 py-2.5 text-left"
+        >
+          <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-s2 text-tx2">
+            <Ban size={18} aria-hidden />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-semibold">Pessoas bloqueadas</span>
+            <span className="block text-[12px] text-tx2">
+              {mine.length === 0
+                ? 'Ninguém. Bloqueia numa proposta recebida'
+                : mine.length === 1
+                  ? '1 pessoa não te pode propor trocas'
+                  : `${mine.length} pessoas não te podem propor trocas`}
+            </span>
+          </span>
+          <ChevronRight size={18} className="text-tx3" aria-hidden />
+        </button>
       </div>
       {waOpen && <WhatsappSheet onClose={() => setWaOpen(false)} />}
+      {blocksOpen && <BloqueadosSheet onClose={() => setBlocksOpen(false)} />}
     </div>
+  )
+}
+
+/** Quem bloqueei nas trocas, com "Desbloquear". */
+function BloqueadosSheet({ onClose }: { onClose: () => void }) {
+  const { blocks, unblock } = useTrades()
+  const { user } = useAuth()
+  const online = useOnline()
+  const [busy, setBusy] = useState<string | null>(null)
+  const mine = blocks
+    .filter((b) => b.blocker === user?.uid)
+    .sort((a, b) => a.blockedName.localeCompare(b.blockedName, 'pt'))
+  return (
+    <Sheet open onClose={onClose} title="Pessoas bloqueadas">
+      <div className="flex flex-col gap-3">
+        <p className="text-[13px] text-tx2">
+          Quem bloqueias deixa de te ver nas sugestões de troca e não te pode propor trocas (nem tu
+          a essa pessoa). Para bloquear alguém, abre uma proposta dessa pessoa em Trocas ›
+          Propostas.
+        </p>
+        {mine.length === 0 ? (
+          <p className="rounded-lg border border-line bg-s1 px-3.5 py-4 text-center text-[13px] text-tx2">
+            Não bloqueaste ninguém.
+          </p>
+        ) : (
+          <ul className="rounded-lg border border-line bg-s1">
+            {mine.map((b) => (
+              <li
+                key={b.blocked}
+                className="flex min-h-14 items-center gap-3 border-t border-line px-3.5 py-2 first:border-t-0"
+              >
+                <Avatar name={b.blockedName} photo={null} />
+                <span className="min-w-0 flex-1 truncate font-semibold">
+                  {shortName(b.blockedName)}
+                </span>
+                <button
+                  type="button"
+                  disabled={!online || busy === b.blocked}
+                  onClick={() => {
+                    setBusy(b.blocked)
+                    unblock(b.blocked)
+                      .catch((err) => reportError('Não foi possível desbloquear', err))
+                      .finally(() => setBusy(null))
+                  }}
+                  className="h-9 shrink-0 rounded border border-line bg-s2 px-3 text-[13px] font-bold disabled:opacity-50"
+                >
+                  {busy === b.blocked ? 'A desbloquear…' : 'Desbloquear'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </Sheet>
   )
 }
 

@@ -277,3 +277,51 @@ export function timeAgo(d: Date | null, now = new Date()) {
   const days = Math.floor(s / 86400)
   return days === 1 ? 'ontem' : days < 30 ? `há ${days} dias` : d.toLocaleDateString('pt-PT')
 }
+
+// ---------------------------------------------------------------------------
+// Contra abusos: bloquear e não repetir propostas recusadas
+// ---------------------------------------------------------------------------
+
+/** blocks/{quemBloqueia}_{bloqueado}: enquanto existir, os dois não trocam nem se veem. */
+export interface Block {
+  blocker: string
+  blocked: string
+  /** Nome de quem foi bloqueado, para a lista no Perfil. */
+  blockedName: string
+  createdAt: Date | null
+}
+
+export const blockId = (blocker: string, blocked: string) => `${blocker}_${blocked}`
+
+/** As pessoas com quem não troco: as que bloqueei e as que me bloquearam. */
+export function hiddenUids(blocks: Block[], uid: string) {
+  return new Set(blocks.map((b) => (b.blocker === uid ? b.blocked : b.blocker)))
+}
+
+/** Cromos de uma proposta recusada (do ponto de vista de quem propôs). */
+export interface RejectedTrade {
+  give: string[]
+  get: string[]
+}
+
+/** tradeRejections/{albumId}_{de}_{para}: as últimas propostas que "para" recusou a "de". */
+export const rejectionId = (albumId: string, fromUid: string, toUid: string) =>
+  `${albumId}_${fromUid}_${toUid}`
+
+/** Quantas recusas se guardam por pessoa e caderneta (as regras verificam estas). */
+export const MAX_REJECTED = 20
+
+const sameSet = (a: string[], b: string[]) => {
+  const s = new Set(a)
+  return a.length === b.length && s.size === new Set(b).size && b.every((n) => s.has(n))
+}
+
+/** Esta proposta é igual (os mesmos cromos dados e recebidos, por qualquer ordem) a uma recusada? */
+export function wasRejected(rejected: RejectedTrade[], give: string[], get: string[]) {
+  return rejected.some((r) => sameSet(r.give, give) && sameSet(r.get, get))
+}
+
+/** A lista depois de mais uma recusa: junta no fim e deixa só as últimas MAX_REJECTED. */
+export function addRejected(rejected: RejectedTrade[], t: RejectedTrade) {
+  return [...rejected, { give: t.give, get: t.get }].slice(-MAX_REJECTED)
+}

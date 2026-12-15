@@ -24,7 +24,7 @@ import { reportError } from '../../lib/status'
 export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void }) {
   const { user } = useAuth()
   const { collection, tradingEnabled } = useUserData()
-  const { listings, loadListings, setTradingEnabled, trades } = useTrades()
+  const { listings, loadListings, setTradingEnabled, trades, hidden } = useTrades()
   const online = useOnline()
   const counts = useMemo(() => collection?.counts ?? {}, [collection])
   const [open, setOpen] = useState<Match | null>(null)
@@ -37,9 +37,18 @@ export function Sugestoes({ album, onSent }: { album: Album; onSent: () => void 
   const mine = listings?.albumId === album.id ? listings : null
   // Quem já tem uma proposta em aberto comigo (pendente ou combinada) sai das sugestões: essa
   // troca segue em Propostas. Fica só uma nota a dizer onde está.
+  // Quem bloqueei, ou me bloqueou, também não aparece.
   const all = useMemo(
-    () => (mine?.listings ? suggestions(album, counts, mine.listings, user!.uid) : null),
-    [mine, album, counts, user],
+    () =>
+      mine?.listings
+        ? suggestions(
+            album,
+            counts,
+            mine.listings.filter((l) => !hidden.has(l.uid)),
+            user!.uid,
+          )
+        : null,
+    [mine, album, counts, user, hidden],
   )
   const { result, busyWith } = useMemo(() => {
     if (!all) return { result: null, busyWith: [] as string[] }

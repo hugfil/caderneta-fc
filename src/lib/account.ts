@@ -91,6 +91,14 @@ export async function deleteAccount(user: User) {
     if (t.get(`contacts.${uid}`)) await updateDoc(t.ref, { [`contacts.${uid}`]: deleteField() })
     await deleteDoc(doc(t.ref, 'contacts', uid)).catch(() => undefined)
   }
+  // Quem bloqueei e as propostas que recusei (para não se repetirem) também saem.
+  for (const [name, field] of [
+    ['blocks', 'blocker'],
+    ['tradeRejections', 'toUid'],
+  ] as const) {
+    const snap = await getDocs(query(collection(db, name), where(field, '==', uid)))
+    for (const d of snap.docs) await deleteDoc(d.ref).catch(() => undefined)
+  }
   await deleteDoc(doc(db, 'users', uid))
   await deleteUser(user)
   for (const key of Object.keys(localStorage))

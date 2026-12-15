@@ -1,4 +1,4 @@
-import { Check, Circle, Inbox, MessageCircle, Phone } from 'lucide-react'
+import { Ban, Check, Circle, Inbox, MessageCircle, Phone } from 'lucide-react'
 import { doc, getDoc } from 'firebase/firestore'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
@@ -242,11 +242,13 @@ function useAction(say: ItemProps['say']) {
 
 function Responder(p: ItemProps) {
   const { t, uid, byN, say } = p
-  const { respond } = useTrades()
+  const { respond, block } = useTrades()
   const { collections } = useUserData()
   const online = useOnline()
   const { busy, run } = useAction(say)
+  const [blocking, setBlocking] = useState(false)
   const s = mySide(t, uid)
+  const name = shortName(s.otherName)
   const missing = noLongerDup(collections[t.albumId]?.counts ?? {}, s.give)
   return (
     <div className="rounded-lg border border-line bg-s1 p-3.5">
@@ -283,6 +285,41 @@ function Responder(p: ItemProps) {
           Aceitar
         </Button>
       </div>
+      {!blocking ? (
+        <Button
+          variant="ghost"
+          className="mt-1 h-10 text-[13px]"
+          disabled={busy || !online}
+          onClick={() => setBlocking(true)}
+        >
+          <Ban size={16} aria-hidden /> Bloquear {name}
+        </Button>
+      ) : (
+        <div className="mt-3 rounded border border-red/40 bg-red/8 p-3">
+          <p className="text-[13px]">
+            Bloquear {name}? Esta proposta é recusada e deixam de se ver nas sugestões de troca, por
+            isso {name} não te pode propor mais trocas. Podes desbloquear no Perfil.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <Button disabled={busy} onClick={() => setBlocking(false)}>
+              Voltar
+            </Button>
+            <Button
+              variant="danger"
+              disabled={busy || !online}
+              onClick={() =>
+                run(
+                  () => block(s.otherUid, s.otherName),
+                  `${name} bloqueado`,
+                  'Podes desbloquear no Perfil, em Trocas.',
+                )
+              }
+            >
+              Bloquear
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -489,7 +526,7 @@ function Enviada(p: ItemProps) {
 function Historico(p: ItemProps) {
   const tone = p.t.status === 'completed' ? 'pri' : 'mute'
   return (
-    <div className="rounded-lg border border-line bg-s1 p-3.5 opacity-80">
+    <div className="rounded-lg border border-line bg-s1/70 p-3.5">
       <Head {...p} right={<Badge tone={tone}>{STATUS_LABEL[p.t.status]}</Badge>} />
     </div>
   )

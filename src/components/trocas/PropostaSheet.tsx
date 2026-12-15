@@ -1,8 +1,20 @@
 import { Send } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { doc, getDoc } from 'firebase/firestore'
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../../auth/context'
 import { useTrades } from '../../data/tradesContext'
 import { cmpN, type Album, type Counts, type Sticker } from '../../lib/album'
-import { balanceText, MAX_PER_SIDE, shortName, tradeIndex, type Match } from '../../lib/trades'
+import { db } from '../../lib/firebase'
+import {
+  balanceText,
+  MAX_PER_SIDE,
+  rejectionId,
+  shortName,
+  tradeIndex,
+  wasRejected,
+  type Match,
+  type RejectedTrade,
+} from '../../lib/trades'
 import { Button } from '../Button'
 import { Sheet } from '../Sheet'
 import { Banner, TradeCount } from '../ui'
@@ -27,12 +39,28 @@ export function PropostaSheet({
   onSent: () => void
 }) {
   const { propose } = useTrades()
+  const { user } = useAuth()
+  const uid = user!.uid
   const [get, setGet] = useState(() => new Set(match.suggestion.get))
   const [give, setGive] = useState(() => new Set(match.suggestion.give))
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const name = shortName(match.listing.displayName)
   const index = useMemo(() => tradeIndex(album), [album])
+
+  // Propostas que esta pessoa já me recusou nesta caderneta: não se podem repetir iguais.
+  const [rejected, setRejected] = useState<RejectedTrade[]>([])
+  useEffect(() => {
+    let alive = true
+    getDoc(doc(db, 'tradeRejections', rejectionId(album.id, uid, match.listing.uid)))
+      .then((snap) => {
+        if (alive && snap.exists()) setRejected((snap.get('rejected') as RejectedTrade[]) ?? [])
+      })
+      .catch((err) => reportError('Recusadas', err))
+    return () => {
+      alive = false
+    }
+  }, [album.id, uid, match.listing.uid])
 
   // Os meus outros repetidos (que o outro já tem): também se podem oferecer.
   const otherDups = useMemo(() => {
@@ -55,6 +83,7 @@ export function PropostaSheet({
   const giveList = order(give)
   const tooMany = getList.length > MAX_PER_SIDE || giveList.length > MAX_PER_SIDE
   const empty = getList.length + giveList.length === 0
+  const repeated = !empty && wasRejected(rejected, giveList, getList)
 
   const send = async () => {
     setSending(true)
@@ -146,9 +175,14 @@ export function PropostaSheet({
         {tooMany && (
           <Banner tone="warn">No máximo {MAX_PER_SIDE} cromos de cada lado por proposta.</Banner>
         )}
+        {repeated && (
+          <Banner tone="warn">
+            {name} já recusou esta proposta. Muda pelo menos um cromo para a enviar.
+          </Banner>
+        )}
         {error && <Banner tone="error">{error}</Banner>}
 
-        <Button variant="pri" disabled={empty || tooMany || sending} onClick={send}>
+        <Button variant="pri" disabled={empty || tooMany || repeated || sending} onClick={send}>
           <Send size={18} /> {sending ? 'A enviar…' : 'Enviar proposta'}
         </Button>
         <p className="-mt-2 text-center text-[12px] text-tx3">

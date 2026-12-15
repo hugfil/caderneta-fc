@@ -486,6 +486,167 @@ describe('propostas de troca', () => {
   })
 })
 
+/** Recusar e gravar a recusa na mesma escrita, como a app faz. */
+async function reject(id: string, rejected: unknown[], extra: Record<string, unknown> = {}) {
+  const o = as(OTHER)
+  const batch = writeBatch(o)
+  batch.update(doc(o, `trades/${id}`), { status: 'rejected', updatedAt: serverTimestamp() })
+  batch.set(doc(o, 'tradeRejections/liga-26-27_amigo_outro'), {
+    albumId: 'liga-26-27',
+    fromUid: GUEST.uid,
+    toUid: OTHER.uid,
+    tradeId: id,
+    rejected,
+    ...extra,
+  })
+  return batch.commit()
+}
+
+describe('contra abusos nas trocas', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const db = ctx.firestore()
+      await setDoc(doc(db, 'tradeListings/liga-26-27_outro'), {
+        ...listing(OTHER),
+        updatedAt: new Date(),
+      })
+      await setDoc(doc(db, 'tradeListings/liga-26-27_amigo'), {
+        ...listing(GUEST),
+        updatedAt: new Date(),
+      })
+    })
+  })
+
+  const block = (by: typeof GUEST, who: typeof GUEST, extra: Record<string, unknown> = {}) =>
+    setDoc(doc(as(by), `blocks/${by.uid}_${who.uid}`), {
+      blocker: by.uid,
+      blocked: who.uid,
+      blockedName: who.uid,
+      createdAt: serverTimestamp(),
+      ...extra,
+    })
+
+  it('bloquear: só em nome próprio; os dois leem; só quem bloqueou desbloqueia', async () => {
+    await assertFails(block(GUEST, GUEST))
+    await assertFails(
+      setDoc(doc(as(GUEST), 'blocks/outro_amigo'), {
+        blocker: OTHER.uid,
+        blocked: GUEST.uid,
+        blockedName: 'x',
+        createdAt: serverTimestamp(),
+      }),
+    )
+    await assertFails(block(OTHER, GUEST, { extra: 1 }))
+    await assertSucceeds(block(OTHER, GUEST))
+    await assertSucceeds(getDoc(doc(as(OTHER), 'blocks/outro_amigo')))
+    await assertSucceeds(getDoc(doc(as(GUEST), 'blocks/outro_amigo')))
+    await assertFails(getDoc(doc(as(ADMIN), 'blocks/outro_amigo')))
+    await assertSucceeds(
+      getDocs(query(collection(as(GUEST), 'blocks'), where('blocked', '==', GUEST.uid))),
+    )
+    await assertSucceeds(
+      getDocs(query(collection(as(OTHER), 'blocks'), where('blocker', '==', OTHER.uid))),
+    )
+    await assertFails(getDocs(collection(as(GUEST), 'blocks')))
+    await assertFails(deleteDoc(doc(as(GUEST), 'blocks/outro_amigo')))
+    await assertSucceeds(deleteDoc(doc(as(OTHER), 'blocks/outro_amigo')))
+  })
+
+  it('com bloqueio, nenhum dos dois propõe ao outro nem aceita propostas antigas', async () => {
+    await seedTrade('old', 'pending')
+    await assertSucceeds(block(OTHER, GUEST))
+    await assertFails(setDoc(doc(as(GUEST), 'trades/n1'), newTrade()))
+    await assertFails(
+      setDoc(
+        doc(as(OTHER), 'trades/n2'),
+        newTrade({ fromUid: OTHER.uid, toUid: GUEST.uid, participants: [OTHER.uid, GUEST.uid] }),
+      ),
+    )
+    await assertFails(set(OTHER, 'old', { status: 'accepted' }))
+    await assertSucceeds(set(OTHER, 'old', { status: 'rejected' }))
+    // Desbloqueado, volta a poder.
+    await assertSucceeds(deleteDoc(doc(as(OTHER), 'blocks/outro_amigo')))
+    await assertSucceeds(setDoc(doc(as(GUEST), 'trades/n3'), newTrade()))
+  })
+
+  it('não há cromos repetidos dentro de uma proposta', async () => {
+    await assertFails(setDoc(doc(as(GUEST), 'trades/d1'), newTrade({ give: ['1', '1'] })))
+  })
+
+  it('uma proposta recusada não se repete igual; uma diferente passa', async () => {
+    await seedTrade('t1', 'pending')
+    // Antes da primeira recusa o documento não existe, mas lê-se (vazio).
+    await assertSucceeds(getDoc(doc(as(OTHER), 'tradeRejections/liga-26-27_amigo_outro')))
+    await assertSucceeds(getDoc(doc(as(GUEST), 'tradeRejections/liga-26-27_amigo_outro')))
+    const entry = { give: ['1'], get: ['3'] }
+    // A recusa tem de ser igual à proposta e de quem a recusa.
+    await assertFails(reject('t1', [{ give: ['1'], get: ['4'] }]))
+    await assertFails(reject('t1', [entry], { toUid: GUEST.uid }))
+    await assertSucceeds(reject('t1', [entry]))
+    // Quem propôs lê a lista (para a app avisar); não a apaga.
+    await assertSucceeds(getDoc(doc(as(GUEST), 'tradeRejections/liga-26-27_amigo_outro')))
+    await assertFails(getDoc(doc(as(ADMIN), 'tradeRejections/liga-26-27_amigo_outro')))
+    await assertFails(deleteDoc(doc(as(GUEST), 'tradeRejections/liga-26-27_amigo_outro')))
+    // Sem recusar a proposta não se grava nada.
+    await seedTrade('t2', 'pending')
+    await assertFails(
+      setDoc(doc(as(OTHER), 'tradeRejections/liga-26-27_amigo_outro'), {
+        albumId: 'liga-26-27',
+        fromUid: GUEST.uid,
+        toUid: OTHER.uid,
+        tradeId: 't2',
+        rejected: [entry, entry],
+      }),
+    )
+
+    const g = as(GUEST)
+    // Igual (mesmo noutra ordem): recusada.
+    await assertFails(setDoc(doc(g, 'trades/r1'), newTrade()))
+    // Diferente: passa.
+    await assertSucceeds(setDoc(doc(g, 'trades/r2'), newTrade({ get: ['3', '4'] })))
+    await assertSucceeds(setDoc(doc(g, 'trades/r3'), newTrade({ give: [], get: ['3'] })))
+    // A mesma proposta ao contrário (de outro para amigo) não conta.
+    await assertSucceeds(
+      setDoc(
+        doc(as(OTHER), 'trades/r4'),
+        newTrade({ fromUid: OTHER.uid, toUid: GUEST.uid, participants: [OTHER.uid, GUEST.uid] }),
+      ),
+    )
+
+    // Uma segunda recusa junta-se à lista; as duas ficam travadas, por qualquer ordem.
+    await seedTrade('t3', 'pending')
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await updateDoc(doc(ctx.firestore(), 'trades/t3'), { give: ['1', '2'], get: ['3', '4'] })
+    })
+    const entry2 = { give: ['1', '2'], get: ['3', '4'] }
+    await assertFails(reject('t3', [entry2]))
+    await assertSucceeds(reject('t3', [entry, entry2]))
+    await assertFails(setDoc(doc(g, 'trades/r5'), newTrade()))
+    await assertFails(setDoc(doc(g, 'trades/r6'), newTrade({ give: ['2', '1'], get: ['4', '3'] })))
+    await assertSucceeds(setDoc(doc(g, 'trades/r7'), newTrade({ give: ['2'], get: ['4', '3'] })))
+  })
+
+  it('guarda as últimas 20 recusas (a mais antiga sai)', async () => {
+    const old = Array.from({ length: 20 }, (_, i) => ({ give: [`x${i}`], get: ['3'] }))
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'tradeRejections/liga-26-27_amigo_outro'), {
+        albumId: 'liga-26-27',
+        fromUid: GUEST.uid,
+        toUid: OTHER.uid,
+        tradeId: 'antiga',
+        rejected: old,
+      })
+    })
+    await assertFails(setDoc(doc(as(GUEST), 'trades/z0'), newTrade({ give: ['x19'] })))
+    await seedTrade('t1', 'pending')
+    const entry = { give: ['1'], get: ['3'] }
+    await assertFails(reject('t1', [...old, entry]))
+    await assertSucceeds(reject('t1', [...old.slice(1), entry]))
+    await assertSucceeds(setDoc(doc(as(GUEST), 'trades/z1'), newTrade({ give: ['x0'] })))
+    await assertFails(setDoc(doc(as(GUEST), 'trades/z2'), newTrade({ give: ['x1'] })))
+  })
+})
+
 const request = (u: { email: string }, extra: Record<string, unknown> = {}) => ({
   email: u.email,
   name: 'Estranho',

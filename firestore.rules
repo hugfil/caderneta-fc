@@ -229,8 +229,41 @@ service cloud.firestore {
         && d.status == 'pending'
         && d.received == {}
         && d.createdAt == request.time && d.updatedAt == request.time
+        // Sem cromos repetidos dentro de cada lado.
+        && d.give.toSet().size() == d.give.size() && d.get.toSet().size() == d.get.size()
         // Só se propõe a quem aparece nas sugestões dessa caderneta.
-        && exists(/databases/$(database)/documents/tradeListings/$(d.albumId + '_' + d.toUid));
+        && exists(/databases/$(database)/documents/tradeListings/$(d.albumId + '_' + d.toUid))
+        // Nenhum dos dois bloqueou o outro.
+        && !blockedBetween(d.fromUid, d.toUid)
+        // E não é igual (os mesmos cromos dados e recebidos) a uma proposta já recusada por essa
+        // pessoa nesta caderneta. Uma proposta diferente passa sempre.
+        && !repeatsRejected(d);
+    }
+
+    function blockedBetween(a, b) {
+      return exists(/databases/$(database)/documents/blocks/$(a + '_' + b))
+        || exists(/databases/$(database)/documents/blocks/$(b + '_' + a));
+    }
+
+    function sameSet(a, b) {
+      return a.size() == b.size() && a.toSet() == b.toSet();
+    }
+
+    // A entrada i da lista de recusadas é igual a esta proposta?
+    function sameAsRejected(d, r, i) {
+      return r.size() > i && sameSet(d.give, r[i].give) && sameSet(d.get, r[i].get);
+    }
+
+    function repeatsRejected(d) {
+      let path = /databases/$(database)/documents/tradeRejections/$(d.albumId + '_' + d.fromUid + '_' + d.toUid);
+      let r = exists(path) ? get(path).data.rejected : [];
+      return sameAsRejected(d, r, 0) || sameAsRejected(d, r, 1) || sameAsRejected(d, r, 2)
+        || sameAsRejected(d, r, 3) || sameAsRejected(d, r, 4) || sameAsRejected(d, r, 5)
+        || sameAsRejected(d, r, 6) || sameAsRejected(d, r, 7) || sameAsRejected(d, r, 8)
+        || sameAsRejected(d, r, 9) || sameAsRejected(d, r, 10) || sameAsRejected(d, r, 11)
+        || sameAsRejected(d, r, 12) || sameAsRejected(d, r, 13) || sameAsRejected(d, r, 14)
+        || sameAsRejected(d, r, 15) || sameAsRejected(d, r, 16) || sameAsRejected(d, r, 17)
+        || sameAsRejected(d, r, 18) || sameAsRejected(d, r, 19);
     }
 
     function changedOnly(keys) {
@@ -238,12 +271,14 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
     }
 
-    // O destinatário aceita ou recusa uma proposta pendente.
+    // O destinatário aceita ou recusa uma proposta pendente (aceitar, só se nenhum bloqueou o outro).
     function respondTrade() {
       return resource.data.status == 'pending'
         && request.auth.uid == resource.data.toUid
         && request.resource.data.status in ['accepted', 'rejected']
-        && changedOnly(['status', 'updatedAt']);
+        && changedOnly(['status', 'updatedAt'])
+        && (request.resource.data.status == 'rejected'
+            || !blockedBetween(resource.data.fromUid, resource.data.toUid));
     }
 
     // Quem propôs cancela enquanto está pendente; depois de aceite, qualquer um cancela
@@ -287,6 +322,63 @@ service cloud.firestore {
                && request.resource.data.updatedAt == request.time
                && after[me] == get(/databases/$(database)/documents/users/$(me)).data.get('whatsapp', null)
                && get(/databases/$(database)/documents/users/$(me)).data.get('whatsappAdultAt', null) is timestamp));
+    }
+
+    // ---------------------------------------------------------------------
+    // Contra abusos nas trocas.
+    // ---------------------------------------------------------------------
+
+    // Bloquear: {quemBloqueia}_{bloqueado}. Enquanto existir, nenhum dos dois propõe ao outro (nem
+    // aceita propostas antigas), e a app tira-os das Sugestões um do outro. Os dois leem (para a
+    // app saber quem esconder); só quem bloqueou cria e apaga (desbloquear).
+    match /blocks/{blockId} {
+      allow read: if isInvited()
+        && (resource.data.blocker == request.auth.uid || resource.data.blocked == request.auth.uid);
+      allow create: if isInvited()
+        && request.resource.data.keys().hasOnly(['blocker', 'blocked', 'blockedName', 'createdAt'])
+        && request.resource.data.blocker == request.auth.uid
+        && request.resource.data.blocked is string
+        && request.resource.data.blocked != request.auth.uid
+        && blockId == request.auth.uid + '_' + request.resource.data.blocked
+        && request.resource.data.blockedName is string
+        && request.resource.data.blockedName.size() <= 100
+        && request.resource.data.createdAt == request.time;
+      allow delete: if isInvited() && resource.data.blocker == request.auth.uid;
+    }
+
+    // Propostas recusadas, por caderneta e por quem propôs a quem ({albumId}_{de}_{para}): as
+    // últimas 20, só com os cromos dados e recebidos. Quem recusa grava-a na mesma escrita em que
+    // recusa, e tem de ser igual à proposta recusada (trade). Os dois leem (quem propõe, para a
+    // app avisar antes de enviar); só quem recusou apaga.
+    match /tradeRejections/{rejId} {
+      // (Ainda sem recusas o documento não existe, e lê-se vazio: a transação de recusar lê-o.)
+      allow read: if isInvited()
+        && (resource == null
+            || resource.data.fromUid == request.auth.uid || resource.data.toUid == request.auth.uid);
+      allow create: if isInvited() && validRejection(null);
+      allow update: if isInvited() && validRejection(resource.data);
+      allow delete: if isInvited() && resource.data.toUid == request.auth.uid;
+
+      function validRejection(old) {
+        let d = request.resource.data;
+        let tradePath = /databases/$(database)/documents/trades/$(d.tradeId);
+        let before = get(tradePath).data;
+        let entry = { 'give': before.give, 'get': before.get };
+        let prev = old == null ? [] : old.rejected;
+        let kept = prev.size() < 20 ? prev : prev[prev.size() - 19:prev.size()];
+        return d.keys().hasOnly(['albumId', 'fromUid', 'toUid', 'tradeId', 'rejected'])
+          && d.toUid == request.auth.uid
+          && rejId == d.albumId + '_' + d.fromUid + '_' + d.toUid
+          && (old == null || (old.fromUid == d.fromUid && old.toUid == d.toUid
+                              && old.albumId == d.albumId))
+          && d.tradeId is string
+          && before.status == 'pending'
+          && getAfter(tradePath).data.status == 'rejected'
+          && before.toUid == request.auth.uid
+          && before.fromUid == d.fromUid
+          && before.albumId == d.albumId
+          && d.rejected == kept.concat([entry]);
+      }
     }
 
     // Tudo o resto fica fechado.
