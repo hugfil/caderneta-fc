@@ -147,23 +147,30 @@ export function ClubBadge({
   accent?: boolean
   className?: string
 }) {
-  const c = color ? sectionColors(color, color2, pattern) : null
+  // Com imagem, fica sempre sobre a placa clara (logos escuros leem-se no tema escuro).
+  const c = color && !image ? sectionColors(color, color2, pattern) : null
   return (
     <span
       className={`relative grid shrink-0 place-items-center rounded-[10px] border font-d font-bold tracking-[.03em] ${accent ? 'border-transparent bg-pri text-on-pri' : 'border-line'} ${className}`}
       style={
-        c
+        image
           ? {
-              // border-box: o gradiente cobre também a borda (transparente); com o
-              // padding-box por omissão repetia-se e via-se a outra cor nas margens.
-              background: `${c.background} no-repeat border-box`,
-              color: c.fg,
+              background: 'var(--color-plate)',
               borderColor: 'transparent',
-              // Contorno subtil por dentro: uma cor clara (ex.: branco) não desaparece no fundo.
               boxShadow: 'inset 0 0 0 1px var(--color-line)',
-              textShadow: c.outline ? textOutline(c.outline) : undefined,
             }
-          : undefined
+          : c
+            ? {
+                // border-box: o gradiente cobre também a borda (transparente); com o
+                // padding-box por omissão repetia-se e via-se a outra cor nas margens.
+                background: `${c.background} no-repeat border-box`,
+                color: c.fg,
+                borderColor: 'transparent',
+                // Contorno subtil por dentro: uma cor clara (ex.: branco) não desaparece no fundo.
+                boxShadow: 'inset 0 0 0 1px var(--color-line)',
+                textShadow: c.outline ? textOutline(c.outline) : undefined,
+              }
+            : undefined
       }
     >
       {image ? (

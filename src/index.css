@@ -41,6 +41,8 @@
   --color-toast2: #334155;
   --color-toast-ok: #046c4e;
   --color-white: #ffffff;
+  /* Placa clara atrás de logos e imagens das cadernetas: uma só imagem lê-se nos dois temas. */
+  --color-plate: #f1f5f9;
   --color-transparent: transparent;
 
   --font-d: 'Barlow Condensed', sans-serif;
@@ -57,6 +59,7 @@
   color-scheme: light;
   --color-bg: #f3f5f8;
   --color-s1: #ffffff;
+  --color-plate: #ffffff;
   --color-s2: #eef1f5;
   --color-s3: #e1e6ed;
   --color-line: rgb(15 23 42 / 0.1);
