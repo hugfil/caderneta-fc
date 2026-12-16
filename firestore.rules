@@ -43,7 +43,7 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
-    // "Paga-me uma": número MB WAY e Revolut do Hugo. Fora do código (o repo pode estar público);
+    // "Paga-me um café": número MB WAY e Revolut do admin. Fora do código (o repo pode estar público);
     // leem-no só os convidados, escrevem-no só os admins.
     match /config/apoio {
       allow read: if isInvited();

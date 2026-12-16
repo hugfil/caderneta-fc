@@ -710,3 +710,17 @@ describe('pedidos de acesso', () => {
     await assertFails(getDocs(collection(as(GUEST), 'users')))
   })
 })
+
+describe('Paga-me um café (config/apoio)', () => {
+  it('convidados leem, só admins escrevem, com formato válido', async () => {
+    const apoio = { mbway: '912345678', revolut: 'nome' }
+    await assertSucceeds(setDoc(doc(as(ADMIN), 'config/apoio'), apoio))
+    await assertSucceeds(getDoc(doc(as(GUEST), 'config/apoio')))
+    await assertFails(getDoc(doc(as(STRANGER), 'config/apoio')))
+    await assertFails(getDoc(doc(env.unauthenticatedContext().firestore(), 'config/apoio')))
+    await assertFails(setDoc(doc(as(GUEST), 'config/apoio'), apoio))
+    await assertFails(setDoc(doc(as(ADMIN), 'config/apoio'), { ...apoio, mbway: '91 234' }))
+    await assertFails(setDoc(doc(as(ADMIN), 'config/apoio'), { ...apoio, outro: 'x' }))
+    await assertFails(setDoc(doc(as(ADMIN), 'config/apoio'), { ...apoio, revolut: 'a/b' }))
+  })
+})
