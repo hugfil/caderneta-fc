@@ -55,3 +55,9 @@ Para o servidor também o exigir (e não só a app):
 
 1. [Authentication > Definições > Política de palavras-passe](https://console.firebase.google.com/project/caderneta-fc/authentication/settings): **Exigir** (Require), comprimento mínimo **10**, marca só **Exigir carateres numéricos** e **Guardar**. Deixa desmarcado "forçar atualização ao iniciar sessão" (se aparecer), para não bloquear contas antigas.
 2. O URL de ação dos modelos de email não se pode mudar no plano Spark (a consola dá erro e a API responde `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`). Por isso, o link de recuperação abre a página do Firebase, que aplica a política do passo 1 mas sem indicador de força. A app manda nos emails um `continueUrl` para `https://caderneta-fc.web.app/`, e essa página mostra um botão "Continuar" que volta à app.
+
+### Textos dos emails do Firebase
+
+Os emails de confirmação de conta e de recuperação de palavra-passe saem de `noreply@caderneta-fc.firebaseapp.com`, com os textos por omissão do Firebase, em português (a app pede `pt-PT`; o idioma dos modelos na consola está em Português). O nome público do projeto (`%APP_NAME%`) é `Caderneta FC`.
+
+No plano Spark, a consola só deixa mudar o idioma dos modelos: nome do remetente, "responder para", assunto, mensagem e URL de ação dão erro (testado a 16 dez 2026). Para mudar esses textos seria preciso enviar os emails por conta própria (Cloud Functions, plano Blaze).

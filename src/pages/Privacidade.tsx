@@ -1,5 +1,5 @@
 import { FirebaseError } from 'firebase/app'
-import { CONTACT_EMAIL, contactHref } from '../lib/contact'
+import { CONTACT_EMAIL, contactHrefFor } from '../lib/contact'
 import { Download, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useAuth } from '../auth/context'
@@ -87,7 +87,11 @@ export function Privacidade() {
             terceiros. Os dados ficam no Firebase (Google), na Europa (Bélgica). Não guardamos a tua
             localização. Para qualquer pedido sobre os teus dados, escreve para{' '}
             <a
-              href={contactHref('Caderneta FC: os meus dados')}
+              href={contactHrefFor('Os meus dados', 'Diz-nos o que precisas sobre os teus dados.', {
+                name: user?.displayName,
+                email: user?.email,
+                uid: user?.uid,
+              })}
               className="font-semibold text-tx underline"
             >
               {CONTACT_EMAIL}

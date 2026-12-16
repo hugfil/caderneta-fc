@@ -11,14 +11,16 @@ import {
   where,
   writeBatch,
 } from 'firebase/firestore'
-import { Check, Mail, MapPin, Search, Share, Trash2, X } from 'lucide-react'
+import { Check, Copy, Mail, MapPin, Search, Share, Trash2, X } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from '../../auth/context'
 import { Button } from '../../components/Button'
 import { Sheet } from '../../components/Sheet'
 import { Avatar, Badge, Banner, TopBar } from '../../components/ui'
 import { db } from '../../lib/firebase'
+import { inviteText } from '../../lib/messages'
 import { requestRef, sourceLabel, type AccessRequest } from '../../lib/requests'
+import { canShare, copyText } from '../../lib/share'
 import { reportError } from '../../lib/status'
 
 const ref = doc(db, 'config', 'access')
@@ -84,6 +86,7 @@ export function Convidados() {
             const avatar = d.get('avatar') as string | null | undefined
             const photoURL = d.get('photoURL') as string | null | undefined
             m.set(mail, {
+              uid: d.id,
               // Contas de email entram com o email como nome até o mudarem no Perfil.
               name: name.toLowerCase() === mail ? '' : name,
               photo: (typeof avatar === 'string' && avatar) || photoURL || null,
@@ -154,19 +157,30 @@ export function Convidados() {
       await updateDoc(ref, { allowedEmails: arrayRemove(e) })
     } catch (err) {
       reportError(err)
-      setError('Não foi possível remover.')
+      setError('Não foi possível remover. Tenta outra vez.')
     }
   }
 
-  async function share() {
-    const text = `Já te dei acesso à Caderneta FC. Entra com a conta Google deste email, ou cria conta com email e palavra-passe: ${location.origin}`
-    if (navigator.share) await navigator.share({ text }).catch(() => {})
-    else await navigator.clipboard.writeText(text)
+  async function share(e: string) {
+    const text = inviteText(e, location.origin)
+    if (canShare()) {
+      await navigator.share({ text }).catch(() => {})
+      return
+    }
+    setError(null)
+    if (await copyText(text)) setNotice(`Convite para ${e} copiado. Cola-o numa mensagem.`)
+    else setError('Não deu para copiar o convite.')
   }
 
+  // Procura por email, nome ou ID (ex.: o ID que veio num email de feedback).
   const q = query.trim().toLowerCase()
-  const guests = allowed.filter((e) => !admins?.includes(e) && (!q || e.includes(q))).sort()
-  const adminList = (admins ?? []).filter((e) => !q || e.includes(q))
+  const matches = (e: string) => {
+    if (!q) return true
+    const p = joined.get(e)
+    return e.includes(q) || !!p?.name.toLowerCase().includes(q) || p?.uid.toLowerCase() === q
+  }
+  const guests = allowed.filter((e) => !admins?.includes(e) && matches(e)).sort()
+  const adminList = (admins ?? []).filter(matches)
   // Admins também contam como convidados (config/access): mostrar as duas contas à parte.
   const guestTotal = allowed.filter((e) => !admins?.includes(e)).length
   const adminTotal = admins?.length ?? 0
@@ -232,6 +246,7 @@ export function Convidados() {
               <li key={r.id} className="rounded-lg border border-amber/35 bg-s1 p-3">
                 <p className="font-semibold">{r.name}</p>
                 <p className="truncate text-[13px] text-tx2">{r.email}</p>
+                <UidButton uid={r.id} />
                 <p className="mt-1 flex items-center gap-1 text-[13px] text-tx2">
                   <MapPin size={13} aria-hidden /> {r.locality} · soube por: {sourceLabel(r.source)}
                 </p>
@@ -266,8 +281,8 @@ export function Convidados() {
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Procurar"
-          aria-label="Procurar convidados"
+          placeholder="Procurar por email, nome ou ID"
+          aria-label="Procurar convidados por email, nome ou ID"
           className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-tx3"
         />
       </div>
@@ -306,7 +321,7 @@ export function Convidados() {
                 <button
                   type="button"
                   aria-label={`Partilhar convite com ${e}`}
-                  onClick={share}
+                  onClick={() => share(e)}
                   className="grid size-10 place-items-center text-tx2"
                 >
                   <Share size={18} />
@@ -326,8 +341,8 @@ export function Convidados() {
                 {!q
                   ? 'Ainda não convidaste ninguém.'
                   : adminList.length
-                    ? 'Nenhum convidado com esse email.'
-                    : 'Ninguém com esse email.'}
+                    ? 'Nenhum convidado encontrado.'
+                    : 'Ninguém encontrado.'}
               </p>
             )}
           </div>
@@ -365,6 +380,8 @@ function GroupTitle({ children }: { children: ReactNode }) {
 }
 
 interface Person {
+  /** ID da conta (users/{uid}). */
+  uid: string
   /** Nome no perfil ('' se ainda é só o email). */
   name: string
   photo: string | null
@@ -387,8 +404,32 @@ function Row({
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{email}</span>
         {sub && <span className="block truncate text-[12px] text-tx3">{sub}</span>}
+        {person && <UidButton uid={person.uid} />}
       </span>
       {children}
     </div>
+  )
+}
+
+/** "ID 7fK2…xQ9": toca para copiar o ID completo (só os admins veem). */
+function UidButton({ uid }: { uid: string }) {
+  const [copied, setCopied] = useState(false)
+  useEffect(() => {
+    if (!copied) return
+    const t = setTimeout(() => setCopied(false), 1800)
+    return () => clearTimeout(t)
+  }, [copied])
+  const short = uid.length > 10 ? `${uid.slice(0, 4)}…${uid.slice(-3)}` : uid
+  return (
+    <button
+      type="button"
+      title={uid}
+      aria-label={copied ? 'ID copiado' : `Copiar o ID ${uid}`}
+      onClick={async () => setCopied(await copyText(uid))}
+      className="mt-0.5 inline-flex min-h-6 items-center gap-1 rounded font-mono text-[11px] text-tx3 hover:text-tx2"
+    >
+      {copied ? <Check size={12} aria-hidden /> : <Copy size={12} aria-hidden />}
+      {copied ? 'ID copiado' : `ID ${short}`}
+    </button>
   )
 }

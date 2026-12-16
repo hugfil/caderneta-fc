@@ -21,7 +21,8 @@ export const app = initializeApp({
 })
 
 export const auth = getAuth(app)
-auth.languageCode = 'pt'
+// Emails do Firebase (confirmar conta, recuperar palavra-passe) em português de Portugal.
+auth.languageCode = 'pt-PT'
 
 // Cache persistente (IndexedDB): a app funciona offline e poupa leituras do plano Spark.
 export const db = initializeFirestore(app, {

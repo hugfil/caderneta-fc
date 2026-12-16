@@ -81,32 +81,43 @@ export type ExportMode = 'both' | 'dups' | 'missing'
 
 /**
  * Texto da lista de repetidos e faltas, agrupado por secção para caber numa mensagem:
- *   SLB: 104(x2) 114 120
- * "(x2)" = 2 exemplares a mais. As séries com secção própria levam ⭐ e o nome.
+ *   SLB: 104 ×2 · 114 · 120
+ * "×2" = 2 exemplares a mais (para dar). As séries com secção própria levam ⭐ e o nome.
+ * Acaba com um convite para trocar e o endereço da app.
  */
-export function exportText(album: Album, counts: Counts, mode: ExportMode): string {
+export function exportText(
+  album: Album,
+  counts: Counts,
+  mode: ExportMode,
+  appUrl = 'caderneta-fc.web.app',
+): string {
   const p = progress(album.stickers, counts)
   const groups = albumGroups(album)
-  const lines = [`⚽ *Caderneta FC · ${album.name}* (${p.pct}%)`]
+  const lines = [`⚽ *${album.name}* · ${p.pct}% completa`]
+  let multi = 0 // maior número de repetidos de um só cromo, para a legenda
 
   const block = (title: string, pick: (n: string) => string | null) => {
     const rows: string[] = []
     for (const g of groups) {
       const items = g.stickers.map((s) => pick(s.n)).filter((x): x is string => x !== null)
       if (!items.length) continue
-      rows.push(`${g.kind === 'type' ? `⭐ ${g.name}` : g.key}: ${items.join(' ')}`)
+      rows.push(`${g.kind === 'type' ? `⭐ ${g.name}` : g.key}: ${items.join(' · ')}`)
     }
-    lines.push('', title, ...(rows.length ? rows : ['(nenhum)']))
+    lines.push('', title, ...(rows.length ? rows : ['Nenhum por agora.']))
   }
 
   if (mode !== 'missing')
-    block(`🔁 *TENHO REPETIDOS (${p.dups})*`, (n) => {
+    block(`🔁 *Repetidos para trocar (${p.dups})*`, (n) => {
       const extra = (counts[n] ?? 0) - 1
-      return extra <= 0 ? null : extra === 1 ? n : `${n}(x${extra})`
+      if (extra > 1) multi = Math.max(multi, extra)
+      return extra <= 0 ? null : extra === 1 ? n : `${n} ×${extra}`
     })
   if (mode !== 'dups')
-    block(`📋 *FALTAM-ME (${p.missing})*`, (n) => ((counts[n] ?? 0) > 0 ? null : n))
+    block(`📋 *Faltam-me (${p.missing})*`, (n) => ((counts[n] ?? 0) > 0 ? null : n))
 
+  lines.push('')
+  if (multi) lines.push(`×${multi} = tenho ${multi} para dar.`)
+  lines.push('Trocamos?', `Caderneta FC · ${appUrl}`)
   return lines.join('\n')
 }
 

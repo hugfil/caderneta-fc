@@ -5,6 +5,8 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Data da publicação, para o email de feedback dizer que versão a pessoa tem.
+  define: { __BUILD_DATE__: JSON.stringify(new Date().toISOString()) },
   build: {
     // O SDK do Firestore (com cache offline) é a maior parte do peso; separado em chunks próprios
     // fica em cache do browser entre versões da app.
