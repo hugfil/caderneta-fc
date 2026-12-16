@@ -43,6 +43,18 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // "Paga-me uma": número MB WAY e Revolut do Hugo. Fora do código (o repo pode estar público);
+    // leem-no só os convidados, escrevem-no só os admins.
+    match /config/apoio {
+      allow read: if isInvited();
+      allow write: if isAdmin()
+        && request.resource.data.keys().hasOnly(['mbway', 'revolut'])
+        && request.resource.data.get('mbway', '') is string
+        && request.resource.data.get('mbway', '').matches('^[0-9]{0,15}$')
+        && request.resource.data.get('revolut', '') is string
+        && request.resource.data.get('revolut', '').matches('^[A-Za-z0-9._-]{0,40}$');
+    }
+
     // Catálogo de cadernetas (um documento por caderneta, com secções e cromos).
     // Convidados leem as publicadas e as arquivadas; os rascunhos só os admins veem.
     // As queries dos convidados têm de filtrar por status (where status in [...]).

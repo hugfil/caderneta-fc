@@ -181,6 +181,8 @@ await put('config/access', {
   allowedEmails: [email, ...traders.map((t) => t.email)],
   admins: [email],
 })
+// Número fictício, só para o emulador (o real fica no Firestore de produção).
+await put('config/apoio', { mbway: '912345678', revolut: 'hugogoncalves' })
 await put('albums/exemplo-26-27', {
   name: 'Liga Exemplo 2026/27',
   season: '2026/27',

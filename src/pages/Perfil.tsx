@@ -1,5 +1,9 @@
 import {
   Ban,
+  Check,
+  Copy,
+  ExternalLink,
+  Smartphone,
   BookOpen,
   ChevronRight,
   Download,
@@ -14,13 +18,17 @@ import {
   Trophy,
   Users,
   type LucideIcon,
+  type LucideProps,
 } from 'lucide-react'
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ComponentType, type FormEvent, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useAuth } from '../auth/context'
 import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
+import { BeerIcon } from '../components/BeerIcon'
+import { loadApoio, type Apoio } from '../lib/apoio'
+import { copyText } from '../lib/share'
 import { ImageSheet } from '../components/ImageSheet'
 import { Avatar, Badge, Banner, Bar, ClubBadge, Field } from '../components/ui'
 import { PasswordField } from '../components/PasswordField'
@@ -137,10 +145,129 @@ export function Perfil() {
         </div>
       </div>
 
+      <PagaMeUma />
+
       <Button onClick={signOut}>
         <LogOut size={18} /> Terminar sessão
       </Button>
     </section>
+  )
+}
+
+/** "Paga-me uma": contribuir para o trabalho do Hugo, por MB WAY (só copiar) ou Revolut. */
+function PagaMeUma() {
+  const [open, setOpen] = useState(false)
+  return (
+    <div>
+      <SectionTitle>Apoiar</SectionTitle>
+      <div className="rounded-lg border border-line bg-s1">
+        <Item
+          onClick={() => setOpen(true)}
+          icon={BeerIcon}
+          title="Paga-me uma"
+          sub="Gostas da app? Contribui por MB WAY ou Revolut"
+        />
+      </div>
+      {open && <PagaMeUmaSheet onClose={() => setOpen(false)} />}
+    </div>
+  )
+}
+
+function PagaMeUmaSheet({ onClose }: { onClose: () => void }) {
+  const [apoio, setApoio] = useState<Apoio | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [copied, setCopied] = useState<'ok' | 'err' | null>(null)
+  useEffect(() => {
+    loadApoio()
+      .then(setApoio)
+      .catch((err) => {
+        reportError('Paga-me uma', err)
+        setFailed(true)
+      })
+  }, [])
+
+  async function copy() {
+    if (!apoio?.mbway) return
+    setCopied((await copyText(apoio.mbway)) ? 'ok' : 'err')
+  }
+
+  return (
+    <Sheet open onClose={onClose} title="Paga-me uma">
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center gap-4">
+          <span className="grid size-16 shrink-0 place-items-center rounded-lg border border-amber/30 bg-amber/10 text-amber">
+            <BeerIcon size={40} aria-hidden />
+          </span>
+          <p className="text-[13px] text-tx2">
+            A Caderneta FC é grátis e sem anúncios. Se te dá jeito e queres agradecer, paga-me uma
+            cerveja: ronda 1,50 €, mas qualquer valor ajuda. Não é obrigatório.
+          </p>
+        </div>
+
+        {failed && (
+          <p
+            role="alert"
+            className="rounded border border-red/35 bg-red/10 p-3 text-[13px] text-red"
+          >
+            Não foi possível carregar os dados. Tenta outra vez daqui a pouco.
+          </p>
+        )}
+
+        {apoio?.mbway && (
+          <div className="rounded-lg border border-line bg-s1 p-3.5">
+            <div className="mb-3 flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-s2 text-tx2">
+                <Smartphone size={18} aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold">MB WAY</span>
+                <span className="block text-[12px] text-tx2">
+                  Copia o número e cola-o na app do banco, em MB WAY › Enviar dinheiro.
+                </span>
+              </span>
+            </div>
+            <Button variant={copied === 'ok' ? 'sec' : 'pri'} onClick={copy}>
+              {copied === 'ok' ? (
+                <>
+                  <Check size={18} aria-hidden /> Número copiado
+                </>
+              ) : (
+                <>
+                  <Copy size={18} aria-hidden /> Copiar número MB WAY
+                </>
+              )}
+            </Button>
+            <p aria-live="polite" className="mt-3 text-[12px] text-tx2">
+              {copied === 'ok'
+                ? 'Já está na área de transferência. Obrigado!'
+                : copied === 'err'
+                  ? 'O browser não deixou copiar. Tenta outra vez ou usa o Revolut.'
+                  : ''}
+            </p>
+          </div>
+        )}
+
+        {apoio?.revolut && (
+          <a
+            href={`https://revolut.me/${encodeURIComponent(apoio.revolut)}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex min-h-14 items-center gap-3 rounded-lg border border-line bg-s1 px-3.5 py-2.5"
+          >
+            <span className="grid size-9 place-items-center rounded-[10px] border border-line bg-s2 text-tx2">
+              <ExternalLink size={18} aria-hidden />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold">Revolut</span>
+              <span className="block text-[12px] text-tx2">
+                @{apoio.revolut} · abre a app do Revolut
+              </span>
+            </span>
+            <ChevronRight size={18} className="text-tx3" aria-hidden />
+          </a>
+        )}
+      </div>
+    </Sheet>
   )
 }
 
@@ -569,7 +696,7 @@ function Item({
   onClick?: () => void
   /** Ícone em âmbar: há uma coisa a tratar. */
   warn?: boolean
-  icon: LucideIcon
+  icon: LucideIcon | ComponentType<LucideProps>
   title: string
   sub?: string
   /** Pastilha com o número de coisas por responder. */
