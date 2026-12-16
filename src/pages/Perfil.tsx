@@ -38,7 +38,7 @@ import { hasWeakPassword, passwordOk } from '../lib/password'
 import { useUserData } from '../data/context'
 import { useTrades } from '../data/tradesContext'
 import { useOnline } from '../components/useOnline'
-import { contactHref } from '../lib/contact'
+import { contactHrefFor } from '../lib/contact'
 import { usePendingRequests } from '../data/usePendingRequests'
 import { useAlbums } from '../data/useAlbums'
 import { albumBadge, progress, type Album, type Progress } from '../lib/album'
@@ -137,7 +137,11 @@ export function Perfil() {
             sub="O que guardamos, exportar dados, eliminar conta"
           />
           <Item
-            to={contactHref('Caderneta FC: feedback')}
+            to={contactHrefFor(
+              'Feedback',
+              'Escreve aqui a tua ideia, o erro que encontraste ou a tua dúvida.',
+              { name: profile.displayName, email: user?.email, uid: user?.uid, album: album?.name },
+            )}
             icon={MessageSquare}
             title="Enviar feedback"
             sub="Ideias, erros ou dúvidas, por email"

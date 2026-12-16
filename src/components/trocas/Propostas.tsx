@@ -441,6 +441,7 @@ function Combinar(p: ItemProps) {
   const name = shortName(s.otherName)
   const text = tradeMessage({
     myName: shortName(profile.displayName),
+    otherName: s.otherName.trim().split(/\s+/)[0] ?? '',
     albumName: t.albumName,
     give: s.give,
     receive: s.receive,

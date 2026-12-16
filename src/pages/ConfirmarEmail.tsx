@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useAuth } from '../auth/context'
 import { authErrorMessage } from '../auth/errors'
 import { Button } from '../components/Button'
+import { SENDER } from '../lib/contact'
 
 /** Conta de email/palavra-passe criada mas com o email por confirmar. */
 export function ConfirmarEmail() {
@@ -32,7 +33,7 @@ export function ConfirmarEmail() {
     setMsg(null)
     try {
       await resendVerification()
-      setMsg({ tone: 'ok', text: 'Email reenviado. Vê também a pasta de spam.' })
+      setMsg({ tone: 'ok', text: 'Email reenviado. Se não aparecer, vê o spam ou as promoções.' })
     } catch (err) {
       setMsg({ tone: 'error', text: authErrorMessage(err) })
     } finally {
@@ -52,6 +53,9 @@ export function ConfirmarEmail() {
         <p className="mt-3 text-tx2">
           Enviámos um link para <b className="text-tx">{user?.email}</b>. Abre-o para confirmar que
           o email é teu e depois volta aqui.
+        </p>
+        <p className="mt-2 text-[13px] text-tx3">
+          Vem de {SENDER}. Se não estiver na caixa de entrada, vê o spam ou as promoções.
         </p>
       </div>
       {msg && (

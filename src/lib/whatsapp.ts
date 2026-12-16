@@ -45,17 +45,18 @@ export function waLink(digits: string, text: string) {
 
 const list = (ns: string[]) => ns.map((n) => `#${n}`).join(' ')
 
-/** Primeira mensagem, do ponto de vista de quem a envia. */
+/** Primeira mensagem, do ponto de vista de quem a envia. "Ana aqui" não pede género. */
 export function tradeMessage(p: {
   myName: string
+  otherName: string
   albumName: string
   give: string[]
   receive: string[]
 }) {
   return [
-    `Olá! Sou ${p.myName}, da Caderneta FC. Sobre a nossa troca na ${p.albumName}:`,
-    `eu dou ${list(p.give) || 'nada'}`,
-    `tu dás ${list(p.receive) || 'nada'}`,
-    'Quando e onde combinamos?',
+    `Olá${p.otherName ? `, ${p.otherName}` : ''}! ${p.myName} aqui, da troca que combinámos na Caderneta FC (${p.albumName}).`,
+    `Eu dou: ${list(p.give) || 'nada, é oferta 🎁'}`,
+    `Tu dás: ${list(p.receive) || 'nada, é oferta 🎁'}`,
+    'Quando e onde nos encontramos?',
   ].join('\n')
 }

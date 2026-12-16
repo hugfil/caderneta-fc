@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import { useAuth } from '../auth/context'
 import { authErrorMessage, isPopupClosed } from '../auth/errors'
 import { Button } from '../components/Button'
-import { CONTACT_EMAIL, contactHref } from '../lib/contact'
+import { CONTACT_EMAIL, SENDER, contactHref } from '../lib/contact'
 import { LoginArt } from '../components/LoginArt'
 import { Logo } from '../components/Logo'
 import { PasswordField } from '../components/PasswordField'
@@ -75,7 +75,7 @@ export function Login() {
       run(async () => {
         await resetPassword(email)
         setInfo(
-          `Se existir uma conta com ${email.trim()}, vais receber um email para criar uma palavra-passe nova.`,
+          `Se existir uma conta com ${email.trim()}, vais receber um email de ${SENDER} para criar uma palavra-passe nova. Vê também o spam.`,
         )
       })
   }
@@ -236,7 +236,10 @@ export function Login() {
         <footer className="mt-8 text-center text-[11px] leading-snug text-tx3">
           <p>
             Dúvidas?{' '}
-            <a href={contactHref('Caderneta FC')} className="font-semibold text-tx2 underline">
+            <a
+              href={contactHref('Caderneta FC · Dúvida')}
+              className="font-semibold text-tx2 underline"
+            >
               {CONTACT_EMAIL}
             </a>
           </p>

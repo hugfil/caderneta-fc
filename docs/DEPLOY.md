@@ -55,3 +55,28 @@ Para o servidor também o exigir (e não só a app):
 
 1. [Authentication > Definições > Política de palavras-passe](https://console.firebase.google.com/project/caderneta-fc/authentication/settings): **Exigir** (Require), comprimento mínimo **10**, marca só **Exigir carateres numéricos** e **Guardar**. Deixa desmarcado "forçar atualização ao iniciar sessão" (se aparecer), para não bloquear contas antigas.
 2. O URL de ação dos modelos de email não se pode mudar no plano Spark (a consola dá erro e a API responde `EMAIL_TEMPLATE_UPDATE_NOT_ALLOWED`). Por isso, o link de recuperação abre a página do Firebase, que aplica a política do passo 1 mas sem indicador de força. A app manda nos emails um `continueUrl` para `https://caderneta-fc.web.app/`, e essa página mostra um botão "Continuar" que volta à app.
+
+### Textos dos emails do Firebase
+
+Os emails de confirmação de conta e de recuperação de palavra-passe saem de `noreply@caderneta-fc.firebaseapp.com`, em português de Portugal (a app pede `pt-PT`). O corpo do email de confirmação não se pode mudar em nenhum plano. O resto tenta-se na consola (no plano Spark pode ser recusado, como o URL de ação):
+
+1. [Definições do projeto > Geral](https://console.firebase.google.com/project/caderneta-fc/settings/general) > **Nome público**: `Caderneta FC` (é o `%APP_NAME%` dos emails).
+2. [Authentication > Modelos](https://console.firebase.google.com/project/caderneta-fc/authentication/emails), em cada modelo (lápis):
+   - Nome do remetente: `Caderneta FC`
+   - Responder para: `hello@hugogoncalves.dev`
+   - Assunto da verificação de email: `Confirma o teu email na Caderneta FC`
+   - Assunto da redefinição de palavra-passe: `Nova palavra-passe da Caderneta FC`, com esta mensagem:
+
+```
+Olá, %DISPLAY_NAME%!
+
+Pediste uma palavra-passe nova para a Caderneta FC (conta %EMAIL%). Toca no link para a criar:
+
+%LINK%
+
+Se não foste tu, ignora este email: a tua palavra-passe fica igual.
+
+Caderneta FC
+```
+
+Se os emails passarem a sair em português do Brasil ou em inglês, o Firebase não aceita `pt-PT`: volta a `pt` em `src/lib/firebase.ts`.

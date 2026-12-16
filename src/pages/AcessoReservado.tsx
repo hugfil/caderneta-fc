@@ -12,7 +12,7 @@ import {
   type AccessRequest,
   type RequestSource,
 } from '../lib/requests'
-import { CONTACT_EMAIL, contactHref } from '../lib/contact'
+import { CONTACT_EMAIL, contactHrefFor } from '../lib/contact'
 import { reportError } from '../lib/status'
 
 /**
@@ -83,7 +83,11 @@ export function AcessoReservado() {
         <p>
           Dúvidas?{' '}
           <a
-            href={contactHref('Caderneta FC: pedido de acesso')}
+            href={contactHrefFor('Pedido de acesso', 'Escreve aqui a tua dúvida sobre o acesso.', {
+              name: req?.name || user?.displayName,
+              email: user?.email,
+              uid: user?.uid,
+            })}
             className="font-semibold text-tx underline"
           >
             {CONTACT_EMAIL}

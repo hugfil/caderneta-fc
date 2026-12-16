@@ -83,23 +83,28 @@ describe('lista para partilhar', () => {
     const t = exportText(album, counts, 'both')
     expect(t).toBe(
       [
-        '⚽ *Caderneta FC · Liga 26/27* (62%)',
+        '⚽ *Liga 26/27* · 62% completa',
         '',
-        '🔁 *TENHO REPETIDOS (4)*',
-        'SLB: 2(x2) 3',
+        '🔁 *Repetidos para trocar (4)*',
+        'SLB: 2 ×2 · 3',
         '⭐ Estrelas: E2',
         '',
-        '📋 *FALTAM-ME (3)*',
-        'FCP: 4 6',
+        '📋 *Faltam-me (3)*',
+        'FCP: 4 · 6',
         '⭐ Estrelas: E1',
+        '',
+        '×2 = tenho 2 para dar.',
+        'Trocamos?',
+        'Caderneta FC · caderneta-fc.web.app',
       ].join('\n'),
     )
   })
 
   it('só repetidos / só faltas / nada', () => {
-    expect(exportText(album, counts, 'dups')).not.toContain('FALTAM')
-    expect(exportText(album, counts, 'missing')).not.toContain('REPETIDOS')
-    expect(exportText(album, {}, 'dups')).toContain('(nenhum)')
+    expect(exportText(album, counts, 'dups')).not.toContain('Faltam')
+    expect(exportText(album, counts, 'missing')).not.toContain('Repetidos')
+    expect(exportText(album, counts, 'missing')).not.toContain('para dar')
+    expect(exportText(album, {}, 'dups')).toContain('Nenhum por agora.')
   })
 })
 

@@ -52,11 +52,28 @@ describe('formatPhone e waLink', () => {
   it('escreve a primeira mensagem com os cromos de cada lado', () => {
     const m = tradeMessage({
       myName: 'Rui',
+      otherName: 'Ana',
       albumName: 'Liga 26/27',
       give: ['1', '2'],
       receive: ['30'],
     })
-    expect(m).toContain('eu dou #1 #2')
-    expect(m).toContain('tu dás #30')
+    expect(m).toBe(
+      [
+        'Olá, Ana! Rui aqui, da troca que combinámos na Caderneta FC (Liga 26/27).',
+        'Eu dou: #1 #2',
+        'Tu dás: #30',
+        'Quando e onde nos encontramos?',
+      ].join('\n'),
+    )
+  })
+  it('diz que é oferta quando um dos lados não dá nada', () => {
+    const m = tradeMessage({
+      myName: 'Rui',
+      otherName: 'Ana',
+      albumName: 'X',
+      give: ['1'],
+      receive: [],
+    })
+    expect(m).toContain('Tu dás: nada, é oferta 🎁')
   })
 })

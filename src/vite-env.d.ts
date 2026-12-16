@@ -10,3 +10,6 @@ interface ImportMetaEnv {
   readonly VITE_FIREBASE_APP_ID: string
   readonly VITE_USE_EMULATORS?: string
 }
+
+/** Data e hora da publicação (ISO), definida no vite.config.ts. */
+declare const __BUILD_DATE__: string
