@@ -19,10 +19,9 @@ export function authErrorMessage(err: unknown): string {
       return 'A palavra-passe é demasiado fraca: usa 10 ou mais caracteres, com letras e números.'
     case 'auth/requires-recent-login':
       return 'Por segurança, volta a escrever a palavra-passe atual.'
-    case 'auth/expired-action-code':
-      return 'Este link já expirou. Pede um novo.'
-    case 'auth/invalid-action-code':
-      return 'Este link já foi usado ou não é válido. Pede um novo.'
+    case 'auth/unauthorized-continue-uri':
+    case 'auth/invalid-continue-uri':
+      return 'Não foi possível enviar o email a partir deste endereço. Usa caderneta-fc.web.app.'
     case 'auth/too-many-requests':
       return 'Demasiadas tentativas. Espera um pouco e tenta outra vez.'
     case 'auth/network-request-failed':
