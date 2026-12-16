@@ -9,7 +9,24 @@ import { db } from './firebase'
  */
 export type Apoio = { mbway?: string; revolut?: string }
 
-export async function loadApoio(): Promise<Apoio> {
+// Lido uma vez por sessão (o Perfil pede-o ao abrir), para a folha abrir já com os dados.
+let cache: Apoio | null = null
+let pending: Promise<Apoio> | null = null
+
+/** Dados já carregados, ou null se ainda não chegaram. */
+export const cachedApoio = () => cache
+
+export function loadApoio(): Promise<Apoio> {
+  if (cache) return Promise.resolve(cache)
+  pending ??= fetchApoio()
+    .then((a) => (cache = a))
+    .finally(() => {
+      pending = null
+    })
+  return pending
+}
+
+async function fetchApoio(): Promise<Apoio> {
   const snap = await getDoc(doc(db, 'config', 'apoio'))
   const d = snap.data() ?? {}
   return {
@@ -20,8 +37,10 @@ export async function loadApoio(): Promise<Apoio> {
 
 /** Só admins (ver firestore.rules). Guarda só dígitos no MB WAY e o nome sem "@" no Revolut. */
 export async function saveApoio(a: Apoio) {
-  await setDoc(doc(db, 'config', 'apoio'), {
+  const next = {
     mbway: (a.mbway ?? '').replace(/\D/g, ''),
     revolut: (a.revolut ?? '').trim().replace(/^@/, ''),
-  })
+  }
+  await setDoc(doc(db, 'config', 'apoio'), next)
+  cache = next
 }
