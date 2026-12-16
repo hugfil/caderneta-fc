@@ -26,6 +26,16 @@ import { reportError } from '../lib/status'
 import { markWeakPassword, passwordOk } from '../lib/password'
 
 /**
+ * Para onde volta o botão "Continuar" da página do Firebase (palavra-passe nova, email
+ * confirmado). No plano Spark não se pode trocar essa página pela da app, mas pode-se pôr este
+ * botão. Fora do computador de desenvolvimento aponta sempre para a app publicada, que é um
+ * domínio autorizado (as pré-visualizações não o são).
+ */
+const emailAction = {
+  url: import.meta.env.DEV ? `${window.location.origin}/` : 'https://caderneta-fc.web.app/',
+}
+
+/**
  * Confirma o acesso lendo o próprio perfil (users/{uid}). As regras só o permitem a convidados,
  * por isso um "permission-denied" quer dizer que o email não está em config/access.
  * Na primeira entrada cria o perfil.
@@ -110,15 +120,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signUpWithEmail = useCallback(async (name: string, email: string, password: string) => {
     const cred = await createUserWithEmailAndPassword(auth, email.trim(), password)
     if (name.trim()) await updateProfile(cred.user, { displayName: name.trim() })
-    await sendEmailVerification(cred.user)
+    await sendEmailVerification(cred.user, emailAction)
   }, [])
 
   const resetPassword = useCallback(async (email: string) => {
-    await sendPasswordResetEmail(auth, email.trim())
+    await sendPasswordResetEmail(auth, email.trim(), emailAction)
   }, [])
 
   const resendVerification = useCallback(async () => {
-    if (auth.currentUser) await sendEmailVerification(auth.currentUser)
+    if (auth.currentUser) await sendEmailVerification(auth.currentUser, emailAction)
   }, [])
 
   const checkVerified = useCallback(async () => {
