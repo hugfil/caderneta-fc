@@ -58,25 +58,6 @@ Para o servidor também o exigir (e não só a app):
 
 ### Textos dos emails do Firebase
 
-Os emails de confirmação de conta e de recuperação de palavra-passe saem de `noreply@caderneta-fc.firebaseapp.com`, em português de Portugal (a app pede `pt-PT`). O corpo do email de confirmação não se pode mudar em nenhum plano. O resto tenta-se na consola (no plano Spark pode ser recusado, como o URL de ação):
+Os emails de confirmação de conta e de recuperação de palavra-passe saem de `noreply@caderneta-fc.firebaseapp.com`, com os textos por omissão do Firebase, em português (a app pede `pt-PT`; o idioma dos modelos na consola está em Português). O nome público do projeto (`%APP_NAME%`) é `Caderneta FC`.
 
-1. [Definições do projeto > Geral](https://console.firebase.google.com/project/caderneta-fc/settings/general) > **Nome público**: `Caderneta FC` (é o `%APP_NAME%` dos emails).
-2. [Authentication > Modelos](https://console.firebase.google.com/project/caderneta-fc/authentication/emails), em cada modelo (lápis):
-   - Nome do remetente: `Caderneta FC`
-   - Responder para: `hello@hugogoncalves.dev`
-   - Assunto da verificação de email: `Confirma o teu email na Caderneta FC`
-   - Assunto da redefinição de palavra-passe: `Nova palavra-passe da Caderneta FC`, com esta mensagem:
-
-```
-Olá, %DISPLAY_NAME%!
-
-Pediste uma palavra-passe nova para a Caderneta FC (conta %EMAIL%). Toca no link para a criar:
-
-%LINK%
-
-Se não foste tu, ignora este email: a tua palavra-passe fica igual.
-
-Caderneta FC
-```
-
-Se os emails passarem a sair em português do Brasil ou em inglês, o Firebase não aceita `pt-PT`: volta a `pt` em `src/lib/firebase.ts`.
+No plano Spark, a consola só deixa mudar o idioma dos modelos: nome do remetente, "responder para", assunto, mensagem e URL de ação dão erro (testado a 16 dez 2026). Para mudar esses textos seria preciso enviar os emails por conta própria (Cloud Functions, plano Blaze).
