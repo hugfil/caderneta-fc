@@ -27,7 +27,7 @@ import { Button } from '../components/Button'
 import { Segmented } from '../components/Segmented'
 import { Sheet } from '../components/Sheet'
 import { CoffeeIcon } from '../components/CoffeeIcon'
-import { loadApoio, saveApoio, type Apoio } from '../lib/apoio'
+import { cachedApoio, loadApoio, saveApoio, type Apoio } from '../lib/apoio'
 import { copyText } from '../lib/share'
 import { ImageSheet } from '../components/ImageSheet'
 import { Avatar, Badge, Banner, Bar, ClubBadge, Field } from '../components/ui'
@@ -157,6 +157,10 @@ export function Perfil() {
 /** "Paga-me um café": contribuir para o trabalho do Hugo, por MB WAY (só copiar) ou Revolut. */
 function PagaMeUma() {
   const [open, setOpen] = useState(false)
+  // Pede os dados logo ao abrir o Perfil, para a folha já os ter quando se toca.
+  useEffect(() => {
+    loadApoio().catch(() => {})
+  }, [])
   return (
     <div>
       <SectionTitle>Apoiar</SectionTitle>
@@ -176,7 +180,7 @@ function PagaMeUma() {
 function PagaMeUmaSheet({ onClose }: { onClose: () => void }) {
   const { isAdmin } = useAuth()
   const [editing, setEditing] = useState(false)
-  const [apoio, setApoio] = useState<Apoio | null>(null)
+  const [apoio, setApoio] = useState<Apoio | null>(cachedApoio)
   const [failed, setFailed] = useState(false)
   const [copied, setCopied] = useState<'ok' | 'err' | null>(null)
   useEffect(() => {
@@ -201,10 +205,18 @@ function PagaMeUmaSheet({ onClose }: { onClose: () => void }) {
             <CoffeeIcon size={40} aria-hidden />
           </span>
           <p className="text-[13px] text-tx2">
-            A Caderneta FC é grátis e sem anúncios. Se gostas da app e queres agradecer, paga-me um
-            café: ronda 1 €, mas qualquer valor ajuda. Não é obrigatório.
+            A Caderneta FC é grátis e sem anúncios. Se gostas da app paga-me um café, contribui com
+            qualquer valor. Não é obrigatório.
           </p>
         </div>
+
+        {!apoio && !failed && (
+          <div role="status" className="flex flex-col gap-4">
+            <span className="sr-only">A carregar…</span>
+            <div className="h-[146px] animate-pulse rounded-lg border border-line bg-s2" />
+            <div className="h-14 animate-pulse rounded-lg border border-line bg-s2" />
+          </div>
+        )}
 
         {failed && (
           <p
