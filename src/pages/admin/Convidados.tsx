@@ -157,7 +157,7 @@ export function Convidados() {
       await updateDoc(ref, { allowedEmails: arrayRemove(e) })
     } catch (err) {
       reportError(err)
-      setError('Não foi possível remover.')
+      setError('Não foi possível remover. Tenta outra vez.')
     }
   }
 

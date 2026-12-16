@@ -232,7 +232,7 @@ function useAction(say: ItemProps['say']) {
       say(ok, okDetail)
     } catch (err) {
       reportError('Troca', err)
-      say('Não foi possível', 'Confirma que tens rede e tenta outra vez.', 'err')
+      say('A troca não foi atualizada', 'Confirma que tens rede e tenta outra vez.', 'err')
     } finally {
       setBusy(false)
     }
