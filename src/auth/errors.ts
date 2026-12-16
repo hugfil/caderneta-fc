@@ -15,7 +15,14 @@ export function authErrorMessage(err: unknown): string {
     case 'auth/email-already-in-use':
       return 'Já existe uma conta com esse email. Entra com ela ou recupera a palavra-passe.'
     case 'auth/weak-password':
-      return 'A palavra-passe tem de ter pelo menos 6 caracteres.'
+    case 'auth/password-does-not-meet-requirements':
+      return 'A palavra-passe é demasiado fraca: usa 10 ou mais caracteres, com letras e números.'
+    case 'auth/requires-recent-login':
+      return 'Por segurança, volta a escrever a palavra-passe atual.'
+    case 'auth/expired-action-code':
+      return 'Este link já expirou. Pede um novo.'
+    case 'auth/invalid-action-code':
+      return 'Este link já foi usado ou não é válido. Pede um novo.'
     case 'auth/too-many-requests':
       return 'Demasiadas tentativas. Espera um pouco e tenta outra vez.'
     case 'auth/network-request-failed':

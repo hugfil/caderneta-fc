@@ -23,6 +23,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import { auth, db } from '../lib/firebase'
 import { AuthContext, type AccessStatus, type AuthState } from './context'
 import { reportError } from '../lib/status'
+import { markWeakPassword, passwordOk } from '../lib/password'
 
 /**
  * Confirma o acesso lendo o próprio perfil (users/{uid}). As regras só o permitem a convidados,
@@ -100,7 +101,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
-    await signInWithEmailAndPassword(auth, email.trim(), password)
+    const cred = await signInWithEmailAndPassword(auth, email.trim(), password)
+    // Contas antigas podem ter palavras-passe que já não passavam no registo: entram na mesma,
+    // mas a app sugere mudar (aviso no Início e no Perfil).
+    markWeakPassword(cred.user.uid, !passwordOk(password))
   }, [])
 
   const signUpWithEmail = useCallback(async (name: string, email: string, password: string) => {

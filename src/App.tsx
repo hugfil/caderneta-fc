@@ -1,4 +1,4 @@
-import { useEffect, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { createBrowserRouter, Outlet, RouterProvider } from 'react-router'
 import { useAuth } from './auth/context'
 import { Layout } from './components/Layout'
@@ -45,6 +45,10 @@ function Root() {
 const page =
   <K extends string>(load: () => Promise<Record<K, ComponentType>>, name: K) =>
   async () => ({ Component: (await load())[name] })
+
+// Links dos emails do Firebase Auth (palavra-passe nova, confirmar email): abrem com ou sem sessão.
+const AcaoEmail = lazy(() => import('./pages/AcaoEmail').then((m) => ({ default: m.AcaoEmail })))
+const isAction = () => window.location.pathname === '/acao'
 
 // Router de dados (createBrowserRouter): necessário para avisar antes de sair do editor sem gravar.
 const router = createBrowserRouter([
@@ -99,9 +103,16 @@ export default function App() {
   // Sem sessão, o endereço volta a "/": ao sair da conta não fica /perfil no ecrã de entrada,
   // e ao entrar abre sempre o Início.
   useEffect(() => {
-    if (status === 'signedOut' && router.state.location.pathname !== '/')
+    if (status === 'signedOut' && !isAction() && router.state.location.pathname !== '/')
       void router.navigate('/', { replace: true })
   }, [status])
+
+  if (isAction())
+    return (
+      <Suspense fallback={<Splash />}>
+        <AcaoEmail />
+      </Suspense>
+    )
 
   switch (status) {
     case 'loading':
