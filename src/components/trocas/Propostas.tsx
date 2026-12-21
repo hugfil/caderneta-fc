@@ -501,7 +501,8 @@ function Combinar(p: ItemProps) {
 const count = (n: number) => (n === 1 ? '1 cromo' : `${n} cromos`)
 
 function Enviada(p: ItemProps) {
-  const { t, say } = p
+  const { t, uid, byN, say } = p
+  const s = mySide(t, uid)
   const { cancel } = useTrades()
   const online = useOnline()
   const { busy, run } = useAction(say)
@@ -520,6 +521,9 @@ function Enviada(p: ItemProps) {
           </button>
         }
       />
+      <div className="mt-3">
+        <GiveGet receive={s.receive} give={s.give} byN={byN} max={8} />
+      </div>
     </div>
   )
 }
